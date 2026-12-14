@@ -1,82 +1,98 @@
 import { useEffect, useState } from "react";
+import { api } from "../api/client";
 
 const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
 
-const FLASH_SESSIONS = [
+const FALLBACK_SESSIONS = [
   { id: "07:30", timeLabel: "07:30", statusText: "Sedang Berjalan", isActive: true },
   { id: "12:00", timeLabel: "12:00", statusText: "Akan Datang", isActive: false },
-  { id: "17:00", timeLabel: "17:00", statusText: "Akan Datang", isActive: false }
+  { id: "17:00", timeLabel: "17:00", statusText: "Akan Datang", isActive: false },
 ];
 
-const FLASH_SUBCATEGORIES = ["All", "Kopi Komuter", "Bundle WFC", "Snack & Pastry"];
+const FLASH_SUBCATEGORIES = ["All", "Signature Coffee", "Non-Coffee", "Snack", "Paket Bundle"];
 
-const FLASH_ITEMS = [
+const FALLBACK_ITEMS = [
   {
     id: "tc-02",
     name: "Americano Cisauk — Flash Deal Pagi Komuter",
-    subCategory: "Kopi Komuter",
+    subCategory: "Signature Coffee",
     category: "Signature Coffee",
     price: 11000,
     originalPrice: 15000,
     discountPercent: "-27%",
     tagLabel: "Promo Kilat",
-    badge: "Cepat Saji",
     thumbBg: "#ece7e2",
     thumbCode: "AMRC",
     soldText: "Terjual 84",
-    desc: "Double shot espresso dingin untuk teman perjalanan pagi."
+    desc: "Double shot espresso dingin untuk teman perjalanan pagi.",
   },
-  {
-    id: "tc-05",
-    name: "Paket WFC Hemat (Kopi Susu Gula Aren + Croissant)",
-    subCategory: "Bundle WFC",
-    category: "Paket Bundle",
-    price: 22000,
-    originalPrice: 32000,
-    discountPercent: "-31%",
-    tagLabel: "WFC Deal",
-    badge: "Bundle WFC",
-    thumbBg: "#fff3d1",
-    thumbCode: "WFC1",
-    soldText: "Terjual 112",
-    desc: "Paket hemat untuk sesi kerja atau nongkrong di gerai."
-  },
-  {
-    id: "tc-04",
-    name: "Butter Croissant Hangat — Morning Treat",
-    subCategory: "Snack & Pastry",
-    category: "Snack",
-    price: 10000,
-    originalPrice: 14000,
-    discountPercent: "-29%",
-    tagLabel: "Stok Terbatas",
-    badge: "Cocok WFC",
-    thumbBg: "#fdf0dc",
-    thumbCode: "CRSN",
-    soldText: "Terjual 63",
-    desc: "Croissant renyah hangat yang cocok dipadukan dengan kopi."
-  },
-  {
-    id: "tc-01",
-    name: "Kopi Susu Gula Aren — Signature Flash",
-    subCategory: "Kopi Komuter",
-    category: "Signature Coffee",
-    price: 14000,
-    originalPrice: 21000,
-    discountPercent: "-33%",
-    tagLabel: "Best Seller",
-    badge: "Best Seller",
-    thumbBg: "#f3e5d8",
-    thumbCode: "AREN",
-    soldText: "Terjual 156",
-    desc: "Espresso house blend, susu segar, dan gula aren organik."
-  }
 ];
 
-export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAll }) {
+const THUMB_META = {
+  "tc-01": { bg: "#f3e5d8", code: "AREN" },
+  "tc-02": { bg: "#ece7e2", code: "AMRC" },
+  "tc-03": { bg: "#e3f2e6", code: "MTCH" },
+  "tc-04": { bg: "#fdf0dc", code: "CRSN" },
+  "tc-05": { bg: "#fff3d1", code: "WFC1" },
+  "tc-06": { bg: "#fce8e6", code: "DUO" },
+};
+
+function mapCampaignToUiItems(campaign) {
+  if (!campaign?.items?.length) return [];
+  return campaign.items.map((item) => {
+    const normalPrice = item.product?.price ?? item.promoPrice;
+    const pct =
+      normalPrice > item.promoPrice
+        ? `-${Math.round(((normalPrice - item.promoPrice) / normalPrice) * 100)}%`
+        : "PROMO";
+    const thumb = THUMB_META[item.productId] || { bg: "#fff3d1", code: "SALE" };
+    return {
+      id: item.productId,
+      flashSaleId: campaign.id,
+      flashSaleItemId: item.id,
+      name: item.product?.title || item.productId,
+      subCategory: item.product?.category || "Signature Coffee",
+      category: item.product?.category || "Signature Coffee",
+      price: item.promoPrice,
+      originalPrice: normalPrice,
+      discountPercent: pct,
+      tagLabel: campaign.status === "ACTIVE" ? "Promo Kilat" : campaign.status,
+      thumbBg: thumb.bg,
+      thumbCode: thumb.code,
+      soldText: `Terjual ${item.soldCount}/${item.quota}`,
+      desc: item.product?.description || "",
+    };
+  });
+}
+
+export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAll, refreshKey = 0 }) {
+  const [campaigns, setCampaigns] = useState([]);
   const [selectedSession, setSelectedSession] = useState("07:30");
   const [selectedSubCat, setSelectedSubCat] = useState("All");
   const [secondsLeft, setSecondsLeft] = useState(2 * 3600 + 18 * 60 + 45);
+  const [isUsingBackend, setIsUsingBackend] = useState(false);
+
+  const loadFlashSales = async () => {
+    try {
+      const data = await api.getFlashSales();
+      if (Array.isArray(data) && data.length > 0) {
+        setCampaigns(data);
+        setSelectedSession((prev) =>
+          data.some((c) => c.id === prev) ? prev : data[0].id
+        );
+        setIsUsingBackend(true);
+      } else {
+        setCampaigns([]);
+        setIsUsingBackend(false);
+      }
+    } catch {
+      setIsUsingBackend(false);
+    }
+  };
+
+  useEffect(() => {
+    loadFlashSales();
+  }, [refreshKey]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -89,17 +105,44 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
   const mins = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, "0");
   const secs = String(secondsLeft % 60).padStart(2, "0");
 
-  const visibleItems = FLASH_ITEMS.filter(
+  const activeCampaign = campaigns.find((c) => c.id === selectedSession) || campaigns[0];
+  const sessionTabs =
+    campaigns.length > 0
+      ? campaigns.map((c) => ({
+          id: c.id,
+          timeLabel: c.title,
+          statusText: c.status === "ACTIVE" ? "Sedang Berjalan" : c.status,
+        }))
+      : FALLBACK_SESSIONS;
+
+  const rawItems = isUsingBackend
+    ? mapCampaignToUiItems(activeCampaign)
+    : FALLBACK_ITEMS;
+
+  const visibleItems = rawItems.filter(
     (item) => selectedSubCat === "All" || item.subCategory === selectedSubCat
   );
 
+  const handleBuyFlashItem = async (item) => {
+    if (item.flashSaleId && item.flashSaleItemId) {
+      try {
+        await api.claimFlashSaleItem(item.flashSaleId, item.flashSaleItemId, 1);
+        await loadFlashSales();
+      } catch (err) {
+        console.warn("Claim flash sale warning:", err.message);
+      }
+    }
+    onSelectFlashItem(item);
+  };
+
   return (
     <section id="flash-sale-section" className="flash-shell">
-      {/* Header Flash Sale & Countdown seperti gambar 2 */}
       <div className="flash-top-banner">
         <div className="flash-title-group">
           <span className="flash-brand-label">⚡ FLASH SALE</span>
-          <span className="flash-ends-label">BERAKHIR DALAM</span>
+          <span className="flash-ends-label">
+            {isUsingBackend ? "LIVE API" : "DEMO LOKAL"} • BERAKHIR DALAM
+          </span>
           <div className="flash-countdown">
             <span>{hours}</span>
             <span>{mins}</span>
@@ -114,9 +157,8 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
         )}
       </div>
 
-      {/* Tab Sesi Waktu (Sedang Berjalan / Akan Datang) */}
       <div className="flash-sessions-grid">
-        {FLASH_SESSIONS.map((sess) => {
+        {sessionTabs.map((sess) => {
           const isCurrent = selectedSession === sess.id;
           return (
             <button
@@ -132,7 +174,6 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
         })}
       </div>
 
-      {/* Filter Sub-Kategori */}
       <div className="flash-subcat-bar">
         {FLASH_SUBCATEGORIES.map((sub) => (
           <button
@@ -146,7 +187,6 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
         ))}
       </div>
 
-      {/* Grid Kartu Produk Flash Sale */}
       <div className="flash-grid">
         {visibleItems.map((item) => (
           <article key={`${selectedSession}-${item.id}`} className="flash-card">
@@ -173,7 +213,7 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
                 <button
                   type="button"
                   className="flash-buy-btn"
-                  onClick={() => onSelectFlashItem(item)}
+                  onClick={() => handleBuyFlashItem(item)}
                 >
                   Beli
                 </button>

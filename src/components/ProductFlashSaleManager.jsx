@@ -1,0 +1,497 @@
+import { useEffect, useState } from "react";
+import { api, DEFAULT_SELLER_ID } from "../api/client";
+
+const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
+
+export default function ProductFlashSaleManager({
+  refreshKey = 0,
+  onProductsChanged,
+  onFlashSaleChanged,
+}) {
+  const [products, setProducts] = useState([]);
+  const [flashSales, setFlashSales] = useState([]);
+  const [statusMsg, setStatusMsg] = useState({ type: "", text: "" });
+
+  // Product CRUD form
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [prodTitle, setProdTitle] = useState("");
+  const [prodCategory, setProdCategory] = useState("Signature Coffee");
+  const [prodPrice, setProdPrice] = useState("25000");
+  const [prodStock, setProdStock] = useState("30");
+  const [prodDesc, setProdDesc] = useState("");
+
+  // Flash Sale Campaign CRUD form
+  const [fsTitle, setFsTitle] = useState("");
+  const [fsDurationHours, setFsDurationHours] = useState("3");
+  const [fsStatus, setFsStatus] = useState("ACTIVE");
+
+  // Add Product to Flash Sale form
+  const [targetCampaignId, setTargetCampaignId] = useState("");
+  const [targetProductId, setTargetProductId] = useState("");
+  const [promoPrice, setPromoPrice] = useState("15000");
+  const [promoQuota, setPromoQuota] = useState("10");
+  const [maxPerBuyer, setMaxPerBuyer] = useState("2");
+
+  const showNotice = (type, text) => setStatusMsg({ type, text });
+
+  const loadData = async () => {
+    try {
+      const [prods, sales] = await Promise.all([
+        api.getProducts(DEFAULT_SELLER_ID),
+        api.getFlashSales(DEFAULT_SELLER_ID),
+      ]);
+      setProducts(prods);
+      setFlashSales(sales);
+
+      if (prods.length > 0 && !targetProductId) {
+        setTargetProductId(prods[0].id);
+      }
+      if (sales.length > 0 && !targetCampaignId) {
+        setTargetCampaignId(sales[0].id);
+      }
+    } catch (err) {
+      showNotice("error", err.message);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [refreshKey]);
+
+  // --- Product CRUD Handlers ---
+  const resetProductForm = () => {
+    setEditingProductId(null);
+    setProdTitle("");
+    setProdCategory("Signature Coffee");
+    setProdPrice("25000");
+    setProdStock("30");
+    setProdDesc("");
+  };
+
+  const handleSaveProduct = async (e) => {
+    e.preventDefault();
+    try {
+      const payload = {
+        title: prodTitle.trim(),
+        category: prodCategory.trim() || "Umum",
+        price: Number(prodPrice),
+        stock: Number(prodStock),
+        description: prodDesc.trim(),
+      };
+      if (editingProductId) {
+        await api.updateProduct(editingProductId, payload);
+        showNotice("success", "Barang jualan berhasil diperbarui.");
+      } else {
+        const created = await api.createProduct({
+          sellerId: DEFAULT_SELLER_ID,
+          ...payload,
+        });
+        setTargetProductId(created.id);
+        showNotice("success", `"${created.title}" berhasil ditambahkan ke barang jualan.`);
+      }
+      resetProductForm();
+      await loadData();
+      onProductsChanged?.();
+    } catch (err) {
+      showNotice("error", err.message);
+    }
+  };
+
+  const handleEditProduct = (prod) => {
+    setEditingProductId(prod.id);
+    setProdTitle(prod.title);
+    setProdCategory(prod.category);
+    setProdPrice(String(prod.price));
+    setProdStock(String(prod.stock));
+    setProdDesc(prod.description || "");
+  };
+
+  const handleDeleteProduct = async (id) => {
+    try {
+      await api.deleteProduct(id);
+      if (editingProductId === id) resetProductForm();
+      await loadData();
+      onProductsChanged?.();
+      onFlashSaleChanged?.();
+      showNotice("success", "Barang jualan dihapus.");
+    } catch (err) {
+      showNotice("error", err.message);
+    }
+  };
+
+  const handleQuickAssignToFlashSale = (prod) => {
+    setTargetProductId(prod.id);
+    setPromoPrice(String(Math.max(1000, Math.round(prod.price * 0.7))));
+    document.getElementById("flash-sale-manager-section")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+    showNotice("success", `Produk "${prod.title}" siap dimasukkan ke Flash Sale di bawah.`);
+  };
+
+  // --- Flash Sale CRUD Handlers ---
+  const handleCreateCampaign = async (e) => {
+    e.preventDefault();
+    if (!fsTitle.trim()) return;
+    try {
+      const startAt = new Date();
+      const endAt = new Date(startAt.getTime() + Number(fsDurationHours || 2) * 3600 * 1000);
+      const created = await api.createFlashSale({
+        sellerId: DEFAULT_SELLER_ID,
+        title: fsTitle.trim(),
+        startAt: startAt.toISOString(),
+        endAt: endAt.toISOString(),
+        status: fsStatus,
+        items: [],
+      });
+      setFsTitle("");
+      setTargetCampaignId(created.id);
+      await loadData();
+      onFlashSaleChanged?.();
+      showNotice("success", `Campaign "${created.title}" dibuat. Sekarang masukkan barang jualan di sebelah kanan.`);
+    } catch (err) {
+      showNotice("error", err.message);
+    }
+  };
+
+  const handleAddProductToFlashSale = async (e) => {
+    e.preventDefault();
+    if (!targetCampaignId || !targetProductId) {
+      showNotice("error", "Pilih campaign Flash Sale dan barang jualan terlebih dahulu.");
+      return;
+    }
+    try {
+      await api.addFlashSaleItem(targetCampaignId, {
+        productId: targetProductId,
+        promoPrice: Number(promoPrice),
+        quota: Number(promoQuota),
+        maxPerBuyer: Number(maxPerBuyer),
+      });
+      await loadData();
+      onFlashSaleChanged?.();
+      showNotice("success", "Barang jualan berhasil dimasukkan ke Flash Sale!");
+    } catch (err) {
+      showNotice("error", err.message);
+    }
+  };
+
+  const handleToggleCampaignStatus = async (fs) => {
+    try {
+      const next = fs.status === "ACTIVE" ? "ENDED" : "ACTIVE";
+      await api.updateFlashSale(fs.id, { status: next });
+      await loadData();
+      onFlashSaleChanged?.();
+      showNotice("success", `Status campaign diubah menjadi ${next}.`);
+    } catch (err) {
+      showNotice("error", err.message);
+    }
+  };
+
+  const handleDeleteCampaign = async (id) => {
+    try {
+      await api.deleteFlashSale(id);
+      await loadData();
+      onFlashSaleChanged?.();
+      showNotice("success", "Campaign Flash Sale dihapus.");
+    } catch (err) {
+      showNotice("error", err.message);
+    }
+  };
+
+  const handleDeleteFlashSaleItem = async (flashSaleId, itemId) => {
+    try {
+      await api.deleteFlashSaleItem(flashSaleId, itemId);
+      await loadData();
+      onFlashSaleChanged?.();
+      showNotice("success", "Item dihapus dari Flash Sale.");
+    } catch (err) {
+      showNotice("error", err.message);
+    }
+  };
+
+  return (
+    <>
+      {statusMsg.text && (
+        <div className={`studio-alert ${statusMsg.type === "error" ? "error" : "success"}`}>
+          {statusMsg.text}
+        </div>
+      )}
+
+      {/* SESSION: BARANG JUALAN SELLER (CRUD) */}
+      <section id="seller-products-section" className="toco-section">
+        <div className="toco-section-header">
+          <div>
+            <div className="toco-eyebrow">ETALASE & STOK SELLER (CRUD)</div>
+            <h2 className="toco-section-title">Tambah & Kelola Barang Jualan</h2>
+            <p className="toco-section-sub">
+              Tambahkan barang jualan secara manual agar bisa langsung dimasukkan ke Flash Sale, Live Streaming, maupun Video Penjualan.
+            </p>
+          </div>
+        </div>
+
+        <div className="toco-crud-split">
+          <form className="toco-ai-form" onSubmit={handleSaveProduct}>
+            <h3 className="toco-subblock-title">
+              {editingProductId ? "Edit Barang Jualan" : "Tambah Barang Jualan Baru"}
+            </h3>
+            <label className="toco-field">
+              <span>Nama Barang</span>
+              <input
+                type="text"
+                placeholder="Misal: Es Kopi Matcha Oat"
+                value={prodTitle}
+                onChange={(e) => setProdTitle(e.target.value)}
+                required
+              />
+            </label>
+            <div className="toco-field-row">
+              <label className="toco-field">
+                <span>Kategori</span>
+                <input
+                  type="text"
+                  value={prodCategory}
+                  onChange={(e) => setProdCategory(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="toco-field">
+                <span>Harga Normal (Rp)</span>
+                <input
+                  type="number"
+                  min={1000}
+                  value={prodPrice}
+                  onChange={(e) => setProdPrice(e.target.value)}
+                  required
+                />
+              </label>
+            </div>
+            <div className="toco-field-row">
+              <label className="toco-field">
+                <span>Stok Tersedia</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={prodStock}
+                  onChange={(e) => setProdStock(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="toco-field">
+                <span>Deskripsi Singkat</span>
+                <input
+                  type="text"
+                  placeholder="Keterangan produk..."
+                  value={prodDesc}
+                  onChange={(e) => setProdDesc(e.target.value)}
+                />
+              </label>
+            </div>
+            <div className="toco-btn-row">
+              <button type="submit" className="toco-btn-yellow">
+                {editingProductId ? "💾 Simpan Perubahan" : "+ Tambah Barang Jualan"}
+              </button>
+              {editingProductId && (
+                <button type="button" className="toco-btn-outline" onClick={resetProductForm}>
+                  Batal
+                </button>
+              )}
+            </div>
+          </form>
+
+          <div>
+            <h3 className="toco-subblock-title">Daftar Barang Jualan ({products.length})</h3>
+            <div className="studio-list">
+              {products.map((p) => (
+                <div key={p.id} className="studio-item-card">
+                  <div>
+                    <strong>{p.title}</strong>
+                    <small className="muted">
+                      {p.category} • {formatRupiah(p.price)} • Stok: {p.stock}
+                    </small>
+                  </div>
+                  <div className="studio-actions">
+                    <button type="button" onClick={() => handleQuickAssignToFlashSale(p)}>
+                      ⚡ +Flash Sale
+                    </button>
+                    <button type="button" onClick={() => handleEditProduct(p)}>
+                      Edit
+                    </button>
+                    <button type="button" className="danger" onClick={() => handleDeleteProduct(p.id)}>
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SESSION: PASANG FLASH SALE MANUAL (CRUD) */}
+      <section id="flash-sale-manager-section" className="toco-section">
+        <div className="toco-section-header">
+          <div>
+            <div className="toco-eyebrow">MANAJEMEN FLASH SALE (CRUD)</div>
+            <h2 className="toco-section-title">Pasang Flash Sale & Masukkan Barang Jualan</h2>
+            <p className="toco-section-sub">
+              Buat sesi Flash Sale secara manual lalu masukkan barang jualan dengan harga promo dan kuota khusus.
+            </p>
+          </div>
+        </div>
+
+        <div className="toco-crud-split">
+          <form className="toco-ai-form" onSubmit={handleCreateCampaign}>
+            <h3 className="toco-subblock-title">1. Buat Campaign Flash Sale</h3>
+            <label className="toco-field">
+              <span>Nama Campaign</span>
+              <input
+                type="text"
+                placeholder="Misal: Flash Sale Jam 15.00"
+                value={fsTitle}
+                onChange={(e) => setFsTitle(e.target.value)}
+                required
+              />
+            </label>
+            <div className="toco-field-row">
+              <label className="toco-field">
+                <span>Durasi (Jam)</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={72}
+                  value={fsDurationHours}
+                  onChange={(e) => setFsDurationHours(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="toco-field">
+                <span>Status Awal</span>
+                <select value={fsStatus} onChange={(e) => setFsStatus(e.target.value)}>
+                  <option value="ACTIVE">ACTIVE (Langsung Jalan)</option>
+                  <option value="DRAFT">DRAFT</option>
+                </select>
+              </label>
+            </div>
+            <button type="submit" className="toco-btn-dark">
+              + Buat Campaign Flash Sale
+            </button>
+          </form>
+
+          <form className="toco-ai-form" onSubmit={handleAddProductToFlashSale}>
+            <h3 className="toco-subblock-title">2. Masukkan Barang ke Flash Sale</h3>
+            <label className="toco-field">
+              <span>Pilih Campaign Flash Sale</span>
+              <select
+                value={targetCampaignId}
+                onChange={(e) => setTargetCampaignId(e.target.value)}
+                required
+              >
+                {flashSales.length === 0 && <option value="">Belum ada campaign</option>}
+                {flashSales.map((fs) => (
+                  <option key={fs.id} value={fs.id}>
+                    {fs.title} ({fs.status})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="toco-field">
+              <span>Pilih Barang Jualan</span>
+              <select
+                value={targetProductId}
+                onChange={(e) => setTargetProductId(e.target.value)}
+                required
+              >
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title} (Normal {formatRupiah(p.price)} • Stok {p.stock})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="toco-field-row">
+              <label className="toco-field">
+                <span>Harga Promo (Rp)</span>
+                <input
+                  type="number"
+                  min={500}
+                  value={promoPrice}
+                  onChange={(e) => setPromoPrice(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="toco-field">
+                <span>Kuota & Maks/Pembeli</span>
+                <div style={{ display: "flex", gap: "6px" }}>
+                  <input
+                    type="number"
+                    min={1}
+                    value={promoQuota}
+                    onChange={(e) => setPromoQuota(e.target.value)}
+                    title="Kuota Promo"
+                    required
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    value={maxPerBuyer}
+                    onChange={(e) => setMaxPerBuyer(e.target.value)}
+                    title="Maks per Pembeli"
+                    required
+                  />
+                </div>
+              </label>
+            </div>
+            <button type="submit" className="toco-btn-yellow">
+              ⚡ Masukkan ke Flash Sale
+            </button>
+          </form>
+        </div>
+
+        <div className="toco-subblock">
+          <h3 className="toco-subblock-title">Daftar Campaign Flash Sale ({flashSales.length})</h3>
+          <div className="studio-list">
+            {flashSales.map((fs) => (
+              <div key={fs.id} className="studio-item-card" style={{ flexDirection: "column" }}>
+                <div style={{ width: "100%", display: "flex", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                  <div>
+                    <strong>{fs.title}</strong>
+                    <small className="muted">
+                      Status: <b>{fs.status}</b> • {fs.items?.length || 0} barang promo
+                    </small>
+                  </div>
+                  <div className="studio-actions">
+                    <button type="button" onClick={() => handleToggleCampaignStatus(fs)}>
+                      {fs.status === "ACTIVE" ? "Akhiri" : "Aktifkan"}
+                    </button>
+                    <button type="button" className="danger" onClick={() => handleDeleteCampaign(fs.id)}>
+                      Hapus Campaign
+                    </button>
+                  </div>
+                </div>
+
+                {fs.items?.length > 0 && (
+                  <div className="toco-fs-items-list">
+                    {fs.items.map((item) => (
+                      <div key={item.id} className="toco-fs-item-chip">
+                        <span>
+                          <b>{item.product?.title}</b> • {formatRupiah(item.promoPrice)} (Terjual {item.soldCount}/{item.quota})
+                        </span>
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={() => handleDeleteFlashSaleItem(fs.id, item.id)}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

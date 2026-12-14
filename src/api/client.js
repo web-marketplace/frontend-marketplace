@@ -1,0 +1,97 @@
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+export const DEFAULT_SELLER_ID = import.meta.env.VITE_SELLER_ID || "seller-demo-1";
+
+async function request(path, options = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+    ...options,
+  });
+
+  const payload = await res.json().catch(() => null);
+  if (!res.ok || !payload?.success) {
+    const message = payload?.error?.message || `HTTP ${res.status}`;
+    throw new Error(message);
+  }
+  return payload.data;
+}
+
+export const api = {
+  // Products (CRUD)
+  getProducts: (sellerId = DEFAULT_SELLER_ID) =>
+    request(`/products?sellerId=${encodeURIComponent(sellerId)}`),
+  createProduct: (body) =>
+    request("/products", { method: "POST", body: JSON.stringify(body) }),
+  updateProduct: (id, body) =>
+    request(`/products/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteProduct: (id) =>
+    request(`/products/${id}`, { method: "DELETE" }),
+
+  // 1. Live Sessions (CRUD)
+  getLiveSessions: (sellerId = DEFAULT_SELLER_ID) =>
+    request(`/live-sessions?sellerId=${encodeURIComponent(sellerId)}`),
+  createLiveSession: (body) =>
+    request("/live-sessions", { method: "POST", body: JSON.stringify(body) }),
+  updateLiveSession: (id, body) =>
+    request(`/live-sessions/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  updateLiveStatus: (id, status) =>
+    request(`/live-sessions/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  deleteLiveSession: (id) =>
+    request(`/live-sessions/${id}`, { method: "DELETE" }),
+
+  // 2. Short Videos (CRUD)
+  getShortVideos: (sellerId = DEFAULT_SELLER_ID) =>
+    request(`/short-videos?sellerId=${encodeURIComponent(sellerId)}`),
+  createShortVideo: (body) =>
+    request("/short-videos", { method: "POST", body: JSON.stringify(body) }),
+  updateShortVideo: (id, body) =>
+    request(`/short-videos/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  likeShortVideo: (id) =>
+    request(`/short-videos/${id}/like`, { method: "POST" }),
+  deleteShortVideo: (id) =>
+    request(`/short-videos/${id}`, { method: "DELETE" }),
+
+  // 3. Flash Sale (CRUD + Items)
+  getFlashSales: (sellerId = DEFAULT_SELLER_ID) =>
+    request(`/flash-sales?sellerId=${encodeURIComponent(sellerId)}`),
+  createFlashSale: (body) =>
+    request("/flash-sales", { method: "POST", body: JSON.stringify(body) }),
+  updateFlashSale: (id, body) =>
+    request(`/flash-sales/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteFlashSale: (id) =>
+    request(`/flash-sales/${id}`, { method: "DELETE" }),
+  addFlashSaleItem: (flashSaleId, body) =>
+    request(`/flash-sales/${flashSaleId}/items`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateFlashSaleItem: (flashSaleId, itemId, body) =>
+    request(`/flash-sales/${flashSaleId}/items/${itemId}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteFlashSaleItem: (flashSaleId, itemId) =>
+    request(`/flash-sales/${flashSaleId}/items/${itemId}`, { method: "DELETE" }),
+  claimFlashSaleItem: (flashSaleId, itemId, quantity = 1) =>
+    request(`/flash-sales/${flashSaleId}/items/${itemId}/claim`, {
+      method: "POST",
+      body: JSON.stringify({ quantity }),
+    }),
+
+  // 4. AI Seller Assistant
+  generateListingCopy: (body) =>
+    request("/ai/listing-copy", { method: "POST", body: JSON.stringify(body) }),
+  generatePriceRecommendation: (body) =>
+    request("/ai/price-recommendation", { method: "POST", body: JSON.stringify(body) }),
+  generateChatReply: (body) =>
+    request("/ai/chat-reply", { method: "POST", body: JSON.stringify(body) }),
+  getAiLogs: (sellerId = DEFAULT_SELLER_ID) =>
+    request(`/ai/logs?sellerId=${encodeURIComponent(sellerId)}`),
+  deleteAiLog: (id) =>
+    request(`/ai/logs/${id}`, { method: "DELETE" }),
+};

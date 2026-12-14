@@ -2,6 +2,10 @@ import { useState } from "react";
 import { OUTLETS, CATEGORY_CARDS, MENU_ITEMS } from "./data/menuData";
 import FlashSaleSection from "./components/FlashSaleSection";
 import AnalyticsPanel from "./components/AnalyticsPanel";
+import SellerStudioModal from "./components/SellerStudioModal";
+import LiveVideoSection from "./components/LiveVideoSection";
+import AiConsultationSection from "./components/AiConsultationSection";
+import ProductFlashSaleManager from "./components/ProductFlashSaleManager";
 import "./App.css";
 
 const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
@@ -9,7 +13,21 @@ const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
 export default function App() {
   // Navigasi Drawer Garis 3 & Pencarian ala Toco
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isStudioOpen, setIsStudioOpen] = useState(false);
+  const [studioTab, setStudioTab] = useState("live");
+  const [flashSaleRefreshKey, setFlashSaleRefreshKey] = useState(0);
+  const [liveVideoRefreshKey, setLiveVideoRefreshKey] = useState(0);
+  const [productsRefreshKey, setProductsRefreshKey] = useState(0);
   const [showFlashSale, setShowFlashSale] = useState(true);
+
+  const openStudio = (tab = "live") => {
+    setStudioTab(tab);
+    setIsStudioOpen(true);
+  };
+
+  const scrollToSection = (id) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [activeNavInfo, setActiveNavInfo] = useState(null);
@@ -132,6 +150,16 @@ export default function App() {
           </div>
 
           <div className="drawer-section">
+            <button
+              type="button"
+              className="drawer-item drawer-flash-btn"
+              onClick={() => {
+                setIsStudioOpen(true);
+                setIsMenuOpen(false);
+              }}
+            >
+              🛠️ Seller Studio (Live, Flash Sale, AI)
+            </button>
             <button
               type="button"
               className="drawer-item drawer-flash-btn"
@@ -330,20 +358,29 @@ export default function App() {
               </button>
               <div className="brand">
                 <div className="brand-logo-row">
-                  <span className="brand-dot" />
+                  <span className="toco-brand-badge">toco</span>
                   <span className="brand-title">tocoffee</span>
                 </div>
-                <span className="brand-sub">BSD & Cisauk, Tangerang</span>
+                <span className="brand-sub">Marketplace & Seller Hub • 0% Admin</span>
               </div>
             </div>
 
-            <select className="outlet-select" value={selectedOutlet} onChange={(e) => setSelectedOutlet(e.target.value)}>
-              {OUTLETS.map((outlet) => (
-                <option key={outlet.id} value={outlet.id}>
-                  {outlet.name}
-                </option>
-              ))}
-            </select>
+            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <button
+                type="button"
+                className="studio-launch-btn"
+                onClick={() => setIsStudioOpen(true)}
+              >
+                Seller Studio
+              </button>
+              <select className="outlet-select" value={selectedOutlet} onChange={(e) => setSelectedOutlet(e.target.value)}>
+                {OUTLETS.map((outlet) => (
+                  <option key={outlet.id} value={outlet.id}>
+                    {outlet.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="search-wrapper">
@@ -379,22 +416,58 @@ export default function App() {
               </div>
             )}
           </div>
+
+          <nav className="toco-quick-nav" aria-label="Fitur Utama">
+            <button type="button" onClick={() => scrollToSection("seller-products-section")}>
+              🛍️ Barang Jualan
+            </button>
+            <button type="button" onClick={() => scrollToSection("live-session-section")}>
+              🔴 Live Streaming
+            </button>
+            <button type="button" onClick={() => scrollToSection("video-upload-section")}>
+              🎬 Upload Video
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowFlashSale(true);
+                setTimeout(() => scrollToSection("flash-sale-manager-section"), 50);
+              }}
+            >
+              ⚡ Pasang Flash Sale
+            </button>
+            <button type="button" onClick={() => scrollToSection("ai-consultation-section")}>
+              🤖 Konsultasi AI
+            </button>
+            <button type="button" className="highlight" onClick={() => openStudio("live")}>
+              + Seller Studio
+            </button>
+          </nav>
         </div>
       </header>
 
       {/* Konten Utama di Bawah Navbar */}
       <div className="page-container">
-        <section className="toco-hero">
+        <section className="toco-hero toco-yellow-hero">
           <div className="hero-content">
-            <span className="hero-eyebrow">Ngopi di tocoffee jadi lebih santai!</span>
-            <h1 className="hero-title">Harga Jujur & Ramah Kantong untuk Nongkrong, WFC, maupun Take Away</h1>
-            <p className="hero-sub">Bebas biaya layanan tersembunyi • Racikan segar di {currentOutletObj.area}</p>
+            <span className="hero-eyebrow">SI KUNING • BEBAS BIAYA ADMIN SELAMANYA</span>
+            <h1 className="hero-title">Belanja & Jualan Lebih Cepat dengan Live Streaming, Video Penjualan, Flash Sale & AI Seller</h1>
+            <p className="hero-sub">Marketplace terintegrasi • Area aktif: {currentOutletObj.area}</p>
           </div>
 
           <div className="hero-pillars">
-            <div className="pillar-pill">Harga Jujur Mulai Rp14rb</div>
-            <div className="pillar-pill">Siap Ambil {currentOutletObj.estWait}</div>
-            <div className="pillar-pill">Wi-Fi & Stopkontak WFC</div>
+            <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("live-session-section")}>
+              🔴 Live Streaming
+            </button>
+            <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("video-upload-section")}>
+              🎬 Upload Video Penjualan
+            </button>
+            <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("flash-sale-manager-section")}>
+              ⚡ Pasang Flash Sale
+            </button>
+            <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("ai-consultation-section")}>
+              🤖 Konsultasi AI Seller
+            </button>
           </div>
         </section>
 
@@ -424,7 +497,32 @@ export default function App() {
           </div>
         </section>
 
-        {showFlashSale && <FlashSaleSection outlet={currentOutletObj} onSelectFlashItem={(flashItem) => openCustomModal(flashItem)} onBackToAll={() => setShowFlashSale(false)} />}
+        {showFlashSale && (
+          <FlashSaleSection
+            outlet={currentOutletObj}
+            refreshKey={flashSaleRefreshKey}
+            onSelectFlashItem={(flashItem) => openCustomModal(flashItem)}
+            onBackToAll={() => setShowFlashSale(false)}
+          />
+        )}
+
+        <ProductFlashSaleManager
+          refreshKey={productsRefreshKey + flashSaleRefreshKey}
+          onProductsChanged={() => {
+            setProductsRefreshKey((k) => k + 1);
+            setLiveVideoRefreshKey((k) => k + 1);
+          }}
+          onFlashSaleChanged={() => setFlashSaleRefreshKey((k) => k + 1)}
+        />
+
+        <LiveVideoSection
+          refreshKey={liveVideoRefreshKey + productsRefreshKey}
+        />
+
+        <AiConsultationSection
+          refreshKey={productsRefreshKey}
+          onProductsChanged={() => setProductsRefreshKey((k) => k + 1)}
+        />
 
         <section className="category-section">
           <div className="section-head">
@@ -735,6 +833,13 @@ export default function App() {
       )}
 
       {renderDrawer()}
+      <SellerStudioModal
+        isOpen={isStudioOpen}
+        initialTab={studioTab}
+        onClose={() => setIsStudioOpen(false)}
+        onFlashSaleChanged={() => setFlashSaleRefreshKey((k) => k + 1)}
+        onLiveVideoChanged={() => setLiveVideoRefreshKey((k) => k + 1)}
+      />
     </div>
   );
 }
