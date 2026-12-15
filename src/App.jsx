@@ -28,25 +28,6 @@ export default function App() {
   const [productsRefreshKey, setProductsRefreshKey] = useState(0);
   const [showFlashSale, setShowFlashSale] = useState(true);
 
-  useEffect(() => {
-    const onHashChange = () => setActivePage(getPageFromHash());
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
-
-  const navigateTo = (page) => {
-    const target = VALID_PAGES.includes(page) ? page : "home";
-    setActiveOrder(null);
-    setActivePage(target);
-    window.location.hash = `#/${target}`;
-    setIsMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const openStudio = (tab = "live") => {
-    setStudioTab(tab);
-    setIsStudioOpen(true);
-  };
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [activeNavInfo, setActiveNavInfo] = useState(null);
@@ -79,13 +60,58 @@ export default function App() {
   const [paymentMethod, setPaymentMethod] = useState("QRIS");
   const [activeOrder, setActiveOrder] = useState(null);
 
+  useEffect(() => {
+    const onHashChange = () => setActivePage(getPageFromHash());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const navigateTo = (page) => {
+    const target = VALID_PAGES.includes(page) ? page : "home";
+    setActiveOrder(null);
+    setActivePage(target);
+    window.location.hash = `#/${target}`;
+    setIsMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const scrollToSection = (sectionId) => {
+    const scrollNow = () => {
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth" });
+      }
+    };
+
+    if (activePage !== "home") {
+      setActiveOrder(null);
+      setActivePage("home");
+      window.location.hash = "#/home";
+      setIsMenuOpen(false);
+      setTimeout(scrollNow, 60);
+      return;
+    }
+
+    setIsMenuOpen(false);
+    scrollNow();
+  };
+
+  const openStudio = (tab = "live") => {
+    setStudioTab(tab);
+    setIsStudioOpen(true);
+  };
+
   const currentOutletObj = OUTLETS.find((o) => o.id === selectedOutlet) || OUTLETS[0];
   const quickKeywords = ["Gula Aren", "Paket WFC", "Croissant", "Americano"];
 
   const filteredMenu = MENU_ITEMS.filter((item) => {
     const matchCategory = activeCategory === "Semua" || item.category === activeCategory;
     const keyword = searchQuery.trim().toLowerCase();
-    const matchSearch = !keyword || item.name.toLowerCase().includes(keyword) || item.desc.toLowerCase().includes(keyword) || item.category.toLowerCase().includes(keyword);
+    const matchSearch =
+      !keyword ||
+      item.name.toLowerCase().includes(keyword) ||
+      item.desc.toLowerCase().includes(keyword) ||
+      item.category.toLowerCase().includes(keyword);
     return matchCategory && matchSearch;
   });
 
@@ -100,14 +126,19 @@ export default function App() {
   const handleAddToCart = () => {
     if (!selectedProduct) return;
     const extraPrice = customSize === "Large" ? 4000 : 0;
-    const isDrink = selectedProduct.category === "Signature Coffee" || selectedProduct.category === "Non-Coffee" || selectedProduct.category === "Paket Bundle";
+    const isDrink =
+      selectedProduct.category === "Signature Coffee" ||
+      selectedProduct.category === "Non-Coffee" ||
+      selectedProduct.category === "Paket Bundle";
 
     const newItem = {
       uid: Date.now(),
       id: selectedProduct.id,
       name: selectedProduct.name,
       unitPrice: selectedProduct.price + extraPrice,
-      originalUnitPrice: selectedProduct.originalPrice ? selectedProduct.originalPrice + extraPrice : selectedProduct.price + extraPrice,
+      originalUnitPrice: selectedProduct.originalPrice
+        ? selectedProduct.originalPrice + extraPrice
+        : selectedProduct.price + extraPrice,
       qty: 1,
       options: isDrink ? `${customSize}, ${customIce}, ${customSugar}` : "Porsi Standar",
       note: itemNote.trim(),
@@ -118,7 +149,11 @@ export default function App() {
   };
 
   const updateQty = (uid, delta) => {
-    setCart((prev) => prev.map((item) => (item.uid === uid ? { ...item, qty: item.qty + delta } : item)).filter((item) => item.qty > 0));
+    setCart((prev) =>
+      prev
+        .map((item) => (item.uid === uid ? { ...item, qty: item.qty + delta } : item))
+        .filter((item) => item.qty > 0)
+    );
   };
 
   const toggleWfcNeed = (need) => {
@@ -148,7 +183,10 @@ export default function App() {
       discountAmount,
       total: totalPrice,
       payment: paymentMethod,
-      detailInfo: serviceMode === "takeaway" ? `Ambil: ${pickupTime}` : `${tableNumber} • ${wfcNeeds.length > 0 ? wfcNeeds.join(", ") : "Area Reguler"}`,
+      detailInfo:
+        serviceMode === "takeaway"
+          ? `Ambil: ${pickupTime}`
+          : `${tableNumber} • ${wfcNeeds.length > 0 ? wfcNeeds.join(", ") : "Area Reguler"}`,
     };
 
     setActiveOrder(orderSummary);
@@ -201,7 +239,7 @@ export default function App() {
               type="button"
               className="drawer-item drawer-flash-btn"
               onClick={() => {
-                setIsStudioOpen(true);
+                openStudio("live");
                 setIsMenuOpen(false);
               }}
             >
@@ -328,7 +366,9 @@ export default function App() {
         <div className="page-container">
           <main className="tracking-container">
             <div className="tracking-card">
-              <span className="mode-pill">{activeOrder.mode === "takeaway" ? "Skenario 1: Take Away Cepat" : "Skenario 2: Nongkrong / WFC"}</span>
+              <span className="mode-pill">
+                {activeOrder.mode === "takeaway" ? "Skenario 1: Take Away Cepat" : "Skenario 2: Nongkrong / WFC"}
+              </span>
               <p className="outlet-label">
                 {activeOrder.outletName} • {activeOrder.outletArea}
               </p>
@@ -354,7 +394,11 @@ export default function App() {
                   <div className="step-dot">3</div>
                   <div>
                     <strong>{activeOrder.mode === "takeaway" ? "Siap Diambil di Konter" : "Diantar ke Meja Anda"}</strong>
-                    <p>{activeOrder.mode === "takeaway" ? "Tunjukkan kode di atas tanpa perlu antre" : "Selamat bekerja atau bersantai di tocoffee"}</p>
+                    <p>
+                      {activeOrder.mode === "takeaway"
+                        ? "Tunjukkan kode di atas tanpa perlu antre"
+                        : "Selamat bekerja atau bersantai di tocoffee"}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -406,11 +450,17 @@ export default function App() {
             </div>
 
             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-              <button
+<button
                 type="button"
-                className="studio-launch-btn"
-                onClick={() => setIsStudioOpen(true)}
+                className="ai-nav-logo-btn"
+                aria-label="Ke bagian AI Seller"
+                onClick={() => scrollToSection("ai-consultation-section")}
               >
+                <span className="ai-logo-mark" aria-hidden="true">
+                  AI
+                </span>
+              </button>
+              <button type="button" className="studio-launch-btn" onClick={() => openStudio("live")}>
                 Seller Studio
               </button>
               <select className="outlet-select" value={selectedOutlet} onChange={(e) => setSelectedOutlet(e.target.value)}>
@@ -458,32 +508,16 @@ export default function App() {
           </div>
 
           <nav className="toco-quick-nav" aria-label="Fitur Utama">
-            <button
-              type="button"
-              className={activePage === "home" ? "active" : ""}
-              onClick={() => navigateTo("home")}
-            >
+            <button type="button" className={activePage === "home" ? "active" : ""} onClick={() => navigateTo("home")}>
               🏠 Beranda
             </button>
-            <button
-              type="button"
-              className={activePage === "products" ? "active" : ""}
-              onClick={() => navigateTo("products")}
-            >
+            <button type="button" className={activePage === "products" ? "active" : ""} onClick={() => navigateTo("products")}>
               🛍️ Barang & Flash Sale
             </button>
-            <button
-              type="button"
-              className={activePage === "live-video" ? "active" : ""}
-              onClick={() => navigateTo("live-video")}
-            >
+            <button type="button" className={activePage === "live-video" ? "active" : ""} onClick={() => navigateTo("live-video")}>
               📹 Live & Upload Video
             </button>
-            <button
-              type="button"
-              className={activePage === "ai" ? "active" : ""}
-              onClick={() => navigateTo("ai")}
-            >
+            <button type="button" className={activePage === "ai" ? "active" : ""} onClick={() => navigateTo("ai")}>
               🤖 Konsultasi AI
             </button>
             <button type="button" className="highlight" onClick={() => openStudio("live")}>
@@ -513,31 +547,43 @@ export default function App() {
             <section className="toco-hero toco-yellow-hero">
               <div className="hero-content">
                 <span className="hero-eyebrow">SI KUNING • BEBAS BIAYA ADMIN SELAMANYA</span>
-                <h1 className="hero-title">Belanja & Jualan Lebih Cepat dengan Live Streaming, Video Penjualan, Flash Sale & AI Seller</h1>
+                <h1 className="hero-title">
+                  Belanja & Jualan Lebih Cepat dengan Live Streaming, Video Penjualan, Flash Sale & AI Seller
+                </h1>
                 <p className="hero-sub">Marketplace terintegrasi • Area aktif: {currentOutletObj.area}</p>
-              </div>
-
-              <div className="hero-pillars">
-                <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("live-video")}>
-                  📹 Live & Upload Video
-                </button>
-                <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("products")}>
-                  🛍️ Barang & Flash Sale
-                </button>
-                <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("ai")}>
-                  🤖 Konsultasi AI Seller
-                </button>
+                <div className="hero-pillars">
+                  <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("live-session-section")}>
+                    🔴 Live Streaming
+                  </button>
+                  <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("video-upload-section")}>
+                    🎬 Upload Video Penjualan
+                  </button>
+                  <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("flash-sale-manager-section")}>
+                    ⚡ Pasang Flash Sale
+                  </button>
+                  <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("ai-consultation-section")}>
+                    🤖 Konsultasi AI Seller
+                  </button>
+                </div>
               </div>
             </section>
 
             <section className="mode-banner">
               <div className="mode-tabs">
-                <button type="button" className={`mode-tab ${serviceMode === "takeaway" ? "active" : ""}`} onClick={() => setServiceMode("takeaway")}>
+                <button
+                  type="button"
+                  className={`mode-tab ${serviceMode === "takeaway" ? "active" : ""}`}
+                  onClick={() => setServiceMode("takeaway")}
+                >
                   <strong>Take Away Cepat</strong>
                   <span>Ambil tanpa antre ({currentOutletObj.estWait})</span>
                 </button>
 
-                <button type="button" className={`mode-tab ${serviceMode === "wfc" ? "active" : ""}`} onClick={() => setServiceMode("wfc")}>
+                <button
+                  type="button"
+                  className={`mode-tab ${serviceMode === "wfc" ? "active" : ""}`}
+                  onClick={() => setServiceMode("wfc")}
+                >
                   <strong>Nongkrong / WFC</strong>
                   <span>Pesan dari meja & atur spot</span>
                 </button>
@@ -565,13 +611,34 @@ export default function App() {
               />
             )}
 
+            <ProductFlashSaleManager
+              refreshKey={productsRefreshKey + flashSaleRefreshKey}
+              onProductsChanged={() => {
+                setProductsRefreshKey((k) => k + 1);
+                setLiveVideoRefreshKey((k) => k + 1);
+              }}
+              onFlashSaleChanged={() => setFlashSaleRefreshKey((k) => k + 1)}
+            />
+
+            <LiveVideoSection refreshKey={liveVideoRefreshKey + productsRefreshKey} />
+
+            <AiConsultationSection
+              refreshKey={productsRefreshKey}
+              onProductsChanged={() => setProductsRefreshKey((k) => k + 1)}
+            />
+
             <section className="category-section">
               <div className="section-head">
                 <h2>Kategori Pilihan</h2>
               </div>
               <div className="category-grid">
                 {CATEGORY_CARDS.map((cat) => (
-                  <button type="button" key={cat.id} className={`cat-card ${activeCategory === cat.id ? "active" : ""}`} onClick={() => setActiveCategory(cat.id)}>
+                  <button
+                    type="button"
+                    key={cat.id}
+                    className={`cat-card ${activeCategory === cat.id ? "active" : ""}`}
+                    onClick={() => setActiveCategory(cat.id)}
+                  >
                     <span className="cat-icon-box" style={{ backgroundColor: cat.bg, color: cat.accent }}>
                       {cat.code}
                     </span>
@@ -599,46 +666,48 @@ export default function App() {
                 ) : (
                   filteredMenu.map((item) => (
                     <article key={item.id} className="menu-card">
-                  <div className="product-thumb" style={{ backgroundColor: item.thumbBg }}>
-                    <span className="thumb-code">{item.thumbLabel}</span>
-                    {item.stockNote && <span className="stock-tag">{item.stockNote}</span>}
-                    <span className="thumb-cat">{item.category}</span>
-                  </div>
-
-                  <div className="product-body">
-                    <h3 className="menu-name">{item.name}</h3>
-                    <p className="menu-desc">{item.desc}</p>
-
-                    <div className="price-row">
-                      <span className="menu-price">{formatRupiah(item.price)}</span>
-                    </div>
-
-                    {item.originalPrice && (
-                      <div className="discount-row">
-                        <span className="menu-strike">{formatRupiah(item.originalPrice)}</span>
-                        <span className="menu-discount">{item.discountLabel}</span>
+                      <div className="product-thumb" style={{ backgroundColor: item.thumbBg }}>
+                        <span className="thumb-code">{item.thumbLabel}</span>
+                        {item.stockNote && <span className="stock-tag">{item.stockNote}</span>}
+                        <span className="thumb-cat">{item.category}</span>
                       </div>
-                    )}
 
-                    <div className="official-row">
-                      <span className="official-badge">official</span>
-                      <span className="store-name">tocoffee • {currentOutletObj.area}</span>
-                    </div>
+                      <div className="product-body">
+                        <h3 className="menu-name">{item.name}</h3>
+                        <p className="menu-desc">{item.desc}</p>
 
-                    <div className="card-bottom-row">
-                      <span className="sold-text">{item.soldCount}</span>
-                      <button type="button" className="btn-add" onClick={() => openCustomModal(item)}>
-                        + Pilih
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))
-            )}
-          </main>
-        </section>
+                        <div className="price-row">
+                          <span className="menu-price">{formatRupiah(item.price)}</span>
+                        </div>
 
-        <AnalyticsPanel outlet={currentOutletObj} menuItems={MENU_ITEMS} orderHistory={orderHistory} />
+                        {item.originalPrice && (
+                          <div className="discount-row">
+                            <span className="menu-strike">{formatRupiah(item.originalPrice)}</span>
+                            <span className="menu-discount">{item.discountLabel}</span>
+                          </div>
+                        )}
+
+                        <div className="official-row">
+                          <span className="official-badge">official</span>
+                          <span className="store-name">
+                            tocoffee • {currentOutletObj.area}
+                          </span>
+                        </div>
+
+                        <div className="card-bottom-row">
+                          <span className="sold-text">{item.soldCount}</span>
+                          <button type="button" className="btn-add" onClick={() => openCustomModal(item)}>
+                            + Pilih
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))
+                )}
+              </main>
+            </section>
+
+            <AnalyticsPanel outlet={currentOutletObj} menuItems={MENU_ITEMS} orderHistory={orderHistory} />
           </>
         )}
 
@@ -653,11 +722,7 @@ export default function App() {
           />
         )}
 
-        {activePage === "live-video" && (
-          <LiveVideoSection
-            refreshKey={liveVideoRefreshKey + productsRefreshKey}
-          />
-        )}
+        {activePage === "live-video" && <LiveVideoSection refreshKey={liveVideoRefreshKey + productsRefreshKey} />}
 
         {activePage === "ai" && (
           <AiConsultationSection
@@ -769,7 +834,12 @@ export default function App() {
                   <label>Ukuran Cup</label>
                   <div className="option-row">
                     {["Regular", "Large"].map((size) => (
-                      <button type="button" key={size} className={`opt-btn ${customSize === size ? "selected" : ""}`} onClick={() => setCustomSize(size)}>
+                      <button
+                        type="button"
+                        key={size}
+                        className={`opt-btn ${customSize === size ? "selected" : ""}`}
+                        onClick={() => setCustomSize(size)}
+                      >
                         {size} {size === "Large" ? "(+Rp4.000)" : ""}
                       </button>
                     ))}
@@ -780,7 +850,12 @@ export default function App() {
                   <label>Level Es</label>
                   <div className="option-row">
                     {["Normal Ice", "Less Ice", "No Ice"].map((ice) => (
-                      <button type="button" key={ice} className={`opt-btn ${customIce === ice ? "selected" : ""}`} onClick={() => setCustomIce(ice)}>
+                      <button
+                        type="button"
+                        key={ice}
+                        className={`opt-btn ${customIce === ice ? "selected" : ""}`}
+                        onClick={() => setCustomIce(ice)}
+                      >
                         {ice}
                       </button>
                     ))}
@@ -791,7 +866,12 @@ export default function App() {
                   <label>Level Gula</label>
                   <div className="option-row">
                     {["Normal Sweet", "Less Sweet", "No Sugar"].map((sugar) => (
-                      <button type="button" key={sugar} className={`opt-btn ${customSugar === sugar ? "selected" : ""}`} onClick={() => setCustomSugar(sugar)}>
+                      <button
+                        type="button"
+                        key={sugar}
+                        className={`opt-btn ${customSugar === sugar ? "selected" : ""}`}
+                        onClick={() => setCustomSugar(sugar)}
+                      >
                         {sugar}
                       </button>
                     ))}
@@ -802,7 +882,13 @@ export default function App() {
 
             <div className="option-group">
               <label>Catatan Tambahan (Opsional)</label>
-              <input type="text" className="text-input" placeholder="Contoh: Sedotan kertas / ekstra saus" value={itemNote} onChange={(e) => setItemNote(e.target.value)} />
+              <input
+                type="text"
+                className="text-input"
+                placeholder="Contoh: Sedotan kertas / ekstra saus"
+                value={itemNote}
+                onChange={(e) => setItemNote(e.target.value)}
+              />
             </div>
 
             <button type="button" className="btn-primary full-width" onClick={handleAddToCart}>
@@ -850,7 +936,12 @@ export default function App() {
                 <label>Waktu Pengambilan (Skenario 1)</label>
                 <div className="option-row">
                   {["Sekarang (~8 menit)", "15 Menit Lagi", "30 Menit Lagi"].map((time) => (
-                    <button type="button" key={time} className={`opt-btn ${pickupTime === time ? "selected" : ""}`} onClick={() => setPickupTime(time)}>
+                    <button
+                      type="button"
+                      key={time}
+                      className={`opt-btn ${pickupTime === time ? "selected" : ""}`}
+                      onClick={() => setPickupTime(time)}
+                    >
                       {time}
                     </button>
                   ))}
@@ -872,7 +963,12 @@ export default function App() {
                   <label>Preferensi WFC / Nongkrong</label>
                   <div className="option-row">
                     {["Dekat Stopkontak", "Wi-Fi Kencang", "Area Tenang"].map((need) => (
-                      <button type="button" key={need} className={`opt-btn ${wfcNeeds.includes(need) ? "selected" : ""}`} onClick={() => toggleWfcNeed(need)}>
+                      <button
+                        type="button"
+                        key={need}
+                        className={`opt-btn ${wfcNeeds.includes(need) ? "selected" : ""}`}
+                        onClick={() => toggleWfcNeed(need)}
+                      >
                         {need}
                       </button>
                     ))}
@@ -885,7 +981,12 @@ export default function App() {
               <label>Metode Pembayaran</label>
               <div className="option-row">
                 {["QRIS", "GoPay", "OVO", "Dana"].map((method) => (
-                  <button type="button" key={method} className={`opt-btn ${paymentMethod === method ? "selected" : ""}`} onClick={() => setPaymentMethod(method)}>
+                  <button
+                    type="button"
+                    key={method}
+                    className={`opt-btn ${paymentMethod === method ? "selected" : ""}`}
+                    onClick={() => setPaymentMethod(method)}
+                  >
                     {method}
                   </button>
                 ))}
