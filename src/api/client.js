@@ -13,7 +13,9 @@ async function request(path, options = {}) {
   const payload = await res.json().catch(() => null);
   if (!res.ok || !payload?.success) {
     const message = payload?.error?.message || `HTTP ${res.status}`;
-    throw new Error(message);
+    const err = new Error(message);
+    err.status = res.status;
+    throw err;
   }
   return payload.data;
 }
@@ -90,6 +92,8 @@ export const api = {
     request("/ai/price-recommendation", { method: "POST", body: JSON.stringify(body) }),
   generateChatReply: (body) =>
     request("/ai/chat-reply", { method: "POST", body: JSON.stringify(body) }),
+  consultAi: (body) =>
+    request("/ai/consult", { method: "POST", body: JSON.stringify(body) }),
   getAiLogs: (sellerId = DEFAULT_SELLER_ID) =>
     request(`/ai/logs?sellerId=${encodeURIComponent(sellerId)}`),
   deleteAiLog: (id) =>

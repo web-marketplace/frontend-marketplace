@@ -279,13 +279,24 @@ export default function SellerStudioModal({
     }
   };
 
+  const [deletingAiLogId, setDeletingAiLogId] = useState(null);
+
   const handleDeleteAiLog = async (id) => {
+    if (deletingAiLogId === id) return;
+    setDeletingAiLogId(id);
     try {
       await api.deleteAiLog(id);
       const logs = await api.getAiLogs();
       setAiLogs(logs);
     } catch (err) {
-      notifyError(err);
+      if (err?.status === 404) {
+        const logs = await api.getAiLogs();
+        setAiLogs(logs);
+      } else {
+        notifyError(err);
+      }
+    } finally {
+      setDeletingAiLogId(null);
     }
   };
 
@@ -638,8 +649,13 @@ export default function SellerStudioModal({
                       </small>
                     </div>
                     <div className="studio-actions">
-                      <button type="button" className="danger" onClick={() => handleDeleteAiLog(log.id)}>
-                        Hapus
+                      <button
+                        type="button"
+                        className="danger"
+                        disabled={deletingAiLogId === log.id}
+                        onClick={() => handleDeleteAiLog(log.id)}
+                      >
+                        {deletingAiLogId === log.id ? "Menghapus..." : "Hapus"}
                       </button>
                     </div>
                   </div>

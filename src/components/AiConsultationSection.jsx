@@ -1,36 +1,36 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, DEFAULT_SELLER_ID } from "../api/client";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 
-export default function AiConsultationSection({ refreshKey = 0, onProductsChanged }) {
-  const [mode, setMode] = useState("chat"); // chat | copy | price
-  const [products, setProducts] = useState([]);
-  const [selectedProductId, setSelectedProductId] = useState("");
+const INITIAL_SUGGESTIONS = [
+  "Siapa saja seller lain yang jual Kopi Susu Gula Aren?",
+  "Bandingkan harga Butter Croissant dengan kompetitor",
+  "Analisis persaingan Paket WFC di marketplace",
+  "Lihat ringkasan semua katalog kompetitor",
+];
+
+export default function AiConsultationSection({ refreshKey = 0 }) {
+  const [messages, setMessages] = useState([
+    {
+      id: "welcome",
+      role: "assistant",
+      text: "Halo! Saya Konsultan AI tocoffee. Saya sudah membaca seluruh katalog toko kamu dan semua seller kompetitor di marketplace. Pilih saran pertanyaan di bawah atau ketik pertanyaanmu seputar perbandingan harga, siapa saja yang jual produk serupa, maupun strategi bersaing!",
+      cards: [],
+      suggestions: INITIAL_SUGGESTIONS,
+    },
+  ]);
+  const [inputText, setInputText] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [result, setResult] = useState(null);
   const [recentLogs, setRecentLogs] = useState([]);
-
-  // Inputs
-  const [question, setQuestion] = useState("Kak, produk ini ready dan bisa dikirim hari ini?");
-  const [productName, setProductName] = useState("Kopi Susu Gula Aren");
-  const [category, setCategory] = useState("Signature Coffee");
-  const [features, setFeatures] = useState("Espresso house blend, Gula aren organik, Susu segar");
-  const [costPrice, setCostPrice] = useState("10000");
-  const [competitorPrices, setCompetitorPrices] = useState("19000, 22000");
+  const [deletingLogId, setDeletingLogId] = useState(null);
+  const chatEndRef = useRef(null);
 
   const loadContext = async () => {
     try {
-      const [prods, logs] = await Promise.all([
-        api.getProducts(DEFAULT_SELLER_ID),
-        api.getAiLogs(DEFAULT_SELLER_ID),
-      ]);
-      setProducts(prods);
+      const logs = await api.getAiLogs(DEFAULT_SELLER_ID);
       setRecentLogs(logs.slice(0, 4));
-      if (prods.length > 0 && !selectedProductId) {
-        setSelectedProductId(prods[0].id);
-      }
     } catch {
       // Backend optional during offline preview
     }
@@ -40,52 +40,44 @@ export default function AiConsultationSection({ refreshKey = 0, onProductsChange
     loadContext();
   }, [refreshKey]);
 
-  const handleDeleteLog = async (logId) => {
-    try {
-      await api.deleteAiLog(logId);
-      await loadContext();
-    } catch (err) {
-      setErrorMsg(err?.message || "Gagal menghapus riwayat.");
-    }
-  };
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [messages, loading]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const sendMessage = async (text) => {
+    const trimmed = text.trim();
+    if (!trimmed || loading) return;
+
+    const userMsg = {
+      id: `user-${Date.now()}`,
+      role: "user",
+      text: trimmed,
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    setInputText("");
     setLoading(true);
     setErrorMsg("");
+
     try {
-      let data;
-      if (mode === "chat") {
-        data = await api.generateChatReply({
-          sellerId: DEFAULT_SELLER_ID,
-          productId: selectedProductId || undefined,
-          buyerMessage: question,
-          tone: "FRIENDLY",
-        });
-      } else if (mode === "copy") {
-        data = await api.generateListingCopy({
-          sellerId: DEFAULT_SELLER_ID,
-          productId: selectedProductId || undefined,
-          productName,
-          category,
-          keyFeatures: features
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean),
-        });
-      } else {
-        data = await api.generatePriceRecommendation({
-          sellerId: DEFAULT_SELLER_ID,
-          productName,
-          category,
-          costPrice: Number(costPrice) || undefined,
-          competitorPrices: competitorPrices
-            .split(",")
-            .map((s) => Number(s.trim()))
-            .filter((n) => n > 0),
-        });
-      }
-      setResult({ mode, ...data });
+      const data = await api.consultAi({
+        sellerId: DEFAULT_SELLER_ID,
+        message: trimmed,
+      });
+
+      const assistantMsg = {
+        id: `ai-${Date.now()}`,
+        role: "assistant",
+        provider: data.provider,
+        text: data.result?.answer || "Berikut hasil analisis katalog marketplace.",
+        cards: Array.isArray(data.result?.cards) ? data.result.cards : [],
+        suggestions:
+          Array.isArray(data.result?.followUpSuggestions) && data.result.followUpSuggestions.length > 0
+            ? data.result.followUpSuggestions
+            : INITIAL_SUGGESTIONS,
+      };
+
+      setMessages((prev) => [...prev, assistantMsg]);
       await loadContext();
     } catch (err) {
       setErrorMsg(err?.message || "Gagal menghubungi AI Backend.");
@@ -94,221 +86,170 @@ export default function AiConsultationSection({ refreshKey = 0, onProductsChange
     }
   };
 
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    sendMessage(inputText);
+  };
+
+  const handleDeleteLog = async (logId) => {
+    if (deletingLogId === logId) return;
+    setDeletingLogId(logId);
+    setErrorMsg("");
+    try {
+      await api.deleteAiLog(logId);
+      await loadContext();
+    } catch (err) {
+      if (err?.status === 404) {
+        await loadContext();
+      } else {
+        setErrorMsg(err?.message || "Gagal menghapus riwayat.");
+      }
+    } finally {
+      setDeletingLogId(null);
+    }
+  };
+
+  const lastAssistantWithSuggestions = [...messages]
+    .reverse()
+    .find((m) => m.role === "assistant" && m.suggestions?.length > 0);
+  const activeSuggestions = lastAssistantWithSuggestions?.suggestions || INITIAL_SUGGESTIONS;
+
   return (
     <section id="ai-consultation-section" className="toco-section toco-ai-shell">
       <div className="toco-section-header">
         <div>
-          <div className="toco-eyebrow">ASISTEN AI SELLER</div>
-          <h2 className="toco-section-title">Tempat Bertanya & Konsultasi AI</h2>
+          <div className="toco-eyebrow">KONSULTASI AI MARKETPLACE • FULL KATALOG</div>
+          <h2 className="toco-section-title">Asisten AI Persaingan & Katalog</h2>
           <p className="toco-section-sub">
-            Konsultasi strategi harga, buat judul & deskripsi jualan, atau susun balasan chat pembeli otomatis.
+            Tanyakan perbandingan harga, produk kompetitor, atau siapa saja yang menjual barang serupa dalam 1 chat box.
           </p>
         </div>
-
-        <div className="toco-pill-group">
-          <button
-            type="button"
-            className={`toco-pill ${mode === "chat" ? "active" : ""}`}
-            onClick={() => setMode("chat")}
-          >
-            💬 Tanya / Balas Chat
-          </button>
-          <button
-            type="button"
-            className={`toco-pill ${mode === "copy" ? "active" : ""}`}
-            onClick={() => setMode("copy")}
-          >
-            ✍️ Judul & Deskripsi
-          </button>
-          <button
-            type="button"
-            className={`toco-pill ${mode === "price" ? "active" : ""}`}
-            onClick={() => setMode("price")}
-          >
-            🏷️ Konsultasi Harga
-          </button>
-        </div>
       </div>
 
-      <div className="toco-ai-grid">
-        <form className="toco-ai-form" onSubmit={handleSubmit}>
-          {products.length > 0 && mode !== "price" && (
-            <label className="toco-field">
-              <span>Produk Terkait</span>
-              <select
-                value={selectedProductId}
-                onChange={(e) => setSelectedProductId(e.target.value)}
+      <div className="toco-chatbox">
+        <div className="toco-chat-messages">
+          {messages.map((msg) => (
+            <div key={msg.id} className={`toco-chat-row ${msg.role}`}>
+              <div className={`toco-chat-bubble ${msg.role}`}>
+                {msg.provider && (
+                  <div className="toco-chat-meta">
+                    <span className="toco-ai-badge">AI • {msg.provider}</span>
+                  </div>
+                )}
+                <p className="toco-chat-text">{msg.text}</p>
+
+                {msg.cards && msg.cards.length > 0 && (
+                  <div className="toco-comp-grid">
+                    {msg.cards.map((card) => {
+                      const diff = card.priceDiff;
+                      const diffLabel =
+                        diff === undefined
+                          ? null
+                          : diff < 0
+                            ? `${formatRupiah(Math.abs(diff))} lebih murah`
+                            : diff > 0
+                              ? `${formatRupiah(diff)} lebih mahal`
+                              : "Harga sama";
+                      const diffClass =
+                        diff === undefined ? "" : diff < 0 ? "cheaper" : diff > 0 ? "pricier" : "same";
+
+                      return (
+                        <article key={card.id} className="toco-comp-card">
+                          <div className="toco-comp-head">
+                            <span className="toco-comp-store">🏪 {card.storeName}</span>
+                            <span className="toco-comp-cat">{card.category}</span>
+                          </div>
+                          <h4 className="toco-comp-title">{card.title}</h4>
+                          <div className="toco-comp-price-row">
+                            <strong>{formatRupiah(card.price)}</strong>
+                            <span>Stok: {card.stock}</span>
+                          </div>
+                          {diffLabel && (
+                            <div className={`toco-comp-diff ${diffClass}`}>
+                              vs {card.compareToTitle}: <strong>{diffLabel}</strong>
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+
+          {loading && (
+            <div className="toco-chat-row assistant">
+              <div className="toco-chat-bubble assistant">
+                <p className="toco-chat-text">Menganalisis seluruh katalog marketplace...</p>
+              </div>
+            </div>
+          )}
+          <div ref={chatEndRef} />
+        </div>
+
+        {/* Pilihan Saran di Dalam Chat Box */}
+        <div className="toco-chat-suggestions">
+          <small>Saran pertanyaan:</small>
+          <div className="toco-suggestion-list">
+            {activeSuggestions.map((sugg) => (
+              <button
+                key={sugg}
+                type="button"
+                className="toco-suggestion-btn"
+                disabled={loading}
+                onClick={() => sendMessage(sugg)}
               >
-                <option value="">-- Pilih Produk --</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title} ({formatRupiah(p.price)} • Stok {p.stock})
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
-          {mode === "chat" && (
-            <label className="toco-field">
-              <span>Pertanyaan Pembeli / Topik Konsultasi</span>
-              <textarea
-                rows={3}
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                placeholder="Tulis pertanyaan pembeli atau hal yang ingin ditanyakan ke AI..."
-                required
-              />
-            </label>
-          )}
-
-          {mode === "copy" && (
-            <>
-              <label className="toco-field">
-                <span>Nama Produk</span>
-                <input
-                  type="text"
-                  value={productName}
-                  onChange={(e) => setProductName(e.target.value)}
-                  required
-                />
-              </label>
-              <label className="toco-field">
-                <span>Kategori</span>
-                <input
-                  type="text"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                />
-              </label>
-              <label className="toco-field">
-                <span>Keunggulan Produk (pisahkan dengan koma)</span>
-                <input
-                  type="text"
-                  value={features}
-                  onChange={(e) => setFeatures(e.target.value)}
-                />
-              </label>
-            </>
-          )}
-
-          {mode === "price" && (
-            <>
-              <label className="toco-field">
-                <span>Nama Produk</span>
-                <input
-                  type="text"
-                  value={productName}
-                  onChange={(e) => setProductName(e.target.value)}
-                  required
-                />
-              </label>
-              <div className="toco-field-row">
-                <label className="toco-field">
-                  <span>Modal / HPP (Rp)</span>
-                  <input
-                    type="number"
-                    value={costPrice}
-                    onChange={(e) => setCostPrice(e.target.value)}
-                  />
-                </label>
-                <label className="toco-field">
-                  <span>Harga Kompetitor (koma)</span>
-                  <input
-                    type="text"
-                    value={competitorPrices}
-                    onChange={(e) => setCompetitorPrices(e.target.value)}
-                  />
-                </label>
-              </div>
-            </>
-          )}
-
-          <button type="submit" className="toco-btn-yellow full" disabled={loading}>
-            {loading ? "AI sedang menganalisis..." : "✨ Konsultasi Sekarang"}
-          </button>
-
-          {errorMsg && <div className="studio-alert error">{errorMsg}</div>}
-        </form>
-
-        <div className="toco-ai-output">
-          <div className="toco-ai-output-head">
-            <strong>Jawaban Asisten AI</strong>
-            {result?.provider && <span className="toco-provider-badge">{result.provider}</span>}
+                {sugg}
+              </button>
+            ))}
           </div>
-
-          {!result ? (
-            <p className="muted">
-              Pilih mode di atas lalu klik <b>Konsultasi Sekarang</b> untuk mendapatkan rekomendasi langsung dari backend AI.
-            </p>
-          ) : result.mode === "chat" ? (
-            <div className="toco-ai-answer">
-              <p className="toco-ai-bubble">{result.result.suggestedReply}</p>
-              {result.result.quickAlternatives?.length > 0 && (
-                <div className="toco-ai-alts">
-                  <small>Alternatif cepat:</small>
-                  <ul>
-                    {result.result.quickAlternatives.map((alt, i) => (
-                      <li key={i}>{alt}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          ) : result.mode === "copy" ? (
-            <div className="toco-ai-answer">
-              <p><strong>Judul:</strong> {result.result.suggestedTitle}</p>
-              <p style={{ whiteSpace: "pre-line", marginTop: "6px" }}>
-                {result.result.suggestedDescription}
-              </p>
-              <div className="toco-tag-row">
-                {result.result.hashtags?.map((tag, i) => (
-                  <span key={i} className="toco-tag">{tag}</span>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="toco-ai-answer">
-              <div className="toco-price-boxes">
-                <div>
-                  <small>Minimum</small>
-                  <strong>{formatRupiah(result.result.minPrice)}</strong>
-                </div>
-                <div className="highlight">
-                  <small>Rekomendasi</small>
-                  <strong>{formatRupiah(result.result.recommendedPrice)}</strong>
-                </div>
-                <div>
-                  <small>Maksimum</small>
-                  <strong>{formatRupiah(result.result.maxPrice)}</strong>
-                </div>
-              </div>
-              <p style={{ marginTop: "8px" }}>{result.result.reasoning}</p>
-            </div>
-          )}
-
-          {recentLogs.length > 0 && (
-            <div className="toco-ai-history">
-              <small>Riwayat Konsultasi Terakhir ({recentLogs.length}):</small>
-              <div className="toco-tag-row">
-                {recentLogs.map((log) => (
-                  <span key={log.id} className="toco-tag">
-                    {log.taskType} ({log.provider}){" "}
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteLog(log.id)}
-                      style={{ border: "none", background: "transparent", cursor: "pointer", color: "#b91c1c", fontWeight: 700 }}
-                      title="Hapus riwayat"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
+
+        {errorMsg && <div className="studio-alert error" style={{ margin: "0 14px 10px" }}>{errorMsg}</div>}
+
+        <form className="toco-chat-input-row" onSubmit={handleSubmit}>
+          <input
+            type="text"
+            placeholder="Tanya perbandingan harga, kompetitor, atau isi semua katalog..."
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            disabled={loading}
+          />
+          <button type="submit" className="toco-btn-yellow" disabled={loading || !inputText.trim()}>
+            {loading ? "Mengirim..." : "Kirim"}
+          </button>
+        </form>
       </div>
+
+      {recentLogs.length > 0 && (
+        <div className="toco-ai-history" style={{ marginTop: "14px" }}>
+          <small>Riwayat Konsultasi Terakhir ({recentLogs.length}):</small>
+          <div className="toco-tag-row">
+            {recentLogs.map((log) => (
+              <span key={log.id} className="toco-tag">
+                {log.taskType} ({log.provider}){" "}
+                <button
+                  type="button"
+                  disabled={deletingLogId === log.id}
+                  onClick={() => handleDeleteLog(log.id)}
+                  style={{
+                    border: "none",
+                    background: "transparent",
+                    cursor: deletingLogId === log.id ? "not-allowed" : "pointer",
+                    opacity: deletingLogId === log.id ? 0.5 : 1,
+                    color: "#b91c1c",
+                    fontWeight: 700,
+                  }}
+                  title="Hapus riwayat"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

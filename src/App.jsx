@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { OUTLETS, CATEGORY_CARDS, MENU_ITEMS } from "./data/menuData";
 import FlashSaleSection from "./components/FlashSaleSection";
 import AnalyticsPanel from "./components/AnalyticsPanel";
@@ -10,8 +10,16 @@ import "./App.css";
 
 const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
 
+const VALID_PAGES = ["home", "products", "live-video", "ai"];
+
+function getPageFromHash() {
+  const hash = window.location.hash.replace(/^#\/?/, "");
+  return VALID_PAGES.includes(hash) ? hash : "home";
+}
+
 export default function App() {
-  // Navigasi Drawer Garis 3 & Pencarian ala Toco
+  // Navigasi Multi-Page & Drawer
+  const [activePage, setActivePage] = useState(getPageFromHash);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isStudioOpen, setIsStudioOpen] = useState(false);
   const [studioTab, setStudioTab] = useState("live");
@@ -20,13 +28,24 @@ export default function App() {
   const [productsRefreshKey, setProductsRefreshKey] = useState(0);
   const [showFlashSale, setShowFlashSale] = useState(true);
 
+  useEffect(() => {
+    const onHashChange = () => setActivePage(getPageFromHash());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const navigateTo = (page) => {
+    const target = VALID_PAGES.includes(page) ? page : "home";
+    setActiveOrder(null);
+    setActivePage(target);
+    window.location.hash = `#/${target}`;
+    setIsMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const openStudio = (tab = "live") => {
     setStudioTab(tab);
     setIsStudioOpen(true);
-  };
-
-  const scrollToSection = (id) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -152,24 +171,48 @@ export default function App() {
           <div className="drawer-section">
             <button
               type="button"
+              className={`drawer-item ${activePage === "home" ? "active" : ""}`}
+              onClick={() => navigateTo("home")}
+            >
+              🏠 Beranda & Belanja
+            </button>
+            <button
+              type="button"
+              className={`drawer-item ${activePage === "products" ? "active" : ""}`}
+              onClick={() => navigateTo("products")}
+            >
+              🛍️ Barang & Flash Sale
+            </button>
+            <button
+              type="button"
+              className={`drawer-item ${activePage === "live-video" ? "active" : ""}`}
+              onClick={() => navigateTo("live-video")}
+            >
+              📹 Live & Upload Video
+            </button>
+            <button
+              type="button"
+              className={`drawer-item ${activePage === "ai" ? "active" : ""}`}
+              onClick={() => navigateTo("ai")}
+            >
+              🤖 Konsultasi AI Seller
+            </button>
+            <button
+              type="button"
               className="drawer-item drawer-flash-btn"
               onClick={() => {
                 setIsStudioOpen(true);
                 setIsMenuOpen(false);
               }}
             >
-              🛠️ Seller Studio (Live, Flash Sale, AI)
+              🛠️ Seller Studio (Modal Cepat)
             </button>
             <button
               type="button"
               className="drawer-item drawer-flash-btn"
               onClick={() => {
-                setActiveOrder(null);
+                navigateTo("home");
                 setShowFlashSale(true);
-                setIsMenuOpen(false);
-                setTimeout(() => {
-                  document.getElementById("flash-sale-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }, 60);
               }}
             >
               ⚡ Flash Sale
@@ -178,9 +221,8 @@ export default function App() {
               type="button"
               className="drawer-item"
               onClick={() => {
-                setActiveOrder(null);
+                navigateTo("home");
                 setServiceMode("takeaway");
-                setIsMenuOpen(false);
               }}
             >
               Mode: Take Away Cepat
@@ -189,9 +231,8 @@ export default function App() {
               type="button"
               className="drawer-item"
               onClick={() => {
-                setActiveOrder(null);
+                navigateTo("home");
                 setServiceMode("wfc");
-                setIsMenuOpen(false);
               }}
             >
               Mode: Nongkrong / WFC
@@ -200,9 +241,8 @@ export default function App() {
               type="button"
               className="drawer-item"
               onClick={() => {
-                setActiveOrder(null);
+                navigateTo("home");
                 setActiveCategory("Paket Bundle");
-                setIsMenuOpen(false);
               }}
             >
               Paket Bundle Hemat
@@ -418,25 +458,32 @@ export default function App() {
           </div>
 
           <nav className="toco-quick-nav" aria-label="Fitur Utama">
-            <button type="button" onClick={() => scrollToSection("seller-products-section")}>
-              🛍️ Barang Jualan
-            </button>
-            <button type="button" onClick={() => scrollToSection("live-session-section")}>
-              🔴 Live Streaming
-            </button>
-            <button type="button" onClick={() => scrollToSection("video-upload-section")}>
-              🎬 Upload Video
+            <button
+              type="button"
+              className={activePage === "home" ? "active" : ""}
+              onClick={() => navigateTo("home")}
+            >
+              🏠 Beranda
             </button>
             <button
               type="button"
-              onClick={() => {
-                setShowFlashSale(true);
-                setTimeout(() => scrollToSection("flash-sale-manager-section"), 50);
-              }}
+              className={activePage === "products" ? "active" : ""}
+              onClick={() => navigateTo("products")}
             >
-              ⚡ Pasang Flash Sale
+              🛍️ Barang & Flash Sale
             </button>
-            <button type="button" onClick={() => scrollToSection("ai-consultation-section")}>
+            <button
+              type="button"
+              className={activePage === "live-video" ? "active" : ""}
+              onClick={() => navigateTo("live-video")}
+            >
+              📹 Live & Upload Video
+            </button>
+            <button
+              type="button"
+              className={activePage === "ai" ? "active" : ""}
+              onClick={() => navigateTo("ai")}
+            >
               🤖 Konsultasi AI
             </button>
             <button type="button" className="highlight" onClick={() => openStudio("live")}>
@@ -446,118 +493,112 @@ export default function App() {
         </div>
       </header>
 
-      {/* Konten Utama di Bawah Navbar */}
+      {/* Konten Utama per Page di Bawah Navbar */}
       <div className="page-container">
-        <section className="toco-hero toco-yellow-hero">
-          <div className="hero-content">
-            <span className="hero-eyebrow">SI KUNING • BEBAS BIAYA ADMIN SELAMANYA</span>
-            <h1 className="hero-title">Belanja & Jualan Lebih Cepat dengan Live Streaming, Video Penjualan, Flash Sale & AI Seller</h1>
-            <p className="hero-sub">Marketplace terintegrasi • Area aktif: {currentOutletObj.area}</p>
+        {activePage !== "home" && (
+          <div className="toco-page-bar">
+            <button type="button" className="toco-btn-outline" onClick={() => navigateTo("home")}>
+              ← Kembali ke Beranda
+            </button>
+            <span className="toco-page-crumb">
+              {activePage === "products" && "Halaman Barang Jualan & Flash Sale"}
+              {activePage === "live-video" && "Halaman Live Streaming & Upload Video (Kamera)"}
+              {activePage === "ai" && "Halaman Konsultasi AI Seller"}
+            </span>
           </div>
-
-          <div className="hero-pillars">
-            <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("live-session-section")}>
-              🔴 Live Streaming
-            </button>
-            <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("video-upload-section")}>
-              🎬 Upload Video Penjualan
-            </button>
-            <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("flash-sale-manager-section")}>
-              ⚡ Pasang Flash Sale
-            </button>
-            <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("ai-consultation-section")}>
-              🤖 Konsultasi AI Seller
-            </button>
-          </div>
-        </section>
-
-        <section className="mode-banner">
-          <div className="mode-tabs">
-            <button type="button" className={`mode-tab ${serviceMode === "takeaway" ? "active" : ""}`} onClick={() => setServiceMode("takeaway")}>
-              <strong>Take Away Cepat</strong>
-              <span>Ambil tanpa antre ({currentOutletObj.estWait})</span>
-            </button>
-
-            <button type="button" className={`mode-tab ${serviceMode === "wfc" ? "active" : ""}`} onClick={() => setServiceMode("wfc")}>
-              <strong>Nongkrong / WFC</strong>
-              <span>Pesan dari meja & atur spot</span>
-            </button>
-          </div>
-
-          <div className="scenario-hint">
-            {serviceMode === "takeaway" ? (
-              <p>
-                <strong>Skenario 1 (Take Away):</strong> Pesan sebelum tiba di {currentOutletObj.name}, atur es/gula, dan langsung ambil di konter.
-              </p>
-            ) : (
-              <p>
-                <strong>Skenario 2 (Nongkrong / WFC):</strong> Pilih paket bundle hemat, nomor meja, dan preferensi dekat stopkontak.
-              </p>
-            )}
-          </div>
-        </section>
-
-        {showFlashSale && (
-          <FlashSaleSection
-            outlet={currentOutletObj}
-            refreshKey={flashSaleRefreshKey}
-            onSelectFlashItem={(flashItem) => openCustomModal(flashItem)}
-            onBackToAll={() => setShowFlashSale(false)}
-          />
         )}
 
-        <ProductFlashSaleManager
-          refreshKey={productsRefreshKey + flashSaleRefreshKey}
-          onProductsChanged={() => {
-            setProductsRefreshKey((k) => k + 1);
-            setLiveVideoRefreshKey((k) => k + 1);
-          }}
-          onFlashSaleChanged={() => setFlashSaleRefreshKey((k) => k + 1)}
-        />
-
-        <LiveVideoSection
-          refreshKey={liveVideoRefreshKey + productsRefreshKey}
-        />
-
-        <AiConsultationSection
-          refreshKey={productsRefreshKey}
-          onProductsChanged={() => setProductsRefreshKey((k) => k + 1)}
-        />
-
-        <section className="category-section">
-          <div className="section-head">
-            <h2>Kategori Pilihan</h2>
-          </div>
-          <div className="category-grid">
-            {CATEGORY_CARDS.map((cat) => (
-              <button type="button" key={cat.id} className={`cat-card ${activeCategory === cat.id ? "active" : ""}`} onClick={() => setActiveCategory(cat.id)}>
-                <span className="cat-icon-box" style={{ backgroundColor: cat.bg, color: cat.accent }}>
-                  {cat.code}
-                </span>
-                <span className="cat-label">{cat.label}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="catalog-section">
-          <div className="section-head">
-            <h2>Dipilih Khusus Untukmu</h2>
-            {activeCategory !== "Semua" && (
-              <button type="button" className="link-reset" onClick={() => setActiveCategory("Semua")}>
-                Lihat Semua
-              </button>
-            )}
-          </div>
-
-          <main className="menu-grid">
-            {filteredMenu.length === 0 ? (
-              <div className="empty-state">
-                <p>Menu tidak ditemukan untuk kata kunci tersebut.</p>
+        {activePage === "home" && (
+          <>
+            <section className="toco-hero toco-yellow-hero">
+              <div className="hero-content">
+                <span className="hero-eyebrow">SI KUNING • BEBAS BIAYA ADMIN SELAMANYA</span>
+                <h1 className="hero-title">Belanja & Jualan Lebih Cepat dengan Live Streaming, Video Penjualan, Flash Sale & AI Seller</h1>
+                <p className="hero-sub">Marketplace terintegrasi • Area aktif: {currentOutletObj.area}</p>
               </div>
-            ) : (
-              filteredMenu.map((item) => (
-                <article key={item.id} className="menu-card">
+
+              <div className="hero-pillars">
+                <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("live-video")}>
+                  📹 Live & Upload Video
+                </button>
+                <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("products")}>
+                  🛍️ Barang & Flash Sale
+                </button>
+                <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("ai")}>
+                  🤖 Konsultasi AI Seller
+                </button>
+              </div>
+            </section>
+
+            <section className="mode-banner">
+              <div className="mode-tabs">
+                <button type="button" className={`mode-tab ${serviceMode === "takeaway" ? "active" : ""}`} onClick={() => setServiceMode("takeaway")}>
+                  <strong>Take Away Cepat</strong>
+                  <span>Ambil tanpa antre ({currentOutletObj.estWait})</span>
+                </button>
+
+                <button type="button" className={`mode-tab ${serviceMode === "wfc" ? "active" : ""}`} onClick={() => setServiceMode("wfc")}>
+                  <strong>Nongkrong / WFC</strong>
+                  <span>Pesan dari meja & atur spot</span>
+                </button>
+              </div>
+
+              <div className="scenario-hint">
+                {serviceMode === "takeaway" ? (
+                  <p>
+                    <strong>Skenario 1 (Take Away):</strong> Pesan sebelum tiba di {currentOutletObj.name}, atur es/gula, dan langsung ambil di konter.
+                  </p>
+                ) : (
+                  <p>
+                    <strong>Skenario 2 (Nongkrong / WFC):</strong> Pilih paket bundle hemat, nomor meja, dan preferensi dekat stopkontak.
+                  </p>
+                )}
+              </div>
+            </section>
+
+            {showFlashSale && (
+              <FlashSaleSection
+                outlet={currentOutletObj}
+                refreshKey={flashSaleRefreshKey}
+                onSelectFlashItem={(flashItem) => openCustomModal(flashItem)}
+                onBackToAll={() => setShowFlashSale(false)}
+              />
+            )}
+
+            <section className="category-section">
+              <div className="section-head">
+                <h2>Kategori Pilihan</h2>
+              </div>
+              <div className="category-grid">
+                {CATEGORY_CARDS.map((cat) => (
+                  <button type="button" key={cat.id} className={`cat-card ${activeCategory === cat.id ? "active" : ""}`} onClick={() => setActiveCategory(cat.id)}>
+                    <span className="cat-icon-box" style={{ backgroundColor: cat.bg, color: cat.accent }}>
+                      {cat.code}
+                    </span>
+                    <span className="cat-label">{cat.label}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="catalog-section">
+              <div className="section-head">
+                <h2>Dipilih Khusus Untukmu</h2>
+                {activeCategory !== "Semua" && (
+                  <button type="button" className="link-reset" onClick={() => setActiveCategory("Semua")}>
+                    Lihat Semua
+                  </button>
+                )}
+              </div>
+
+              <main className="menu-grid">
+                {filteredMenu.length === 0 ? (
+                  <div className="empty-state">
+                    <p>Menu tidak ditemukan untuk kata kunci tersebut.</p>
+                  </div>
+                ) : (
+                  filteredMenu.map((item) => (
+                    <article key={item.id} className="menu-card">
                   <div className="product-thumb" style={{ backgroundColor: item.thumbBg }}>
                     <span className="thumb-code">{item.thumbLabel}</span>
                     {item.stockNote && <span className="stock-tag">{item.stockNote}</span>}
@@ -598,6 +639,32 @@ export default function App() {
         </section>
 
         <AnalyticsPanel outlet={currentOutletObj} menuItems={MENU_ITEMS} orderHistory={orderHistory} />
+          </>
+        )}
+
+        {activePage === "products" && (
+          <ProductFlashSaleManager
+            refreshKey={productsRefreshKey + flashSaleRefreshKey}
+            onProductsChanged={() => {
+              setProductsRefreshKey((k) => k + 1);
+              setLiveVideoRefreshKey((k) => k + 1);
+            }}
+            onFlashSaleChanged={() => setFlashSaleRefreshKey((k) => k + 1)}
+          />
+        )}
+
+        {activePage === "live-video" && (
+          <LiveVideoSection
+            refreshKey={liveVideoRefreshKey + productsRefreshKey}
+          />
+        )}
+
+        {activePage === "ai" && (
+          <AiConsultationSection
+            refreshKey={productsRefreshKey}
+            onProductsChanged={() => setProductsRefreshKey((k) => k + 1)}
+          />
+        )}
       </div>
 
       {/* Floating Cart Bar */}
