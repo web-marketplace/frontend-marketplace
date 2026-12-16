@@ -620,7 +620,18 @@ export default function App() {
               onFlashSaleChanged={() => setFlashSaleRefreshKey((k) => k + 1)}
             />
 
-            <LiveVideoSection refreshKey={liveVideoRefreshKey + productsRefreshKey} />
+            <LiveVideoSection
+              refreshKey={liveVideoRefreshKey + productsRefreshKey}
+              onSelectProduct={(product) =>
+                openCustomModal({
+                  id: product.id,
+                  name: product.title,
+                  price: product.price,
+                  category: product.category || "Signature Coffee",
+                  desc: product.description || "",
+                })
+              }
+            />
 
             <AiConsultationSection
               refreshKey={productsRefreshKey}
@@ -722,7 +733,20 @@ export default function App() {
           />
         )}
 
-        {activePage === "live-video" && <LiveVideoSection refreshKey={liveVideoRefreshKey + productsRefreshKey} />}
+        {activePage === "live-video" && (
+          <LiveVideoSection
+            refreshKey={liveVideoRefreshKey + productsRefreshKey}
+            onSelectProduct={(product) =>
+              openCustomModal({
+                id: product.id,
+                name: product.title,
+                price: product.price,
+                category: product.category || "Signature Coffee",
+                desc: product.description || "",
+              })
+            }
+          />
+        )}
 
         {activePage === "ai" && (
           <AiConsultationSection

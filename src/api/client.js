@@ -51,6 +51,18 @@ export const api = {
     request(`/short-videos?sellerId=${encodeURIComponent(sellerId)}`),
   createShortVideo: (body) =>
     request("/short-videos", { method: "POST", body: JSON.stringify(body) }),
+  uploadShortVideoFile: async (formData) => {
+    const res = await fetch(`${API_BASE}/short-videos/upload`, {
+      method: "POST",
+      body: formData,
+    });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok || !payload?.success) {
+      const message = payload?.error?.message || `HTTP ${res.status}`;
+      throw new Error(message);
+    }
+    return payload.data;
+  },
   updateShortVideo: (id, body) =>
     request(`/short-videos/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   likeShortVideo: (id) =>

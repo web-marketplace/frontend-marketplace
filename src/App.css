@@ -2412,3 +2412,91 @@ textarea::placeholder {
   padding: 10px 12px;
   font-size: 0.9rem;
 }
+
+/* YouTube Shorts 9:16 Player & TikTok Keranjang Kuning */
+.toco-shorts-preview {
+  width: 100%;
+  max-height: 220px;
+  border-radius: 10px;
+  background: #000000;
+  margin-top: 4px;
+}
+
+.toco-shorts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.toco-shorts-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+}
+
+.toco-shorts-player-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  background: #0f172a;
+  overflow: hidden;
+}
+
+.toco-shorts-player {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.toco-keranjang-kuning {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 212, 0, 0.96);
+  color: #111827;
+  border: 1.5px solid #ca8a04;
+  border-radius: 10px;
+  padding: 7px 10px;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s ease;
+}
+
+.toco-keranjang-kuning:hover {
+  transform: translateY(-2px);
+  background: #ffd400;
+}
+
+.toco-keranjang-kuning .kk-bag {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.toco-keranjang-kuning .kk-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.toco-keranjang-kuning .kk-info strong {
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toco-keranjang-kuning .kk-info small {
+  font-size: 11px;
+  font-weight: 600;
+  color: #374151;
+}

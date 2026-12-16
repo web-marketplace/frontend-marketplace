@@ -3,7 +3,7 @@ import { api, DEFAULT_SELLER_ID } from "../api/client";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 
-export default function LiveVideoSection({ refreshKey = 0 }) {
+export default function LiveVideoSection({ refreshKey = 0, onSelectProduct }) {
   const [activeTab, setActiveTab] = useState("live"); // "live" | "video"
   const [products, setProducts] = useState([]);
   const [liveSessions, setLiveSessions] = useState([]);
@@ -35,6 +35,10 @@ export default function LiveVideoSection({ refreshKey = 0 }) {
 
   // Short Video Manual CRUD Form
   const [editingVideoId, setEditingVideoId] = useState(null);
+  const [uploadMode, setUploadMode] = useState("file"); // "file" | "url"
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState("");
+  const [uploadingVideo, setUploadingVideo] = useState(false);
   const [videoTitle, setVideoTitle] = useState("");
   const [videoCaption, setVideoCaption] = useState("");
   const [videoUrl, setVideoUrl] = useState("https://example.com/videos/promo-jualan.mp4");
@@ -205,12 +209,18 @@ export default function LiveVideoSection({ refreshKey = 0 }) {
         const blob = new Blob(recordedChunksRef.current, { type: mimeType || "video/webm" });
         if (blob.size > 0) {
           const blobUrl = URL.createObjectURL(blob);
+          const recordedFile = new File([blob], `live-short-${Date.now()}.webm`, {
+            type: blob.type || "video/webm",
+          });
           setRecordedVideoUrl(blobUrl);
+          setVideoPreviewUrl(blobUrl);
+          setVideoFile(recordedFile);
+          setUploadMode("file");
           setVideoUrl(blobUrl);
           setVideoDuration(String(Math.max(1, seconds)));
           setVideoMsg({
             type: "success",
-            text: `Rekaman kamera selesai (${Math.max(1, seconds)} detik). Siap diupload!`,
+            text: `Rekaman kamera selesai (${Math.max(1, seconds)} detik). Siap diupload ke Storage!`,
           });
         }
       };
@@ -323,6 +333,8 @@ export default function LiveVideoSection({ refreshKey = 0 }) {
   // --- Short Video CRUD ---
   const resetVideoForm = () => {
     setEditingVideoId(null);
+    setVideoFile(null);
+    setVideoPreviewUrl("");
     setVideoTitle("");
     setVideoCaption("");
     setVideoUrl("https://example.com/videos/promo-jualan.mp4");
@@ -331,25 +343,58 @@ export default function LiveVideoSection({ refreshKey = 0 }) {
     setRecordedVideoUrl("");
   };
 
+  const handleVideoFileChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    setVideoFile(file);
+    setVideoPreviewUrl(file ? URL.createObjectURL(file) : "");
+    if (file && !videoTitle.trim()) {
+      setVideoTitle(file.name.replace(/\.[^/.]+$/, ""));
+    }
+  };
+
   const handleSaveVideo = async (e) => {
     e.preventDefault();
-    if (!videoTitle.trim() || !videoUrl.trim()) return;
+    if (!videoTitle.trim()) return;
+    setUploadingVideo(true);
     try {
-      const payload = {
-        productId: videoProductId || null,
-        title: videoTitle.trim(),
-        caption: videoCaption.trim(),
-        videoUrl: videoUrl.trim(),
-        durationSeconds: Number(videoDuration) || 30,
-        status: videoStatus,
-      };
       if (editingVideoId) {
-        await api.updateShortVideo(editingVideoId, payload);
+        await api.updateShortVideo(editingVideoId, {
+          productId: videoProductId || null,
+          title: videoTitle.trim(),
+          caption: videoCaption.trim(),
+          videoUrl: videoUrl.trim(),
+          durationSeconds: Number(videoDuration) || 30,
+          status: videoStatus,
+        });
         setVideoMsg({ type: "success", text: "Video penjualan berhasil diperbarui." });
+      } else if (uploadMode === "file") {
+        if (!videoFile) {
+          setVideoMsg({ type: "error", text: "Pilih file video (.mp4/.webm/.mov) atau rekam kamera dulu." });
+          return;
+        }
+        const formData = new FormData();
+        formData.append("video", videoFile);
+        formData.append("sellerId", DEFAULT_SELLER_ID);
+        if (videoProductId) formData.append("productId", videoProductId);
+        formData.append("title", videoTitle.trim());
+        formData.append("caption", videoCaption.trim());
+        formData.append("durationSeconds", String(Number(videoDuration) || 30));
+        formData.append("status", videoStatus);
+
+        const created = await api.uploadShortVideoFile(formData);
+        setVideoMsg({
+          type: "success",
+          text: `Video Shorts berhasil diupload ke ${created.storage === "SUPABASE" ? "Supabase Storage" : "penyimpanan lokal"}!`,
+        });
       } else {
         await api.createShortVideo({
           sellerId: DEFAULT_SELLER_ID,
-          ...payload,
+          productId: videoProductId || null,
+          title: videoTitle.trim(),
+          caption: videoCaption.trim(),
+          videoUrl: videoUrl.trim(),
+          durationSeconds: Number(videoDuration) || 30,
+          status: videoStatus,
         });
         setVideoMsg({ type: "success", text: "Video penjualan berhasil diupload." });
       }
@@ -357,6 +402,8 @@ export default function LiveVideoSection({ refreshKey = 0 }) {
       await loadData();
     } catch (err) {
       setVideoMsg({ type: "error", text: err.message });
+    } finally {
+      setUploadingVideo(false);
     }
   };
 
@@ -631,8 +678,27 @@ export default function LiveVideoSection({ refreshKey = 0 }) {
               <h3 className="toco-subblock-title">
                 {editingVideoId ? "Edit Video Penjualan" : "Upload Video Penjualan Baru"}
               </h3>
+              {!editingVideoId && (
+                <div className="studio-subtabs" style={{ marginBottom: 4 }}>
+                  <button
+                    type="button"
+                    className={uploadMode === "file" ? "active" : ""}
+                    onClick={() => setUploadMode("file")}
+                  >
+                    📁 Upload File Video
+                  </button>
+                  <button
+                    type="button"
+                    className={uploadMode === "url" ? "active" : ""}
+                    onClick={() => setUploadMode("url")}
+                  >
+                    🔗 Pakai Link URL
+                  </button>
+                </div>
+              )}
+
               <label className="toco-field">
-                <span>Judul Video</span>
+                <span>Judul Video Shorts</span>
                 <input
                   type="text"
                   placeholder="Misal: Review Kopi Gula Aren 30 Detik"
@@ -641,16 +707,36 @@ export default function LiveVideoSection({ refreshKey = 0 }) {
                   required
                 />
               </label>
-              <label className="toco-field">
-                <span>URL Video (otomatis terisi saat rekam / pilih file)</span>
-                <input
-                  type="url"
-                  placeholder="https://example.com/video.mp4"
-                  value={videoUrl}
-                  onChange={(e) => setVideoUrl(e.target.value)}
-                  required
-                />
-              </label>
+
+              {!editingVideoId && uploadMode === "file" ? (
+                <label className="toco-field">
+                  <span>Pilih File Video (MP4 / WebM / MOV, maks 50MB)</span>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/quicktime,video/*"
+                    onChange={handleVideoFileChange}
+                  />
+                  {videoPreviewUrl && (
+                    <video
+                      src={videoPreviewUrl}
+                      controls
+                      muted
+                      className="toco-shorts-preview"
+                    />
+                  )}
+                </label>
+              ) : (
+                <label className="toco-field">
+                  <span>URL Video</span>
+                  <input
+                    type="url"
+                    placeholder="https://example.com/video.mp4"
+                    value={videoUrl}
+                    onChange={(e) => setVideoUrl(e.target.value)}
+                    required
+                  />
+                </label>
+              )}
               <div className="toco-field-row">
                 <label className="toco-field">
                   <span>Durasi (detik)</span>
@@ -692,8 +778,12 @@ export default function LiveVideoSection({ refreshKey = 0 }) {
                 />
               </label>
               <div className="toco-btn-row">
-                <button type="submit" className="toco-btn-yellow">
-                  {editingVideoId ? "💾 Simpan Video" : "🎬 + Upload Video"}
+                <button type="submit" className="toco-btn-yellow" disabled={uploadingVideo}>
+                  {uploadingVideo
+                    ? "Mengupload video..."
+                    : editingVideoId
+                      ? "💾 Simpan Video"
+                      : "🎬 + Upload Video Shorts"}
                 </button>
                 {editingVideoId && (
                   <button type="button" className="toco-btn-outline" onClick={resetVideoForm}>
@@ -704,25 +794,41 @@ export default function LiveVideoSection({ refreshKey = 0 }) {
             </form>
 
             <div>
-              <h3 className="toco-subblock-title">Daftar Video Penjualan ({shortVideos.length})</h3>
-              <div className="toco-card-grid">
+              <h3 className="toco-subblock-title">Feed Video Shorts ({shortVideos.length})</h3>
+              <div className="toco-shorts-grid">
                 {shortVideos.map((video) => (
-                  <article key={video.id} className="toco-video-card">
-                    <div className="toco-video-thumb">
+                  <article key={video.id} className="toco-shorts-card">
+                    <div className="toco-shorts-player-wrap">
+                      <video
+                        src={video.videoUrl}
+                        controls
+                        playsInline
+                        loop
+                        preload="metadata"
+                        className="toco-shorts-player"
+                      />
                       <span className="toco-duration-badge">{video.durationSeconds || 30}s</span>
-                      <span className="toco-video-icon">🎬</span>
                       <span className="toco-video-status">{video.status}</span>
+
+                      {video.product && (
+                        <button
+                          type="button"
+                          className="toco-keranjang-kuning"
+                          onClick={() => onSelectProduct?.(video.product)}
+                          title="Klik untuk beli produk ini"
+                        >
+                          <span className="kk-bag">🛒</span>
+                          <span className="kk-info">
+                            <strong>{video.product.title}</strong>
+                            <small>{formatRupiah(video.product.price)} • Beli Sekarang</small>
+                          </span>
+                        </button>
+                      )}
                     </div>
 
                     <div className="toco-card-body">
                       <h4 className="toco-card-title">{video.title}</h4>
                       {video.caption && <p className="toco-card-desc">{video.caption}</p>}
-                      {video.product && (
-                        <div className="toco-pinned-product">
-                          <span>🛍 {video.product.title}</span>
-                          <strong>{formatRupiah(video.product.price)}</strong>
-                        </div>
-                      )}
                       <div className="toco-card-footer">
                         <button
                           type="button"

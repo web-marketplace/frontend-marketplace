@@ -61,3 +61,23 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - Menampilkan kartu perbandingan produk kompetitor (nama toko, kategori, harga, stok, dan selisih harga lebih murah/mahal dibanding produk toko sendiri) di dalam bubble balasan AI.
 - **Verifikasi:**
   - `npm run build` (`vite build`) berhasil tanpa error dan menghasilkan bundle produksi (`dist/assets/index-DXHZnkMw.js`).
+
+---
+
+## 2026-12-16
+
+### 1. Upload Video Shorts ala YouTube Shorts & Keranjang Kuning ala TikTok
+- **File diubah:**
+  - `src/api/client.js`
+  - `src/components/LiveVideoSection.jsx`
+  - `src/App.jsx`
+  - `src/App.css`
+- **Ringkasan:**
+  - Menambahkan helper `uploadShortVideoFile(formData)` di `src/api/client.js` untuk mengirim file video ke `POST /api/short-videos/upload`.
+  - Memperbarui `LiveVideoSection.jsx`:
+    - Menambahkan pilihan mode **📁 Upload File Video** dan **🔗 Pakai Link URL** beserta preview video sebelum upload.
+    - Mengonversi hasil rekaman kamera (`MediaRecorder` `Blob`) menjadi `File` agar dapat diupload permanen ke backend/Supabase Storage (bukan hanya `blob:` sementara).
+    - Mengubah tampilan feed video penjualan menjadi **player vertikal 9:16 ala YouTube Shorts** (`<video controls playsInline loop preload="metadata" />`).
+    - Menambahkan **🛒 Keranjang Kuning ala TikTok** di bagian bawah player video untuk produk tertaut, yang saat diklik langsung membuka modal pemesanan/keranjang (`onSelectProduct` di `App.jsx`).
+- **Verifikasi:**
+  - `npm.cmd run build` (`vite build`) berhasil tanpa error (`25 modules transformed`, `594ms`).
