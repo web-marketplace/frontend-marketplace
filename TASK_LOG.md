@@ -105,3 +105,14 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
     - Menambahkan **🛒 Keranjang Kuning ala TikTok** di bagian bawah player video untuk produk tertaut, yang saat diklik langsung membuka modal pemesanan/keranjang (`onSelectProduct` di `App.jsx`).
 - **Verifikasi:**
   - `npm.cmd run build` (`vite build`) berhasil tanpa error (`25 modules transformed`, `594ms`).
+
+### 2. Penyederhanaan Header, Navigasi & Penghapusan Mode Take Away / WFC
+- **File diubah:**
+  - `src/App.jsx`
+- **Ringkasan:**
+  - Menghapus tombol **Seller Studio** (`studio-launch-btn`) pada header atas.
+  - Menghapus navigation bar di bawah kolom pencarian (`toco-quick-nav`).
+  - Menghapus bagian pemilihan mode **Take Away Cepat** & **Nongkrong / WFC** (`mode-banner`) di halaman utama.
+  - Menghapus item **Mode: Take Away Cepat** dan **Mode: Nongkrong / WFC** di menu navigasi kiri (`Navigasi tocoffee` / drawer garis 3), serta mengganti state `serviceMode` menjadi nilai default `"takeaway"` agar alur keranjang dan checkout tetap berjalan normal tanpa setter tak terpakai.
+- **Verifikasi:**
+  - Pemeriksaan struktur JSX dan state pada `src/App.jsx` memastikan seluruh elemen terhapus bersih tanpa error sintaks maupun referensi `setServiceMode` yang tertinggal *(catatan: `npm run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang dengan `npm.cmd run build`)*.

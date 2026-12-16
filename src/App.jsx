@@ -34,8 +34,8 @@ export default function App() {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [activeNavInfo, setActiveNavInfo] = useState(null);
 
-  // State Mode Skenario (takeaway = Skenario 1, wfc = Skenario 2)
-  const [serviceMode, setServiceMode] = useState("takeaway");
+  // State Mode Default & Outlet
+  const serviceMode = "takeaway";
   const [selectedOutlet, setSelectedOutlet] = useState(OUTLETS[0].id);
   const [activeCategory, setActiveCategory] = useState("Semua");
 
@@ -262,26 +262,6 @@ export default function App() {
               className="drawer-item"
               onClick={() => {
                 navigateTo("home");
-                setServiceMode("takeaway");
-              }}
-            >
-              Mode: Take Away Cepat
-            </button>
-            <button
-              type="button"
-              className="drawer-item"
-              onClick={() => {
-                navigateTo("home");
-                setServiceMode("wfc");
-              }}
-            >
-              Mode: Nongkrong / WFC
-            </button>
-            <button
-              type="button"
-              className="drawer-item"
-              onClick={() => {
-                navigateTo("home");
                 setActiveCategory("Paket Bundle");
               }}
             >
@@ -463,9 +443,6 @@ export default function App() {
                   AI
                 </span>
               </button>
-              <button type="button" className="studio-launch-btn" onClick={() => openStudio("live")}>
-                Seller Studio
-              </button>
               <select className="outlet-select" value={selectedOutlet} onChange={(e) => setSelectedOutlet(e.target.value)}>
                 {OUTLETS.map((outlet) => (
                   <option key={outlet.id} value={outlet.id}>
@@ -565,40 +542,6 @@ export default function App() {
                     🤖 Konsultasi AI Seller
                   </button>
                 </div>
-              </div>
-            </section>
-
-            <section className="mode-banner">
-              <div className="mode-tabs">
-                <button
-                  type="button"
-                  className={`mode-tab ${serviceMode === "takeaway" ? "active" : ""}`}
-                  onClick={() => setServiceMode("takeaway")}
-                >
-                  <strong>Take Away Cepat</strong>
-                  <span>Ambil tanpa antre ({currentOutletObj.estWait})</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`mode-tab ${serviceMode === "wfc" ? "active" : ""}`}
-                  onClick={() => setServiceMode("wfc")}
-                >
-                  <strong>Nongkrong / WFC</strong>
-                  <span>Pesan dari meja & atur spot</span>
-                </button>
-              </div>
-
-              <div className="scenario-hint">
-                {serviceMode === "takeaway" ? (
-                  <p>
-                    <strong>Skenario 1 (Take Away):</strong> Pesan sebelum tiba di {currentOutletObj.name}, atur es/gula, dan langsung ambil di konter.
-                  </p>
-                ) : (
-                  <p>
-                    <strong>Skenario 2 (Nongkrong / WFC):</strong> Pilih paket bundle hemat, nomor meja, dan preferensi dekat stopkontak.
-                  </p>
-                )}
               </div>
             </section>
 
