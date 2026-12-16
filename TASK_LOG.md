@@ -66,7 +66,31 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
 
 ## 2026-12-16
 
-### 1. Upload Video Shorts ala YouTube Shorts & Keranjang Kuning ala TikTok
+### 1. Hapus AI Konsultan dari Navbar & Ubah Chat Box Menjadi Popover Kecil via Logo AI
+- **File diubah:**
+  - `src/App.jsx`
+  - `src/components/AiConsultationSection.jsx`
+  - `src/App.css`
+- **Ringkasan:**
+  - Menghapus menu `🤖 Konsultasi AI` dari navbar (`toco-quick-nav`) dan drawer navigasi.
+  - Mengubah tombol logo **AI** (`ai-nav-logo-btn`) di header kanan menjadi toggle untuk membuka/menutup widget chat AI berukuran kecil (`toco-ai-popover`) di pojok kanan bawah.
+  - Memperbarui `AiConsultationSection.jsx` menjadi popover chat ringkas dengan header, tombol tutup `×`, daftar pesan ringkas, saran pertanyaan, dan kartu perbandingan (yang hanya muncul jika diminta).
+- **Verifikasi:**
+  - `npm run build` (`vite build`) berhasil tanpa error (`dist/assets/index-BU5jL78z.js`).
+
+### 2. Navigasi & Halaman Khusus Short + Video Dummy + Daftar Live
+- **File ditambah/diubah:**
+  - `src/components/ShortPage.jsx` *(baru)*
+  - `src/App.jsx`
+  - `src/App.css`
+- **Ringkasan:**
+  - Menambahkan navigasi khusus `📱 Short` di navbar (`toco-quick-nav`) dan drawer navigasi, serta route halaman `#/short` pada `App.jsx`.
+  - Membuat halaman khusus `ShortPage.jsx` yang menampilkan 3 video dummy Short (`DUMMY_SHORT_VIDEOS`) beserta video published dari backend dengan mode **slide vertikal ke bawah** (`scroll-snap-type: y mandatory`, tombol slide `▲`/`▼`, fitur like, dan tombol `+ Beli`).
+  - Memasukkan **Daftar Live Streaming** ke dalam halaman Short lengkap dengan tombol khusus **`🔴 Lihat Daftar Live`** untuk melompat/memfilter ke daftar siaran live.
+- **Verifikasi:**
+  - `npm run build` (`vite build`) berhasil tanpa error.
+
+### 3. Upload Video Shorts ala YouTube Shorts & Keranjang Kuning ala TikTok
 - **File diubah:**
   - `src/api/client.js`
   - `src/components/LiveVideoSection.jsx`

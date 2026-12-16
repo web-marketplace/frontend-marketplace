@@ -25,18 +25,19 @@
   - Memperbaiki penanganan `DELETE /api/ai/logs/:id` (`404` & klik ganda) di `src/api/client.js`, `src/components/AiConsultationSection.jsx`, dan `src/components/SellerStudioModal.jsx`.
   - Mengubah tampilan aplikasi dari single-page scroll menjadi **multi-page** berbasis hash (`#/home`, `#/products`, `#/live-video`, `#/ai`) di `src/App.jsx`.
   - Menggabungkan menu **Live Streaming** dan **Upload Video** menjadi satu menu (`📹 Live & Upload Video`) dengan integrasi **Camera API** (`getUserMedia`, `MediaRecorder`, ganti kamera depan/belakang, dan `<input type="file" capture>`) di `src/components/LiveVideoSection.jsx`.
-  - Mengubah **Konsultasi AI Seller** menjadi **1 chat box terpadu** tanpa navbar mode, dilengkapi pilihan saran pertanyaan di dalam chat dan kartu perbandingan produk kompetitor di `src/components/AiConsultationSection.jsx`.
+  - Mengubah **Konsultasi AI Seller** menjadi **1 chat box terpadu** tanpa navbar mode, dilengkapi pilihan saran pertanyaan di dalam chat dan kartu perbandingan produk kompetitor.
   - Memverifikasi `npm run build` (`vite build`) berhasil tanpa error.
 
 ### Rabu, 16 Desember 2026
 - **Backend (`backend-marketplace`):**
-  - Menambahkan `multer` & `@types/multer` serta helper `src/lib/storage.ts` untuk upload file video Shorts ke **Supabase Storage** (bucket `short-videos`) dengan fallback otomatis ke folder lokal `uploads/short-videos/` (disajikan statis melalui `/uploads` di `src/app.ts`).
-  - Menambahkan endpoint `POST /api/short-videos/upload` (`src/modules/live-video/liveVideo.routes.ts`, maks 50 MB, format `.mp4`/`.webm`/`.mov`).
-  - Memverifikasi `npm.cmd run build` (`tsc`) lulus tanpa error dan `npm.cmd test` (`vitest run`) lulus **5/5 test passed**.
+  - **Fachri (`Fachri Alfarizky`):** Menambahkan fitur upload video Shorts & integrasi Supabase Storage (`Fitur short dan keranjang kuning` — `6f3bf56`): endpoint `POST /api/short-videos/upload` (`multer` + `src/lib/storage.ts`) ke bucket `short-videos` dengan fallback lokal `/uploads/short-videos/`.
+  - **Sam (`Samudra-repo`):** Memperbaiki AI Konsultan (`POST /api/ai/consult`) dengan deteksi `includeComparison` sehingga perbandingan harga dan kartu kompetitor hanya muncul apabila diminta oleh seller (`npx tsc --noEmit` lolos; pengujian `NO_COMP` menghasilkan `cards: 0` dan `WITH_COMP` menghasilkan `cards: 5`).
 - **Frontend (`frontend-marketplace`):**
-  - Menambahkan `uploadShortVideoFile` di `src/api/client.js`.
-  - Mengupgrade `src/components/LiveVideoSection.jsx`, `src/App.jsx`, dan `src/App.css` dengan mode upload file video + preview, konversi rekaman kamera (`MediaRecorder` `Blob`) menjadi `File` untuk upload permanen, **player vertikal 9:16 ala YouTube Shorts**, dan tombol **🛒 Keranjang Kuning ala TikTok** yang terhubung langsung ke modal pemesanan/keranjang.
-  - Memverifikasi `npm.cmd run build` (`vite build`) berhasil (`25 modules transformed`, `594ms`).
+  - **Fachri (`Fachri Alfarizky`):** Menambahkan fitur upload file video permanen (`uploadShortVideoFile`) dan tampilan **Keranjang Kuning ala TikTok** pada feed video (`Fitur short dan keranjang kuning` — `1ea501e` di `LiveVideoSection.jsx`).
+  - **Sam (`Samudra-repo`):**
+    - Menghapus menu `🤖 Konsultasi AI` dari navbar & drawer, serta menjadikan logo **AI** di header kanan sebagai toggle untuk membuka/menutup widget chat box berukuran kecil (`toco-ai-popover`) di pojok kanan bawah.
+    - Menambahkan navigasi & halaman khusus **Short** (`#/short`, `src/components/ShortPage.jsx`) lengkap dengan 3 video dummy Short dalam mode **slide vertikal ke bawah** (`scroll-snap-type: y mandatory`, tombol slide `▲`/`▼`, like, `+ Beli`), serta memasukkan **Daftar Live Streaming** dengan tombol khusus **`🔴 Lihat Daftar Live`**.
+    - Memverifikasi `npm run build` (`vite build`) berhasil tanpa error (`dist/assets/index-Dws6t4nE.js`).
 
 ### Kamis, 17 Desember 2026
 - *(Menunggu progres)*
@@ -53,8 +54,9 @@
 | Senin, 14 Des 2026 | **Sam** (`Samudra-repo`) | Inisialisasi Repo & AI Config | `Initial commit` repositori `frontend-marketplace` (`059fad1`) serta membuat **API Key Gemini** (`GEMINI_API_KEY`) untuk backend AI | Done |
 | Senin, 14 Des 2026 | **Fadhli** (`fdliiialffajri`) | Frontend (`frontend-marketplace`) | Setup React + Vite, buat UI awal `tocoffee` (katalog, cart, `FlashSaleSection`, `AnalyticsPanel`) (`d9f7f1e`), dan resolve merge conflict `README.md` (`5673913`) | Done |
 | Senin, 14 Des 2026 | **Fachri** (`Yuuhao /` & `Fachri Alfarizky`) | Backend & Frontend | Backend: `Initial commit` (`532fe41`), bangun `Backend API` Express + Prisma + OpenAPI (`9c4388c`), dan `Update AI consultation, Supabase config, and fixes` (`321b377`). Frontend: integrasi `api/client.js`, tambah komponen Seller Studio, Live/Video, Product/Flash Sale, AI Consultation, update UI/UX & font (`d4f59ab`) | Done |
-| Selasa, 15 Des 2026 | **Sam** | Ketua / Task Manager, Backend & Frontend | Mengerjakan seluruh task hari ini: review & koreksi kesesuaian sistem, fix hapus log AI (`404`/double-click), ubah UI menjadi multi-page, gabungkan menu Live & Video dengan Camera API, redesign AI Consultant menjadi 1 chat box dengan kartu kompetitor, seed 3 seller & 9 produk kompetitor, serta endpoint `POST /api/ai/consult` full-katalog | Done |
-| Rabu, 16 Des 2026 | **Tim Dev (FE & BE)** | Backend & Frontend | Menambahkan endpoint upload video (`POST /api/short-videos/upload`) + Supabase Storage (`storage.ts`), player vertikal 9:16 ala YouTube Shorts, dan Keranjang Kuning ala TikTok di `LiveVideoSection.jsx` & `App.jsx` | Done |
+| Selasa, 15 Des 2026 | **Sam** | Ketua / Task Manager, Backend & Frontend | Mengerjakan seluruh task hari Selasa: review & koreksi kesesuaian sistem, fix hapus log AI (`404`/double-click), ubah UI menjadi multi-page, gabungkan menu Live & Video dengan Camera API, redesign AI Consultant menjadi 1 chat box dengan kartu kompetitor, seed 3 seller & 9 produk kompetitor, serta endpoint `POST /api/ai/consult` full-katalog | Done |
+| Rabu, 16 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | `Fitur short dan keranjang kuning` (`6f3bf56` backend & `1ea501e` frontend): endpoint `POST /api/short-videos/upload` + Supabase Storage (fallback lokal `/uploads/short-videos/`), upload file video permanen (`uploadShortVideoFile`), player vertikal 9:16, dan **Keranjang Kuning ala TikTok** | Done |
+| Rabu, 16 Des 2026 | **Sam** (`Samudra-repo`) | Backend & Frontend | Filter perbandingan AI (`includeComparison`) agar hanya muncul saat diminta, hapus AI dari navbar & ubah chat box jadi popover kecil via logo AI, serta buat navigasi & halaman khusus Short dengan slide vertikal + video dummy + daftar live + tombol Lihat Daftar Live | Done |
 | Kamis, 17 Des 2026 | `[Nama Anggota]` | `[Area]` | `[Isi rencana tugas hari Kamis]` | Planned |
 | Jumat, 18 Des 2026 | `[Nama Anggota]` | `[Area]` | `[Isi rencana tugas hari Jumat]` | Planned |
 
@@ -77,8 +79,10 @@
    - **Solusi:** Mengisolasi verifikasi endpoint AI secara terpisah dan mencatat perlunya penyesuaian timeout test (`>5000ms`) atau penggunaan database lokal untuk test suite CRUD.
 
 ### Rabu, 16 Desember 2026
-1. **Blocker:** Hasil rekaman kamera (`MediaRecorder`) sebelumnya hanya menghasilkan `blob:` URL sementara di memori browser dan belum mendukung upload file video ke server.
-   - **Solusi:** Menambahkan endpoint `POST /api/short-videos/upload` (`multer`) dengan Supabase Storage + fallback lokal `uploads/`, serta mengonversi `Blob` rekaman kamera menjadi `File` di `LiveVideoSection.jsx` agar dapat diupload permanen.
+1. **Blocker:** AI Consultant selalu memunculkan kartu dan teks perbandingan kompetitor meskipun seller hanya bertanya tentang produknya sendiri, dan menu AI memakan ruang di navbar.
+   - **Solusi:** Menambahkan deteksi intent `includeComparison` pada backend `ai.routes.ts` & `ai.service.ts` agar kartu kompetitor hanya dikirim saat diminta, serta memindahkan AI chat ke popover kecil yang dibuka lewat tombol logo **AI** di header.
+2. **Blocker:** Hasil rekaman `MediaRecorder` sebelumnya hanya menghasilkan `blob:` URL sementara yang tidak permanen setelah reload.
+   - **Solusi:** Menambahkan endpoint `POST /api/short-videos/upload` (`multer` + Supabase Storage dengan fallback lokal `/uploads/short-videos/`) dan mengonversi `Blob` menjadi `File` di frontend sebelum diunggah.
 
 ---
 
@@ -91,8 +95,8 @@
 ### Selasa, 15 Desember 2026
 - **Sinkronisasi State UI dengan Backend:** Operasi `DELETE` di frontend sebaiknya selalu memiliki guard anti-double-click dan menangani status `404` sebagai tanda data sudah tidak ada (lalu refresh state), bukan membiarkan item usang tetap tampil.
 - **Arsitektur Multi-Page & Lifecycle Resource Browser:** Saat menggunakan Camera API (`getUserMedia` & `MediaRecorder`), cleanup `stream.getTracks().forEach(t => t.stop())` pada `useEffect` unmount wajib dilakukan agar kamera tidak tetap menyala ketika user berpindah halaman.
-- **Konteks Data Penuh untuk AI:** Memberikan data katalog lintas-seller (toko sendiri + kompetitor) ke prompt AI menghasilkan analisis persaingan dan perbandingan harga yang jauh lebih akurat dan relevan dibanding prompt generik.
+- **Konteks Data Penuh untuk AI:** Memberikan data katalog lintas-seller (toko sendiri + kompetitor) ke prompt AI menghasilkan analisis persaingan yang akurat.
 
 ### Rabu, 16 Desember 2026
-- **Upload Media Persisten & Fallback Storage:** Menggabungkan Supabase Storage dengan fallback penyimpanan lokal (`uploads/`) membuat fitur upload video tetap berjalan mulus selama pengembangan sebelum kredensial cloud bucket diisi.
-- **Social Commerce UX:** Mengintegrasikan player vertikal 9:16 dengan tombol **Keranjang Kuning** yang langsung memicu modal order membuat alur dari menonton video ke checkout menjadi jauh lebih singkat.
+- **Kontrol Konteks & Intent pada AI Agent:** Memberi akses penuh bukan berarti semua data harus ditampilkan setiap saat; filter intent (`includeComparison`) menjaga jawaban AI tetap fokus dan tidak membingungkan pengguna.
+- **UX Feed Vertikal & Popover Non-Intrusif:** Menggunakan `scroll-snap-type: y mandatory` membuat pengalaman menonton Short terasa natural di desktop maupun mobile, sementara popover chat lewat ikon **AI** menjaga navbar tetap bersih dan chat tetap bisa diakses dari halaman mana saja.

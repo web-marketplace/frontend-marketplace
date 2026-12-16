@@ -4,18 +4,18 @@ import { api, DEFAULT_SELLER_ID } from "../api/client";
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 
 const INITIAL_SUGGESTIONS = [
-  "Siapa saja seller lain yang jual Kopi Susu Gula Aren?",
-  "Bandingkan harga Butter Croissant dengan kompetitor",
-  "Analisis persaingan Paket WFC di marketplace",
-  "Lihat ringkasan semua katalog kompetitor",
+  "Lihat ringkasan produk toko saya",
+  "Buatkan ide promo untuk Kopi Susu Gula Aren",
+  "Produk apa yang cocok untuk Flash Sale?",
+  "Bandingkan harga dengan kompetitor",
 ];
 
-export default function AiConsultationSection({ refreshKey = 0 }) {
+export default function AiConsultationSection({ isOpen = false, onClose, refreshKey = 0 }) {
   const [messages, setMessages] = useState([
     {
       id: "welcome",
       role: "assistant",
-      text: "Halo! Saya Konsultan AI tocoffee. Saya sudah membaca seluruh katalog toko kamu dan semua seller kompetitor di marketplace. Pilih saran pertanyaan di bawah atau ketik pertanyaanmu seputar perbandingan harga, siapa saja yang jual produk serupa, maupun strategi bersaing!",
+      text: "Halo! Saya Asisten AI tocoffee. Tanyakan ide promo, stok & katalog tokomu, atau minta perbandingan kompetitor jika diperlukan.",
       cards: [],
       suggestions: INITIAL_SUGGESTIONS,
     },
@@ -23,26 +23,19 @@ export default function AiConsultationSection({ refreshKey = 0 }) {
   const [inputText, setInputText] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [recentLogs, setRecentLogs] = useState([]);
-  const [deletingLogId, setDeletingLogId] = useState(null);
   const chatEndRef = useRef(null);
 
-  const loadContext = async () => {
-    try {
-      const logs = await api.getAiLogs(DEFAULT_SELLER_ID);
-      setRecentLogs(logs.slice(0, 4));
-    } catch {
-      // Backend optional during offline preview
+  useEffect(() => {
+    if (isOpen) {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
-  };
+  }, [messages, loading, isOpen]);
 
   useEffect(() => {
-    loadContext();
+    // Keep refreshKey dependency reactive if needed later
   }, [refreshKey]);
 
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [messages, loading]);
+  if (!isOpen) return null;
 
   const sendMessage = async (text) => {
     const trimmed = text.trim();
@@ -69,7 +62,7 @@ export default function AiConsultationSection({ refreshKey = 0 }) {
         id: `ai-${Date.now()}`,
         role: "assistant",
         provider: data.provider,
-        text: data.result?.answer || "Berikut hasil analisis katalog marketplace.",
+        text: data.result?.answer || "Berikut hasil analisis dari AI tocoffee.",
         cards: Array.isArray(data.result?.cards) ? data.result.cards : [],
         suggestions:
           Array.isArray(data.result?.followUpSuggestions) && data.result.followUpSuggestions.length > 0
@@ -78,7 +71,6 @@ export default function AiConsultationSection({ refreshKey = 0 }) {
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
-      await loadContext();
     } catch (err) {
       setErrorMsg(err?.message || "Gagal menghubungi AI Backend.");
     } finally {
@@ -91,43 +83,39 @@ export default function AiConsultationSection({ refreshKey = 0 }) {
     sendMessage(inputText);
   };
 
-  const handleDeleteLog = async (logId) => {
-    if (deletingLogId === logId) return;
-    setDeletingLogId(logId);
-    setErrorMsg("");
-    try {
-      await api.deleteAiLog(logId);
-      await loadContext();
-    } catch (err) {
-      if (err?.status === 404) {
-        await loadContext();
-      } else {
-        setErrorMsg(err?.message || "Gagal menghapus riwayat.");
-      }
-    } finally {
-      setDeletingLogId(null);
-    }
-  };
-
   const lastAssistantWithSuggestions = [...messages]
     .reverse()
     .find((m) => m.role === "assistant" && m.suggestions?.length > 0);
   const activeSuggestions = lastAssistantWithSuggestions?.suggestions || INITIAL_SUGGESTIONS;
 
   return (
-    <section id="ai-consultation-section" className="toco-section toco-ai-shell">
-      <div className="toco-section-header">
-        <div>
-          <div className="toco-eyebrow">KONSULTASI AI MARKETPLACE • FULL KATALOG</div>
-          <h2 className="toco-section-title">Asisten AI Persaingan & Katalog</h2>
-          <p className="toco-section-sub">
-            Tanyakan perbandingan harga, produk kompetitor, atau siapa saja yang menjual barang serupa dalam 1 chat box.
-          </p>
+    <aside
+      id="ai-consultation-section"
+      className="toco-ai-popover"
+      aria-label="Chat AI Seller"
+    >
+      <div className="toco-ai-popover-header">
+        <div className="toco-ai-popover-title">
+          <span className="ai-logo-mark" aria-hidden="true">
+            AI
+          </span>
+          <div>
+            <strong>Asisten AI Seller</strong>
+            <small>Siap bantu katalog & promo</small>
+          </div>
         </div>
+        <button
+          type="button"
+          className="toco-ai-popover-close"
+          aria-label="Tutup chat AI"
+          onClick={onClose}
+        >
+          ×
+        </button>
       </div>
 
-      <div className="toco-chatbox">
-        <div className="toco-chat-messages">
+      <div className="toco-chatbox toco-chatbox-compact">
+        <div className="toco-chat-messages toco-chat-messages-compact">
           {messages.map((msg) => (
             <div key={msg.id} className={`toco-chat-row ${msg.role}`}>
               <div className={`toco-chat-bubble ${msg.role}`}>
@@ -139,7 +127,7 @@ export default function AiConsultationSection({ refreshKey = 0 }) {
                 <p className="toco-chat-text">{msg.text}</p>
 
                 {msg.cards && msg.cards.length > 0 && (
-                  <div className="toco-comp-grid">
+                  <div className="toco-comp-grid toco-comp-grid-compact">
                     {msg.cards.map((card) => {
                       const diff = card.priceDiff;
                       const diffLabel =
@@ -181,16 +169,15 @@ export default function AiConsultationSection({ refreshKey = 0 }) {
           {loading && (
             <div className="toco-chat-row assistant">
               <div className="toco-chat-bubble assistant">
-                <p className="toco-chat-text">Menganalisis seluruh katalog marketplace...</p>
+                <p className="toco-chat-text">Menyiapkan jawaban...</p>
               </div>
             </div>
           )}
           <div ref={chatEndRef} />
         </div>
 
-        {/* Pilihan Saran di Dalam Chat Box */}
         <div className="toco-chat-suggestions">
-          <small>Saran pertanyaan:</small>
+          <small>Saran:</small>
           <div className="toco-suggestion-list">
             {activeSuggestions.map((sugg) => (
               <button
@@ -206,50 +193,25 @@ export default function AiConsultationSection({ refreshKey = 0 }) {
           </div>
         </div>
 
-        {errorMsg && <div className="studio-alert error" style={{ margin: "0 14px 10px" }}>{errorMsg}</div>}
+        {errorMsg && (
+          <div className="studio-alert error" style={{ margin: "0 10px 8px" }}>
+            {errorMsg}
+          </div>
+        )}
 
         <form className="toco-chat-input-row" onSubmit={handleSubmit}>
           <input
             type="text"
-            placeholder="Tanya perbandingan harga, kompetitor, atau isi semua katalog..."
+            placeholder="Tanya AI seller..."
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             disabled={loading}
           />
           <button type="submit" className="toco-btn-yellow" disabled={loading || !inputText.trim()}>
-            {loading ? "Mengirim..." : "Kirim"}
+            {loading ? "..." : "Kirim"}
           </button>
         </form>
       </div>
-
-      {recentLogs.length > 0 && (
-        <div className="toco-ai-history" style={{ marginTop: "14px" }}>
-          <small>Riwayat Konsultasi Terakhir ({recentLogs.length}):</small>
-          <div className="toco-tag-row">
-            {recentLogs.map((log) => (
-              <span key={log.id} className="toco-tag">
-                {log.taskType} ({log.provider}){" "}
-                <button
-                  type="button"
-                  disabled={deletingLogId === log.id}
-                  onClick={() => handleDeleteLog(log.id)}
-                  style={{
-                    border: "none",
-                    background: "transparent",
-                    cursor: deletingLogId === log.id ? "not-allowed" : "pointer",
-                    opacity: deletingLogId === log.id ? 0.5 : 1,
-                    color: "#b91c1c",
-                    fontWeight: 700,
-                  }}
-                  title="Hapus riwayat"
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-    </section>
+    </aside>
   );
 }

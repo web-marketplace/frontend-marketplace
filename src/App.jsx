@@ -6,11 +6,12 @@ import SellerStudioModal from "./components/SellerStudioModal";
 import LiveVideoSection from "./components/LiveVideoSection";
 import AiConsultationSection from "./components/AiConsultationSection";
 import ProductFlashSaleManager from "./components/ProductFlashSaleManager";
+import ShortPage from "./components/ShortPage";
 import "./App.css";
 
 const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
 
-const VALID_PAGES = ["home", "products", "live-video", "ai"];
+const VALID_PAGES = ["home", "products", "live-video", "short"];
 
 function getPageFromHash() {
   const hash = window.location.hash.replace(/^#\/?/, "");
@@ -21,6 +22,7 @@ export default function App() {
   // Navigasi Multi-Page & Drawer
   const [activePage, setActivePage] = useState(getPageFromHash);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAiChatOpen, setIsAiChatOpen] = useState(false);
   const [isStudioOpen, setIsStudioOpen] = useState(false);
   const [studioTab, setStudioTab] = useState("live");
   const [flashSaleRefreshKey, setFlashSaleRefreshKey] = useState(0);
@@ -230,10 +232,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              className={`drawer-item ${activePage === "ai" ? "active" : ""}`}
-              onClick={() => navigateTo("ai")}
+              className={`drawer-item ${activePage === "short" ? "active" : ""}`}
+              onClick={() => navigateTo("short")}
             >
-              🤖 Konsultasi AI Seller
+              📱 Short Video & Live
             </button>
             <button
               type="button"
@@ -450,11 +452,12 @@ export default function App() {
             </div>
 
             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-<button
+              <button
                 type="button"
-                className="ai-nav-logo-btn"
-                aria-label="Ke bagian AI Seller"
-                onClick={() => scrollToSection("ai-consultation-section")}
+                className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`}
+                aria-label="Buka Chat AI Seller"
+                aria-expanded={isAiChatOpen}
+                onClick={() => setIsAiChatOpen((prev) => !prev)}
               >
                 <span className="ai-logo-mark" aria-hidden="true">
                   AI
@@ -517,8 +520,8 @@ export default function App() {
             <button type="button" className={activePage === "live-video" ? "active" : ""} onClick={() => navigateTo("live-video")}>
               📹 Live & Upload Video
             </button>
-            <button type="button" className={activePage === "ai" ? "active" : ""} onClick={() => navigateTo("ai")}>
-              🤖 Konsultasi AI
+            <button type="button" className={activePage === "short" ? "active" : ""} onClick={() => navigateTo("short")}>
+              📱 Short
             </button>
             <button type="button" className="highlight" onClick={() => openStudio("live")}>
               + Seller Studio
@@ -537,7 +540,7 @@ export default function App() {
             <span className="toco-page-crumb">
               {activePage === "products" && "Halaman Barang Jualan & Flash Sale"}
               {activePage === "live-video" && "Halaman Live Streaming & Upload Video (Kamera)"}
-              {activePage === "ai" && "Halaman Konsultasi AI Seller"}
+              {activePage === "short" && "Halaman Short Video & Daftar Live"}
             </span>
           </div>
         )}
@@ -552,16 +555,13 @@ export default function App() {
                 </h1>
                 <p className="hero-sub">Marketplace terintegrasi • Area aktif: {currentOutletObj.area}</p>
                 <div className="hero-pillars">
-                  <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("live-session-section")}>
-                    🔴 Live Streaming
+                  <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("live-video")}>
+                    🔴 Live & Upload Video
                   </button>
-                  <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("video-upload-section")}>
-                    🎬 Upload Video Penjualan
+                  <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("products")}>
+                    ⚡ Barang & Flash Sale
                   </button>
-                  <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("flash-sale-manager-section")}>
-                    ⚡ Pasang Flash Sale
-                  </button>
-                  <button type="button" className="pillar-pill clickable" onClick={() => scrollToSection("ai-consultation-section")}>
+                  <button type="button" className="pillar-pill clickable" onClick={() => setIsAiChatOpen(true)}>
                     🤖 Konsultasi AI Seller
                   </button>
                 </div>
@@ -748,13 +748,28 @@ export default function App() {
           />
         )}
 
-        {activePage === "ai" && (
-          <AiConsultationSection
-            refreshKey={productsRefreshKey}
-            onProductsChanged={() => setProductsRefreshKey((k) => k + 1)}
+        {activePage === "short" && (
+          <ShortPage
+            refreshKey={liveVideoRefreshKey + productsRefreshKey}
+            onOpenLiveStudio={() => navigateTo("live-video")}
+            onSelectProduct={(product) =>
+              openCustomModal({
+                id: product.id,
+                name: product.title,
+                price: product.price,
+                category: product.category || "Signature Coffee",
+                desc: product.description || "",
+              })
+            }
           />
         )}
       </div>
+
+      <AiConsultationSection
+        isOpen={isAiChatOpen}
+        onClose={() => setIsAiChatOpen(false)}
+        refreshKey={productsRefreshKey}
+      />
 
       {/* Floating Cart Bar */}
       {totalItems > 0 && (
