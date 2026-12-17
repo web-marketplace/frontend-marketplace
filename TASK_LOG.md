@@ -116,3 +116,32 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - Menghapus item **Mode: Take Away Cepat** dan **Mode: Nongkrong / WFC** di menu navigasi kiri (`Navigasi tocoffee` / drawer garis 3), serta mengganti state `serviceMode` menjadi nilai default `"takeaway"` agar alur keranjang dan checkout tetap berjalan normal tanpa setter tak terpakai.
 - **Verifikasi:**
   - Pemeriksaan struktur JSX dan state pada `src/App.jsx` memastikan seluruh elemen terhapus bersih tanpa error sintaks maupun referensi `setServiceMode` yang tertinggal *(catatan: `npm run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang dengan `npm.cmd run build`)*.
+
+---
+
+## 2026-12-17 (`Fachri`)
+
+### 1. Session Khusus Saran & Feedback + Login Khusus Admin & Status Saran
+- **File ditambahkan / diubah:**
+  - `src/components/FeedbackSection.jsx` *(baru)*
+  - `src/api/client.js`
+  - `src/App.jsx`
+  - `src/App.css`
+- **Ringkasan:**
+  - Menambahkan halaman/session khusus **Saran & Feedback** (`#/feedback`) di navbar Seller & `App.jsx`.
+  - User dapat mengirim saran (nama opsional/Anonim, kategori, rating 1–5, pesan) dan memantau kotak **📌 Status Saran Saya** (`🕒 Baru Masuk`, `🔍 Sedang Ditinjau`, `✅ Selesai`) menggunakan kode saran.
+  - Menambahkan panel **🛡️ Login Admin** (Email + Password) yang terhubung ke `/api/auth/admin/login` untuk melihat semua saran masuk, memfilter status, mengubah status ke *Sedang Ditinjau* / *Selesai*, dan menghapus saran.
+  - Memperbaiki bug merge `headers` di `src/api/client.js` agar `"Content-Type": "application/json"` tidak tertimpa saat mengirim header `Authorization` (mengatasi error `Validation failed` saat update status).
+
+### 2. TikTok-style Live Selling Room & Follow Akun Penjual/Toko
+- **File ditambahkan / diubah:**
+  - `src/components/TikTokLiveRoomModal.jsx` *(baru)*
+  - `src/components/ShortPage.jsx`
+  - `src/components/LiveVideoSection.jsx`
+  - `src/api/client.js`
+  - `src/App.css`
+- **Ringkasan:**
+  - Membuat ruang live interaktif vertikal 9:16 (`TikTokLiveRoomModal.jsx`) lengkap dengan kamera host, badge `● LIVE`, jumlah penonton, komentar live, tap-tap ❤️ suka, kartu produk **📌 Sedang Dipromosikan** + tombol **🛒 Beli**, serta drawer **🛍️ Etalase Live** (host bisa pin produk saat live).
+  - Menambahkan tombol **+ Follow / ✓ Mengikuti** beserta jumlah pengikut toko di ruang live maupun di setiap slide `ShortPage.jsx` (`toco-short-seller-row`).
+- **Verifikasi:**
+  - `npm.cmd run build` (`vite build`) berhasil tanpa error (`28 modules transformed`, `643ms`).

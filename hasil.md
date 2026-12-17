@@ -42,7 +42,15 @@
     - Memverifikasi `npm run build` (`vite build`) dan `npx impeccable@4.13.16 detect --json` lolos dengan 0 temuan.
 
 ### Kamis, 17 Desember 2026
-- *(Menunggu progres)*
+- **Backend (`backend-marketplace`) — Fachri (`Fachri Alfarizky`):**
+  - Menambahkan tabel terpisah `Admin` dan `User`, model `Feedback` (`NEW | REVIEWED | RESOLVED`), serta auth token (`scrypt` + HMAC Bearer) di `prisma/schema.prisma`, `src/lib/auth.ts`, `src/modules/auth/auth.routes.ts`, dan `src/modules/feedback/feedback.routes.ts`.
+  - Mendaftarkan 3 akun Admin (`fachriadmin@toco.id`, `fadhliadmin@toco.id`, `samudraadmin@toco.id`) ke Supabase via `prisma/create-admin.ts`.
+  - Menambahkan fitur **Follow Toko** (`SellerFollow`, `GET/POST/DELETE /api/sellers/:id/follow*` di `catalog.routes.ts`) serta **Live Room Interaktif** (`LiveComment`, `like`, `comments`, dan pin produk di `liveVideo.routes.ts`).
+  - Memverifikasi `npm.cmd run build` (`tsc`) dan `npm.cmd test` (`vitest run`) lulus **6/6 test passed**.
+- **Frontend (`frontend-marketplace`) — Fachri (`Fachri Alfarizky`):**
+  - Menambahkan session khusus **Saran & Feedback** (`#/feedback`, `FeedbackSection.jsx`) lengkap dengan Login Khusus Admin (Email + Password), badge status (*Baru Masuk*, *Sedang Ditinjau*, *Selesai*), pelacak *Status Saran Saya*, dan perbaikan merge header `Content-Type` di `src/api/client.js`.
+  - Menambahkan **TikTok-style Live Selling Room** (`TikTokLiveRoomModal.jsx`) serta tombol **+ Follow / ✓ Mengikuti** toko di ruang live dan `ShortPage.jsx`.
+  - Memverifikasi `npm.cmd run build` (`vite build`) berhasil (`28 modules transformed`, `643ms`).
 
 ### Jumat, 18 Desember 2026
 - *(Menunggu progres)*
@@ -59,7 +67,7 @@
 | Selasa, 15 Des 2026 | **Sam** | Ketua / Task Manager, Backend & Frontend | Mengerjakan seluruh task hari Selasa: review & koreksi kesesuaian sistem, fix hapus log AI (`404`/double-click), ubah UI menjadi multi-page, gabungkan menu Live & Video dengan Camera API, redesign AI Consultant menjadi 1 chat box dengan kartu kompetitor, seed 3 seller & 9 produk kompetitor, serta endpoint `POST /api/ai/consult` full-katalog | Done |
 | Rabu, 16 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | `Fitur short dan keranjang kuning` (`6f3bf56` backend & `1ea501e` frontend): endpoint `POST /api/short-videos/upload` + Supabase Storage (fallback lokal `/uploads/short-videos/`), upload file video permanen (`uploadShortVideoFile`), player vertikal 9:16, dan **Keranjang Kuning ala TikTok** | Done |
 | Rabu, 16 Des 2026 | **Sam** (`Samudra-repo`) | Backend & Frontend | Filter perbandingan AI (`includeComparison`) agar hanya muncul saat diminta, hapus AI dari navbar & ubah chat box jadi popover kecil via logo AI, buat navigasi & halaman khusus Short (slide vertikal + video dummy + daftar live + tombol Lihat Daftar Live) & Flash Sale (`#/flash-sale`), serta rombak seluruh style marketplace menjadi tema kuning penuh (`#fffdf4` + gradient `#ffd400 -> #f59e0b` + hover interaktif) | Done |
-| Kamis, 17 Des 2026 | `[Nama Anggota]` | `[Area]` | `[Isi rencana tugas hari Kamis]` | Planned |
+| Kamis, 17 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | Membuat session khusus Saran & Feedback (tabel `Admin` & `User` terpisah, login Admin, status *Sedang Ditinjau* / *Selesai*, fix header `Content-Type`), serta fitur **TikTok-style Live Selling Room** (`TikTokLiveRoomModal.jsx`) & **Follow Toko** | Done |
 | Jumat, 18 Des 2026 | `[Nama Anggota]` | `[Area]` | `[Isi rencana tugas hari Jumat]` | Planned |
 
 ---
@@ -86,6 +94,11 @@
 2. **Blocker:** Hasil rekaman `MediaRecorder` sebelumnya hanya menghasilkan `blob:` URL sementara yang tidak permanen setelah reload.
    - **Solusi:** Menambahkan endpoint `POST /api/short-videos/upload` (`multer` + Supabase Storage dengan fallback lokal `/uploads/short-videos/`) dan mengonversi `Blob` menjadi `File` di frontend sebelum diunggah.
 
+### Kamis, 17 Desember 2026
+1. **Blocker:** Saat Admin mengklik tombol *Sedang Ditinjau* atau *Selesai* pada feedback, backend mengembalikan error `Validation failed`.
+   - **Penyebab:** Di `src/api/client.js`, spread `...options` menimpa properti `headers` bawaan sehingga `"Content-Type": "application/json"` hilang ketika header `Authorization` dikirim.
+   - **Solusi:** Memisahkan `headers` dari `options` lalu menggabungkannya dengan `"Content-Type": "application/json"` di `request()`.
+
 ---
 
 ## 4. Key Takeaways yang Bisa Dipelajari Minggu Ini
@@ -102,3 +115,7 @@
 ### Rabu, 16 Desember 2026
 - **Kontrol Konteks & Intent pada AI Agent:** Memberi akses penuh bukan berarti semua data harus ditampilkan setiap saat; filter intent (`includeComparison`) menjaga jawaban AI tetap fokus dan tidak membingungkan pengguna.
 - **UX Feed Vertikal & Popover Non-Intrusif:** Menggunakan `scroll-snap-type: y mandatory` membuat pengalaman menonton Short terasa natural di desktop maupun mobile, sementara popover chat lewat ikon **AI** menjaga navbar tetap bersih dan chat tetap bisa diakses dari halaman mana saja.
+
+### Kamis, 17 Desember 2026
+- **Pemisahan Tabel Auth & Guard Middleware:** Memisahkan tabel `Admin` dan `User` di database serta memvalidasi peran (`role === 'ADMIN'`) di middleware backend memastikan data sensitif (seperti daftar saran user) tetap aman dari akses user biasa.
+- **Urutan Merge Opsi `fetch`:** Selalu gabungkan `headers` secara eksplisit di wrapper HTTP client agar header otentikasi (`Authorization`) tidak menimpa `Content-Type: application/json`.
