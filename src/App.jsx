@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { OUTLETS, CATEGORY_CARDS, MENU_ITEMS } from "./data/menuData";
 import FlashSaleSection from "./components/FlashSaleSection";
-import AnalyticsPanel from "./components/AnalyticsPanel";
 import SellerStudioModal from "./components/SellerStudioModal";
 import LiveVideoSection from "./components/LiveVideoSection";
 import AiConsultationSection from "./components/AiConsultationSection";
@@ -11,7 +10,7 @@ import "./App.css";
 
 const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
 
-const VALID_PAGES = ["home", "products", "live-video", "short"];
+const VALID_PAGES = ["home", "flash-sale", "products", "live-video", "short"];
 
 function getPageFromHash() {
   const hash = window.location.hash.replace(/^#\/?/, "");
@@ -19,9 +18,8 @@ function getPageFromHash() {
 }
 
 export default function App() {
-  // Navigasi Multi-Page & Drawer
+  // Navigasi Multi-Page & Modal
   const [activePage, setActivePage] = useState(getPageFromHash);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
   const [isStudioOpen, setIsStudioOpen] = useState(false);
   const [studioTab, setStudioTab] = useState("live");
@@ -32,7 +30,6 @@ export default function App() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [activeNavInfo, setActiveNavInfo] = useState(null);
 
   // State Mode Skenario (takeaway = Skenario 1, wfc = Skenario 2)
   const [serviceMode, setServiceMode] = useState("takeaway");
@@ -46,9 +43,8 @@ export default function App() {
   const [customSugar, setCustomSugar] = useState("Normal Sweet");
   const [itemNote, setItemNote] = useState("");
 
-  // State Keranjang & Riwayat Transaksi Skenario 1 / Skenario 2
+  // State Keranjang
   const [cart, setCart] = useState([]);
-  const [orderHistory, setOrderHistory] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   // Detail Khusus Skenario 1 (Take Away)
@@ -73,29 +69,7 @@ export default function App() {
     setActiveOrder(null);
     setActivePage(target);
     window.location.hash = `#/${target}`;
-    setIsMenuOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const scrollToSection = (sectionId) => {
-    const scrollNow = () => {
-      const el = document.getElementById(sectionId);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth" });
-      }
-    };
-
-    if (activePage !== "home") {
-      setActiveOrder(null);
-      setActivePage("home");
-      window.location.hash = "#/home";
-      setIsMenuOpen(false);
-      setTimeout(scrollNow, 60);
-      return;
-    }
-
-    setIsMenuOpen(false);
-    scrollNow();
   };
 
   const openStudio = (tab = "live") => {
@@ -192,151 +166,9 @@ export default function App() {
     };
 
     setActiveOrder(orderSummary);
-    setOrderHistory((prev) => [orderSummary, ...prev]);
     setCart([]);
     setIsCartOpen(false);
   };
-
-  const renderDrawer = () =>
-    isMenuOpen && (
-      <div className="drawer-backdrop" onClick={() => setIsMenuOpen(false)}>
-        <aside className="drawer-panel" onClick={(e) => e.stopPropagation()}>
-          <div className="drawer-header">
-            <strong>Navigasi tocoffee</strong>
-            <button type="button" className="btn-close" aria-label="Tutup menu" onClick={() => setIsMenuOpen(false)}>
-              ×
-            </button>
-          </div>
-
-          <div className="drawer-section">
-            <button
-              type="button"
-              className={`drawer-item ${activePage === "home" ? "active" : ""}`}
-              onClick={() => navigateTo("home")}
-            >
-              🏠 Beranda & Belanja
-            </button>
-            <button
-              type="button"
-              className={`drawer-item ${activePage === "products" ? "active" : ""}`}
-              onClick={() => navigateTo("products")}
-            >
-              🛍️ Barang & Flash Sale
-            </button>
-            <button
-              type="button"
-              className={`drawer-item ${activePage === "live-video" ? "active" : ""}`}
-              onClick={() => navigateTo("live-video")}
-            >
-              📹 Live & Upload Video
-            </button>
-            <button
-              type="button"
-              className={`drawer-item ${activePage === "short" ? "active" : ""}`}
-              onClick={() => navigateTo("short")}
-            >
-              📱 Short Video & Live
-            </button>
-            <button
-              type="button"
-              className="drawer-item drawer-flash-btn"
-              onClick={() => {
-                openStudio("live");
-                setIsMenuOpen(false);
-              }}
-            >
-              🛠️ Seller Studio (Modal Cepat)
-            </button>
-            <button
-              type="button"
-              className="drawer-item drawer-flash-btn"
-              onClick={() => {
-                navigateTo("home");
-                setShowFlashSale(true);
-              }}
-            >
-              ⚡ Flash Sale
-            </button>
-            <button
-              type="button"
-              className="drawer-item"
-              onClick={() => {
-                navigateTo("home");
-                setServiceMode("takeaway");
-              }}
-            >
-              Mode: Take Away Cepat
-            </button>
-            <button
-              type="button"
-              className="drawer-item"
-              onClick={() => {
-                navigateTo("home");
-                setServiceMode("wfc");
-              }}
-            >
-              Mode: Nongkrong / WFC
-            </button>
-            <button
-              type="button"
-              className="drawer-item"
-              onClick={() => {
-                navigateTo("home");
-                setActiveCategory("Paket Bundle");
-              }}
-            >
-              Paket Bundle Hemat
-            </button>
-          </div>
-
-          <div className="drawer-section">
-            <button
-              type="button"
-              className="drawer-item"
-              onClick={() => {
-                setActiveNavInfo("account");
-                setIsMenuOpen(false);
-              }}
-            >
-              Akun User (Profil & Poin)
-            </button>
-            <button
-              type="button"
-              className="drawer-item"
-              onClick={() => {
-                setActiveNavInfo("history");
-                setIsMenuOpen(false);
-              }}
-            >
-              Riwayat Pesanan ({orderHistory.length})
-            </button>
-          </div>
-
-          <div className="drawer-section">
-            <button
-              type="button"
-              className="drawer-item"
-              onClick={() => {
-                setActiveNavInfo("facilities");
-                setIsMenuOpen(false);
-              }}
-            >
-              Info Outlet & Fasilitas WFC
-            </button>
-            <button
-              type="button"
-              className="drawer-item"
-              onClick={() => {
-                setActiveNavInfo("help");
-                setIsMenuOpen(false);
-              }}
-            >
-              Bantuan
-            </button>
-          </div>
-        </aside>
-      </div>
-    );
 
   // Halaman Pelacakan Pesanan (Step Akhir Skenario 1 & 2)
   if (activeOrder) {
@@ -346,15 +178,12 @@ export default function App() {
           <div className="top-bar-inner">
             <div className="top-bar-row">
               <div className="header-left">
-                <button type="button" className="hamburger-btn" aria-label="Buka menu navigasi" onClick={() => setIsMenuOpen(true)}>
-                  ☰
-                </button>
                 <div className="brand">
                   <div className="brand-logo-row">
-                    <span className="brand-dot" />
+                    <span className="toco-brand-badge">toco</span>
                     <span className="brand-title">tocoffee</span>
                   </div>
-                  <span className="brand-sub">BSD & Cisauk • Status Pesanan</span>
+                  <span className="brand-sub">BSD &amp; Cisauk • Status Pesanan</span>
                 </div>
               </div>
 
@@ -426,8 +255,6 @@ export default function App() {
             </div>
           </main>
         </div>
-
-        {renderDrawer()}
       </div>
     );
   }
@@ -439,92 +266,122 @@ export default function App() {
         <div className="top-bar-inner">
           <div className="top-bar-row">
             <div className="header-left">
-              <button type="button" className="hamburger-btn" aria-label="Buka menu navigasi" onClick={() => setIsMenuOpen(true)}>
-                ☰
-              </button>
               <div className="brand">
                 <div className="brand-logo-row">
                   <span className="toco-brand-badge">toco</span>
                   <span className="brand-title">tocoffee</span>
                 </div>
-                <span className="brand-sub">Marketplace & Seller Hub • 0% Admin</span>
+                <span className="brand-sub">Marketplace &amp; Seller Hub • 0% Admin</span>
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-              <button
-                type="button"
-                className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`}
-                aria-label="Buka Chat AI Seller"
-                aria-expanded={isAiChatOpen}
-                onClick={() => setIsAiChatOpen((prev) => !prev)}
+            <div className="top-bar-search-slot">
+              <div className="search-wrapper">
+                <div className="search-box">
+                  <input
+                    type="text"
+                    className="search-input"
+                    placeholder="Cari kopi, camilan, atau paket WFC..."
+                    value={searchQuery}
+                    onFocus={() => setIsSearchFocused(true)}
+                    onBlur={() => setTimeout(() => setIsSearchFocused(false), 180)}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                  {searchQuery ? (
+                    <button type="button" className="search-action-btn" onClick={() => setSearchQuery("")}>
+                      Hapus
+                    </button>
+                  ) : (
+                    <span className="search-tag">Cari</span>
+                  )}
+                </div>
+
+                {isSearchFocused && !searchQuery && (
+                  <div className="search-suggestions">
+                    <span className="suggestion-title">Pencarian Populer:</span>
+                    <div className="suggestion-chips">
+                      {quickKeywords.map((kw) => (
+                        <button type="button" key={kw} className="suggestion-chip" onMouseDown={() => setSearchQuery(kw)}>
+                          {kw}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="top-bar-actions">
+              <select
+                className="outlet-select"
+                aria-label="Pilih outlet aktif"
+                value={selectedOutlet}
+                onChange={(e) => setSelectedOutlet(e.target.value)}
               >
-                <span className="ai-logo-mark" aria-hidden="true">
-                  AI
-                </span>
-              </button>
-              <button type="button" className="studio-launch-btn" onClick={() => openStudio("live")}>
-                Seller Studio
-              </button>
-              <select className="outlet-select" value={selectedOutlet} onChange={(e) => setSelectedOutlet(e.target.value)}>
                 {OUTLETS.map((outlet) => (
                   <option key={outlet.id} value={outlet.id}>
                     {outlet.name}
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`}
+                aria-label="Buka Chat AI Seller"
+                aria-expanded={isAiChatOpen}
+                onClick={() => setIsAiChatOpen((prev) => !prev)}
+                title="Asisten AI Seller"
+              >
+                <span className="ai-logo-mark" aria-hidden="true">
+                  AI
+                </span>
+                <span>Tanya AI</span>
+              </button>
+              <button type="button" className="studio-launch-btn" onClick={() => openStudio("live")}>
+                Seller Studio
+              </button>
             </div>
           </div>
 
-          <div className="search-wrapper">
-            <div className="search-box">
-              <input
-                type="text"
-                className="search-input"
-                placeholder="Kamu lagi cari kopi atau camilan apa di tocoffee?"
-                value={searchQuery}
-                onFocus={() => setIsSearchFocused(true)}
-                onBlur={() => setTimeout(() => setIsSearchFocused(false), 180)}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              {searchQuery ? (
-                <button type="button" className="search-action-btn" onClick={() => setSearchQuery("")}>
-                  Hapus
-                </button>
-              ) : (
-                <span className="search-tag">Cari</span>
-              )}
-            </div>
-
-            {isSearchFocused && !searchQuery && (
-              <div className="search-suggestions">
-                <span className="suggestion-title">Pencarian Populer:</span>
-                <div className="suggestion-chips">
-                  {quickKeywords.map((kw) => (
-                    <button type="button" key={kw} className="suggestion-chip" onMouseDown={() => setSearchQuery(kw)}>
-                      {kw}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <nav className="toco-quick-nav" aria-label="Fitur Utama">
+          <nav className="toco-quick-nav" aria-label="Navigasi Marketplace">
+            <span className="toco-nav-group-label">Buyer</span>
             <button type="button" className={activePage === "home" ? "active" : ""} onClick={() => navigateTo("home")}>
-              🏠 Beranda
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5" />
+                <path d="M5 9.5V20h14V9.5" />
+              </svg>
+              Belanja
             </button>
-            <button type="button" className={activePage === "products" ? "active" : ""} onClick={() => navigateTo("products")}>
-              🛍️ Barang & Flash Sale
-            </button>
-            <button type="button" className={activePage === "live-video" ? "active" : ""} onClick={() => navigateTo("live-video")}>
-              📹 Live & Upload Video
+            <button type="button" className={activePage === "flash-sale" ? "active" : ""} onClick={() => navigateTo("flash-sale")}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+              Flash Sale
             </button>
             <button type="button" className={activePage === "short" ? "active" : ""} onClick={() => navigateTo("short")}>
-              📱 Short
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="6" y="2" width="12" height="20" rx="3" />
+                <polygon points="10 9 15 12 10 15 10 9" />
+              </svg>
+              Short &amp; Live
             </button>
-            <button type="button" className="highlight" onClick={() => openStudio("live")}>
-              + Seller Studio
+
+            <span className="toco-nav-divider" aria-hidden="true" />
+            <span className="toco-nav-group-label">Seller</span>
+            <button type="button" className={activePage === "products" ? "active" : ""} onClick={() => navigateTo("products")}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <path d="M16 10a4 4 0 0 1-8 0" />
+              </svg>
+              Produk &amp; Flash Sale
+            </button>
+            <button type="button" className={activePage === "live-video" ? "active" : ""} onClick={() => navigateTo("live-video")}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="2" y="6" width="14" height="12" rx="2" />
+                <path d="m16 10 6-3v10l-6-3Z" />
+              </svg>
+              Studio Live &amp; Video
             </button>
           </nav>
         </div>
@@ -538,6 +395,7 @@ export default function App() {
               ← Kembali ke Beranda
             </button>
             <span className="toco-page-crumb">
+              {activePage === "flash-sale" && "Promo Flash Sale Aktif"}
               {activePage === "products" && "Halaman Barang Jualan & Flash Sale"}
               {activePage === "live-video" && "Halaman Live Streaming & Upload Video (Kamera)"}
               {activePage === "short" && "Halaman Short Video & Daftar Live"}
@@ -555,14 +413,20 @@ export default function App() {
                 </h1>
                 <p className="hero-sub">Marketplace terintegrasi • Area aktif: {currentOutletObj.area}</p>
                 <div className="hero-pillars">
-                  <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("live-video")}>
-                    🔴 Live & Upload Video
+                  <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("flash-sale")}>
+                    Promo Flash Sale
+                  </button>
+                  <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("short")}>
+                    Tonton Short &amp; Live
                   </button>
                   <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("products")}>
-                    ⚡ Barang & Flash Sale
+                    Kelola Produk &amp; Flash Sale
+                  </button>
+                  <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("live-video")}>
+                    Mulai Live / Upload Video
                   </button>
                   <button type="button" className="pillar-pill clickable" onClick={() => setIsAiChatOpen(true)}>
-                    🤖 Konsultasi AI Seller
+                    Tanya AI Seller
                   </button>
                 </div>
               </div>
@@ -610,33 +474,6 @@ export default function App() {
                 onBackToAll={() => setShowFlashSale(false)}
               />
             )}
-
-            <ProductFlashSaleManager
-              refreshKey={productsRefreshKey + flashSaleRefreshKey}
-              onProductsChanged={() => {
-                setProductsRefreshKey((k) => k + 1);
-                setLiveVideoRefreshKey((k) => k + 1);
-              }}
-              onFlashSaleChanged={() => setFlashSaleRefreshKey((k) => k + 1)}
-            />
-
-            <LiveVideoSection
-              refreshKey={liveVideoRefreshKey + productsRefreshKey}
-              onSelectProduct={(product) =>
-                openCustomModal({
-                  id: product.id,
-                  name: product.title,
-                  price: product.price,
-                  category: product.category || "Signature Coffee",
-                  desc: product.description || "",
-                })
-              }
-            />
-
-            <AiConsultationSection
-              refreshKey={productsRefreshKey}
-              onProductsChanged={() => setProductsRefreshKey((k) => k + 1)}
-            />
 
             <section className="category-section">
               <div className="section-head">
@@ -717,9 +554,16 @@ export default function App() {
                 )}
               </main>
             </section>
-
-            <AnalyticsPanel outlet={currentOutletObj} menuItems={MENU_ITEMS} orderHistory={orderHistory} />
           </>
+        )}
+
+        {activePage === "flash-sale" && (
+          <FlashSaleSection
+            outlet={currentOutletObj}
+            refreshKey={flashSaleRefreshKey}
+            onSelectFlashItem={(flashItem) => openCustomModal(flashItem)}
+            onBackToAll={() => navigateTo("home")}
+          />
         )}
 
         {activePage === "products" && (
@@ -781,77 +625,6 @@ export default function App() {
           <button type="button" className="btn-primary" onClick={() => setIsCartOpen(true)}>
             Keranjang • {formatRupiah(totalPrice)}
           </button>
-        </div>
-      )}
-
-      {/* Modal Info Menu Garis 3 */}
-      {activeNavInfo && (
-        <div className="modal-backdrop" onClick={() => setActiveNavInfo(null)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>
-                {activeNavInfo === "account" && "Akun User tocoffee"}
-                {activeNavInfo === "history" && "Riwayat Pesanan"}
-                {activeNavInfo === "facilities" && "Info Outlet & Fasilitas WFC"}
-                {activeNavInfo === "help" && "Bantuan Pemesanan"}
-              </h3>
-              <button type="button" className="btn-close" onClick={() => setActiveNavInfo(null)}>
-                ×
-              </button>
-            </div>
-
-            {activeNavInfo === "account" && (
-              <div className="info-body">
-                <p>
-                  <strong>Member Kasual:</strong> Fadhli (Area BSD & Cisauk)
-                </p>
-                <p>
-                  <strong>Poin Kopi:</strong> 120 Poin • <em>Voucher Diskon Rp5.000 tersedia</em>
-                </p>
-              </div>
-            )}
-
-            {activeNavInfo === "history" && (
-              <div className="info-body">
-                {orderHistory.length === 0 ? (
-                  <p>Belum ada transaksi simulasi pada sesi ini.</p>
-                ) : (
-                  orderHistory.map((ord, idx) => (
-                    <div key={`${ord.code}-${idx}`} className="history-item">
-                      <strong>
-                        {ord.code} • {ord.outletName}
-                      </strong>
-                      <span>{ord.detailInfo}</span>
-                      <span>Total: {formatRupiah(ord.total)}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-
-            {activeNavInfo === "facilities" && (
-              <div className="info-body">
-                <p>
-                  <strong>tocoffee - Cisauk:</strong> Dekat akses komuter, cepat untuk <em>take away</em> pagi/sore, tersedia kursi kerja singkat.
-                </p>
-                <p>
-                  <strong>tocoffee - BSD:</strong> Area meja panjang WFC, stopkontak di bar window, dan Wi-Fi untuk nongkrong atau tugas.
-                </p>
-              </div>
-            )}
-
-            {activeNavInfo === "help" && (
-              <div className="info-body">
-                <p>1. Pilih cabang (Cisauk atau BSD) dan mode (Take Away atau Nongkrong/WFC).</p>
-                <p>2. Atur ukuran cup, es, dan gula sebelum masuk ke keranjang.</p>
-                <p>3. Tunjukkan kode pesanan di konter barista saat status siap.</p>
-              </div>
-            )}
-
-            <button type="button" className="btn-primary full-width" onClick={() => setActiveNavInfo(null)}>
-              Tutup
-            </button>
-          </div>
         </div>
       )}
 
@@ -1039,7 +812,6 @@ export default function App() {
         </div>
       )}
 
-      {renderDrawer()}
       <SellerStudioModal
         isOpen={isStudioOpen}
         initialTab={studioTab}

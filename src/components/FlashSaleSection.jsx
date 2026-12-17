@@ -139,9 +139,14 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
     <section id="flash-sale-section" className="flash-shell">
       <div className="flash-top-banner">
         <div className="flash-title-group">
-          <span className="flash-brand-label">⚡ FLASH SALE</span>
+          <span className="flash-brand-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+            FLASH SALE
+          </span>
           <span className="flash-ends-label">
-            {isUsingBackend ? "LIVE API" : "DEMO LOKAL"} • BERAKHIR DALAM
+            {isUsingBackend ? "LIVE" : "PROMO"} • BERAKHIR DALAM
           </span>
           <div className="flash-countdown">
             <span>{hours}</span>
@@ -188,8 +193,13 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
       </div>
 
       <div className="flash-grid">
-        {visibleItems.map((item) => (
-          <article key={`${selectedSession}-${item.id}`} className="flash-card">
+        {visibleItems.length === 0 ? (
+          <div className="flash-empty">
+            Belum ada produk promo untuk kategori <strong>{selectedSubCat}</strong>.
+          </div>
+        ) : (
+          visibleItems.map((item) => (
+            <article key={`${selectedSession}-${item.id}`} className="flash-card">
             <div className="flash-thumb" style={{ backgroundColor: item.thumbBg }}>
               <span className="flash-corner-tag">{item.tagLabel}</span>
               <span className="flash-thumb-code">{item.thumbCode}</span>
@@ -220,7 +230,8 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
               </div>
             </div>
           </article>
-        ))}
+          ))
+        )}
       </div>
     </section>
   );
