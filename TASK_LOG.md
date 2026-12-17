@@ -119,7 +119,6 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
 
 ---
 
-<<<<<<< Updated upstream
 ## 2026-12-17 (`Fachri`)
 
 ### 1. Session Khusus Saran & Feedback + Login Khusus Admin & Status Saran
@@ -146,8 +145,21 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - Menambahkan tombol **+ Follow / ✓ Mengikuti** beserta jumlah pengikut toko di ruang live maupun di setiap slide `ShortPage.jsx` (`toco-short-seller-row`).
 - **Verifikasi:**
   - `npm.cmd run build` (`vite build`) berhasil tanpa error (`28 modules transformed`, `643ms`).
-=======
-## 2026-12-17
+
+### 3. Deployment Frontend ke Vercel & Integrasi URL Backend Production (`Fachri`)
+- **File ditambahkan:**
+  - `vercel.json` *(baru)* — rewrite SPA `/(.*)` ke `/index.html`
+- **Commit:**
+  - `76a16d7` — `Add Vercel SPA rewrite config`
+- **Ringkasan:**
+  - Mengonfigurasi Environment Variables di Vercel (`VITE_API_URL=https://backend-marketplace-theta.vercel.app/api`, `VITE_SELLER_ID=seller-demo-1`) dengan tipe non-sensitif (`Config`) agar terbaca oleh bundle Vite.
+  - Menayangkan frontend di `https://frontend-marketplace-lac.vercel.app` dan memverifikasi koneksi end-to-end ke backend Vercel setelah perbaikan CORS.
+- **Verifikasi:**
+  - `npm.cmd run build` (`vite build`) berhasil tanpa error (`28 modules transformed`, `1.70s`).
+
+---
+
+## 2026-12-17 (`Fadhli`)
 
 ### 1. Halaman Login & Register User, Opsi Google Privat, dan Konfirmasi Logout (`fdliiialffajri` / Fadhli)
 - **File ditambah/diubah:**
@@ -162,4 +174,3 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - **Sesi & Konfirmasi Logout:** Menambahkan badge user dan tombol **Keluar** di header atas (`src/App.jsx`), dilengkapi dialog konfirmasi (`role="alertdialog"`) *"Apakah Anda yakin ingin logout dari akun ...?"* dengan tombol **Batal** dan **Ya, Logout**, serta styling responsif di `src/App.css`.
 - **Verifikasi:**
   - Pemeriksaan langsung struktur JSX, validasi form Login/Register, alur pengalihan otomatis ke Register, privasi dialog Google, dan konfirmasi logout di `src/components/AuthPage.jsx`, `src/App.jsx`, dan `src/App.css` bersih tanpa error sintaks *(catatan: eksekusi `npm.cmd run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang di terminal)*.
->>>>>>> Stashed changes

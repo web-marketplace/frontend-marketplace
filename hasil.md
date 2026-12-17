@@ -50,11 +50,13 @@
   - Menambahkan tabel terpisah `Admin` dan `User`, model `Feedback` (`NEW | REVIEWED | RESOLVED`), serta auth token (`scrypt` + HMAC Bearer) di `prisma/schema.prisma`, `src/lib/auth.ts`, `src/modules/auth/auth.routes.ts`, dan `src/modules/feedback/feedback.routes.ts`.
   - Mendaftarkan 3 akun Admin (`fachriadmin@toco.id`, `fadhliadmin@toco.id`, `samudraadmin@toco.id`) ke Supabase via `prisma/create-admin.ts`.
   - Menambahkan fitur **Follow Toko** (`SellerFollow`, `GET/POST/DELETE /api/sellers/:id/follow*` di `catalog.routes.ts`) serta **Live Room Interaktif** (`LiveComment`, `like`, `comments`, dan pin produk di `liveVideo.routes.ts`).
-  - Memverifikasi `npm.cmd run build` (`tsc`) dan `npm.cmd test` (`vitest run`) lulus **6/6 test passed**.
+  - Menyiapkan deployment serverless Vercel (`api/index.ts`, `vercel.json` — `ddeca2f`) dan memperbaiki matching `CORS_ORIGIN` (`src/app.ts` — `d045c29`) untuk domain `*.vercel.app`.
+  - Memverifikasi `npm.cmd run build` (`tsc`), `npm.cmd test` (`vitest run`) lulus **6/6 test passed**, serta endpoint live `https://backend-marketplace-theta.vercel.app` (`GET` `200`, `OPTIONS` `204` dengan header `Access-Control-Allow-Origin`).
 - **Frontend (`frontend-marketplace`) — Fachri (`Fachri Alfarizky`):**
   - Menambahkan session khusus **Saran & Feedback** (`#/feedback`, `FeedbackSection.jsx`) lengkap dengan Login Khusus Admin (Email + Password), badge status (_Baru Masuk_, _Sedang Ditinjau_, _Selesai_), pelacak _Status Saran Saya_, dan perbaikan merge header `Content-Type` di `src/api/client.js`.
   - Menambahkan **TikTok-style Live Selling Room** (`TikTokLiveRoomModal.jsx`) serta tombol **+ Follow / ✓ Mengikuti** toko di ruang live dan `ShortPage.jsx`.
-  - Memverifikasi `npm.cmd run build` (`vite build`) berhasil (`28 modules transformed`, `643ms`).
+  - Menambahkan `vercel.json` untuk SPA routing (`76a16d7`), mengonfigurasi `VITE_API_URL` di Vercel, dan menayangkan aplikasi di `https://frontend-marketplace-lac.vercel.app`.
+  - Memverifikasi `npm.cmd run build` (`vite build`) berhasil (`28 modules transformed`, `1.70s`).
 - **Frontend (`frontend-marketplace`):**
   - **Fadhli (`fdliiialffajri`):**
     - Membuat halaman gerbang autentikasi **Login & Register** (`src/components/AuthPage.jsx`) yang langsung tampil saat user belum login, lengkap dengan penyimpanan sesi di `localStorage` (`src/App.jsx`, `src/App.css`).
@@ -89,12 +91,10 @@
 | Rabu, 16 Des 2026   | **Fachri** (`Fachri Alfarizky`)              | Backend & Frontend                       | `Fitur short dan keranjang kuning` (`6f3bf56` backend & `1ea501e` frontend): endpoint `POST /api/short-videos/upload` + Supabase Storage (fallback lokal `/uploads/short-videos/`), upload file video permanen (`uploadShortVideoFile`), player vertikal 9:16, dan **Keranjang Kuning ala TikTok**                                                                                                                            | Done   |
 | Rabu, 16 Des 2026   | **Sam** (`Samudra-repo`)                     | Backend & Frontend                       | Filter perbandingan AI (`includeComparison`) agar hanya muncul saat diminta, hapus AI dari navbar & ubah chat box jadi popover kecil via logo AI, buat navigasi & halaman khusus Short (slide vertikal + video dummy + daftar live + tombol Lihat Daftar Live) & Flash Sale (`#/flash-sale`), serta rombak seluruh style marketplace menjadi tema kuning penuh (`#fffdf4` + gradient `#ffd400 -> #f59e0b` + hover interaktif) | Done   |
 
-| Kamis, 17 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | Membuat session khusus Saran & Feedback (tabel `Admin` & `User` terpisah, login Admin, status _Sedang Ditinjau_ / _Selesai_, fix header `Content-Type`), serta fitur **TikTok-style Live Selling Room** (`TikTokLiveRoomModal.jsx`) & **Follow Toko** | Done |
+| Kamis, 17 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | Membuat session khusus Saran & Feedback (tabel `Admin` & `User` terpisah, login Admin, status _Sedang Ditinjau_ / _Selesai_, fix header `Content-Type`), fitur **TikTok-style Live Selling Room** (`TikTokLiveRoomModal.jsx`) & **Follow Toko**, serta deployment ke Vercel (`backend-marketplace-theta.vercel.app` & `frontend-marketplace-lac.vercel.app`) + fix CORS | Done |
 | Kamis, 17 Des 2026 | Tim Backend & Frontend | Live Streaming & Seller Account | Toko per akun, daftar live kompetitor, komentar dengan username, signaling WebRTC host-penonton, dan konfigurasi ICE/TURN | Done |
 | Kamis, 17 Des 2026 | **Fadhli** (`fdliiialffajri`) | Frontend (`frontend-marketplace`) | Membuat halaman Login & Register (`AuthPage.jsx`) dengan validasi, redirect otomatis ke Register jika belum terdaftar, opsi Masuk/Daftar dengan Google (tanpa daftar akun bawaan demi privasi), integrasi sesi di `App.jsx` & `App.css`, serta dialog konfirmasi logout di beranda | Done |
-
-> > > > > > > Stashed changes
-> > > > > > > | Jumat, 18 Des 2026 | `[Nama Anggota]` | `[Area]` | `[Isi rencana tugas hari Jumat]` | Planned |
+| Jumat, 18 Des 2026 | `[Nama Anggota]` | `[Area]` | `[Isi rencana tugas hari Jumat]` | Planned |
 
 ---
 
@@ -128,6 +128,9 @@
 1. **Blocker:** Saat Admin mengklik tombol _Sedang Ditinjau_ atau _Selesai_ pada feedback, backend mengembalikan error `Validation failed`.
    - **Penyebab:** Di `src/api/client.js`, spread `...options` menimpa properti `headers` bawaan sehingga `"Content-Type": "application/json"` hilang ketika header `Authorization` dikirim.
    - **Solusi:** Memisahkan `headers` dari `options` lalu menggabungkannya dengan `"Content-Type": "application/json"` di `request()`.
+2. **Blocker:** Setelah deploy ke Vercel (`frontend-marketplace-lac.vercel.app`), muncul error `Failed to fetch` saat memanggil API backend dan peringatan `Sensitive` pada `VITE_API_URL`.
+   - **Penyebab:** `VITE_API_URL` ditandai sebagai `Sensitive` (padahal prefix `VITE_` bersifat publik untuk browser) dan backend (`backend-marketplace-theta.vercel.app`) mengembalikan `Access-Control-Allow-Origin: null` karena pencocokan `CORS_ORIGIN` sensitif terhadap tanda kutip/trailing slash.
+   - **Solusi:** Mengubah `VITE_API_URL` ke tipe `Config` di Vercel dan memperbarui `src/app.ts` (`d045c29`) untuk membersihkan tanda kutip/trailing slash serta mengizinkan domain `*.vercel.app`.
 
 ### Kamis, 17 Desember 2026 (Update)
 
