@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, DEFAULT_SELLER_ID, getFollowerKey } from "../api/client";
+import { api, DEFAULT_SELLER_ID, getFollowerKey, getWebRtcIceServers } from "../api/client";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 
@@ -19,6 +19,7 @@ export default function TikTokLiveRoomModal({
   const [showEtalase, setShowEtalase] = useState(false);
   const [localSession, setLocalSession] = useState(session);
   const [playbackFailed, setPlaybackFailed] = useState(false);
+  const [streamConnectionState, setStreamConnectionState] = useState("Menghubungkan ke host...");
 
   // Follow Store / Seller state
   const sellerId = localSession?.sellerId || localSession?.seller?.id || DEFAULT_SELLER_ID;
@@ -39,6 +40,64 @@ export default function TikTokLiveRoomModal({
       videoRef.current.srcObject = hostStream;
     }
   }, [hostStream]);
+
+  useEffect(() => {
+    if (!localSession?.id || isHost || hostStream || localSession.status !== "LIVE") return undefined;
+    const peerId = globalThis.crypto?.randomUUID?.() || `viewer_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const connection = new RTCPeerConnection({ iceServers: getWebRtcIceServers() });
+    let stopped = false;
+    let cursor = 0;
+    const pendingCandidates = [];
+    const send = (type, payload) => api.postStreamSignal(localSession.id, {
+      peerId, from: "viewer", type, payload,
+    }).catch(() => {});
+
+    connection.ontrack = (event) => {
+      if (videoRef.current) {
+        videoRef.current.srcObject = event.streams[0] || new MediaStream([event.track]);
+        setStreamConnectionState("Terhubung ke kamera host");
+      }
+    };
+    connection.onicecandidate = (event) => {
+      if (event.candidate) send("candidate", event.candidate.toJSON());
+    };
+    connection.onconnectionstatechange = () => {
+      if (connection.connectionState === "failed") setStreamConnectionState("Koneksi ke host gagal");
+      else if (connection.connectionState === "disconnected") setStreamConnectionState("Menghubungkan ulang...");
+    };
+
+    const connect = async () => {
+      try {
+        connection.addTransceiver("video", { direction: "recvonly" });
+        connection.addTransceiver("audio", { direction: "recvonly" });
+        const offer = await connection.createOffer();
+        await connection.setLocalDescription(offer);
+        await send("offer", connection.localDescription);
+        while (!stopped) {
+          const signals = await api.getStreamSignals(localSession.id, "viewer", peerId, cursor);
+          for (const signal of signals) {
+            cursor = Math.max(cursor, signal.id);
+            if (signal.type === "answer" && !connection.remoteDescription) {
+              await connection.setRemoteDescription(signal.payload);
+              for (const candidate of pendingCandidates.splice(0)) await connection.addIceCandidate(candidate);
+            } else if (signal.type === "candidate") {
+              if (connection.remoteDescription) await connection.addIceCandidate(signal.payload);
+              else pendingCandidates.push(signal.payload);
+            }
+          }
+          if (!stopped) await new Promise((resolve) => setTimeout(resolve, 350));
+        }
+      } catch (error) {
+        if (!stopped) setStreamConnectionState(error?.message || "Tidak dapat terhubung ke siaran host");
+      }
+    };
+    connect();
+    return () => {
+      stopped = true;
+      send("leave");
+      connection.close();
+    };
+  }, [localSession?.id, localSession?.status, isHost, hostStream]);
 
   useEffect(() => {
     if (!localSession?.id) return;
@@ -159,15 +218,13 @@ export default function TikTokLiveRoomModal({
       <div className="tiktok-live-room" onClick={(e) => e.stopPropagation()}>
         {/* Video / Camera Background */}
         <div className="tiktok-live-stage">
-          {hostStream ? (
-            <video ref={videoRef} autoPlay playsInline muted className="tiktok-live-video" />
-          ) : !isHost && localSession.status === "LIVE" && localSession.playbackUrl && !playbackFailed ? (
-            <video src={localSession.playbackUrl} autoPlay playsInline controls className="tiktok-live-video" onError={() => setPlaybackFailed(true)} />
+          {hostStream || (!isHost && localSession.status === "LIVE") ? (
+            <video ref={videoRef} autoPlay playsInline muted={isHost} controls={!isHost} className="tiktok-live-video" />
           ) : (
             <div className="tiktok-live-placeholder">
               <div className="tiktok-live-pulse">🔴 LIVE STREAMING</div>
               <h3>{localSession.title}</h3>
-              <p>{localSession.description || "Siaran langsung jualan interaktif"}</p>
+              <p>{!isHost ? streamConnectionState : localSession.description || "Siaran langsung jualan interaktif"}</p>
             </div>
           )}
         </div>

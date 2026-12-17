@@ -4,6 +4,15 @@ export function setActiveSellerId(id) {
   if (id) DEFAULT_SELLER_ID = id;
 }
 
+export function getWebRtcIceServers() {
+  try {
+    const configured = import.meta.env.VITE_WEBRTC_ICE_SERVERS;
+    return configured ? JSON.parse(configured) : [{ urls: "stun:stun.l.google.com:19302" }];
+  } catch {
+    return [{ urls: "stun:stun.l.google.com:19302" }];
+  }
+}
+
 export function getFollowerKey() {
   try {
     let key = localStorage.getItem("toco_follower_key");
@@ -68,6 +77,13 @@ export const api = {
     request(`/live-sessions/${id}/like`, { method: "POST" }),
   getLiveComments: (id) =>
     request(`/live-sessions/${id}/comments`),
+  getStreamSignals: (id, role, peerId, after = 0, streamKey = "") => {
+    const query = new URLSearchParams({ role, peerId, after: String(after) });
+    if (role === "host") query.set("streamKey", streamKey);
+    return request(`/live-sessions/${id}/stream/signals?${query}`);
+  },
+  postStreamSignal: (id, signal) =>
+    request(`/live-sessions/${id}/stream/signals`, { method: "POST", body: JSON.stringify(signal) }),
   postLiveComment: (id, body) =>
     request(`/live-sessions/${id}/comments`, {
       method: "POST",

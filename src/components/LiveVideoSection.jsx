@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, DEFAULT_SELLER_ID } from "../api/client";
+import { api, DEFAULT_SELLER_ID, getWebRtcIceServers } from "../api/client";
 import TikTokLiveRoomModal from "./TikTokLiveRoomModal";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
@@ -16,6 +16,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
   // Camera & MediaRecorder state
   const videoPreviewRef = useRef(null);
   const mediaStreamRef = useRef(null);
+  const hostPeersRef = useRef(new Map());
   const mediaRecorderRef = useRef(null);
   const recordedChunksRef = useRef([]);
   const recordTimerRef = useRef(null);
@@ -75,6 +76,66 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
   useEffect(() => {
     loadData();
   }, [refreshKey]);
+
+  useEffect(() => {
+    const session = liveSessions.find((item) => item.id === activeLiveStreamId && item.status === "LIVE");
+    const stream = mediaStreamRef.current;
+    if (!session || !cameraActive || !stream || !session.streamKey) return undefined;
+    let stopped = false;
+    let cursor = 0;
+    const peerId = "*";
+    const pendingCandidates = new Map();
+    const connections = hostPeersRef.current;
+
+    const send = (viewerId, type, payload) => api.postStreamSignal(session.id, {
+      peerId: viewerId, from: "host", type, payload, streamKey: session.streamKey,
+    }).catch(() => {});
+
+    const processSignals = async () => {
+      while (!stopped) {
+        try {
+          const signals = await api.getStreamSignals(session.id, "host", peerId, cursor, session.streamKey);
+          for (const signal of signals) {
+            cursor = Math.max(cursor, signal.id);
+            if (signal.type === "leave") {
+              connections.get(signal.peerId)?.close();
+              connections.delete(signal.peerId);
+              continue;
+            }
+            if (signal.type === "offer") {
+              connections.get(signal.peerId)?.close();
+              const connection = new RTCPeerConnection({ iceServers: getWebRtcIceServers() });
+              connections.set(signal.peerId, connection);
+              stream.getTracks().forEach((track) => connection.addTrack(track, stream));
+              connection.onicecandidate = (event) => {
+                if (event.candidate) send(signal.peerId, "candidate", event.candidate.toJSON());
+              };
+              await connection.setRemoteDescription(signal.payload);
+              const answer = await connection.createAnswer();
+              await connection.setLocalDescription(answer);
+              await send(signal.peerId, "answer", connection.localDescription);
+              const queued = pendingCandidates.get(signal.peerId) || [];
+              for (const candidate of queued) await connection.addIceCandidate(candidate);
+              pendingCandidates.delete(signal.peerId);
+            } else if (signal.type === "candidate") {
+              const connection = connections.get(signal.peerId);
+              if (connection?.remoteDescription) await connection.addIceCandidate(signal.payload);
+              else pendingCandidates.set(signal.peerId, [...(pendingCandidates.get(signal.peerId) || []), signal.payload]);
+            }
+          }
+        } catch {
+          await new Promise((resolve) => setTimeout(resolve, 900));
+        }
+        if (!stopped) await new Promise((resolve) => setTimeout(resolve, 350));
+      }
+    };
+    processSignals();
+    return () => {
+      stopped = true;
+      connections.forEach((connection) => connection.close());
+      connections.clear();
+    };
+  }, [activeLiveStreamId, cameraActive, liveSessions]);
 
   // Attach active MediaStream whenever preview element mounts/updates
   useEffect(() => {
@@ -303,7 +364,8 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
     const nextStatus = session.status === "LIVE" ? "ENDED" : "LIVE";
     try {
       if (nextStatus === "LIVE" && !cameraActive) {
-        await startCamera();
+        const stream = await startCamera();
+        if (!stream) return;
       }
       await api.updateLiveStatus(session.id, nextStatus);
       setActiveLiveStreamId(nextStatus === "LIVE" ? session.id : null);
