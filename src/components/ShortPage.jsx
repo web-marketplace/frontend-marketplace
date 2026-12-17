@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { api, DEFAULT_SELLER_ID } from "../api/client";
+import { api, DEFAULT_SELLER_ID, getFollowerKey } from "../api/client";
+import TikTokLiveRoomModal from "./TikTokLiveRoomModal";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 
@@ -94,7 +95,21 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
   const [liveSessions, setLiveSessions] = useState(DUMMY_LIVE_SESSIONS);
   const [likedIds, setLikedIds] = useState({});
   const [activeIndex, setActiveIndex] = useState(0);
+  const [activeLiveRoom, setActiveLiveRoom] = useState(null);
+  const [followState, setFollowState] = useState({ isFollowing: false, followerCount: 0 });
   const feedRef = useRef(null);
+
+  const loadFollow = async () => {
+    try {
+      const res = await api.getFollowStatus(DEFAULT_SELLER_ID, getFollowerKey());
+      setFollowState({
+        isFollowing: Boolean(res.isFollowing),
+        followerCount: res.followerCount ?? 0,
+      });
+    } catch {
+      // Ignore if offline
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -130,10 +145,29 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
     };
 
     loadShortAndLive();
+    loadFollow();
     return () => {
       active = false;
     };
   }, [refreshKey]);
+
+  const handleToggleFollow = async () => {
+    try {
+      const key = getFollowerKey();
+      const res = followState.isFollowing
+        ? await api.unfollowSeller(DEFAULT_SELLER_ID, key)
+        : await api.followSeller(DEFAULT_SELLER_ID, key);
+      setFollowState({
+        isFollowing: Boolean(res.isFollowing),
+        followerCount: res.followerCount ?? 0,
+      });
+    } catch {
+      setFollowState((prev) => ({
+        isFollowing: !prev.isFollowing,
+        followerCount: prev.isFollowing ? Math.max(0, prev.followerCount - 1) : prev.followerCount + 1,
+      }));
+    }
+  };
 
   const handleLike = async (video) => {
     setLikedIds((prev) => ({ ...prev, [video.id]: !prev[video.id] }));
@@ -268,6 +302,18 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
                   </div>
 
                   <div className="toco-short-slide-overlay">
+                    <div className="toco-short-seller-row">
+                      <span className="toco-short-seller-name">
+                        🏪 tocoffee - Cisauk ({followState.followerCount} Pengikut)
+                      </span>
+                      <button
+                        type="button"
+                        className={`tiktok-follow-btn ${followState.isFollowing ? "following" : ""}`}
+                        onClick={handleToggleFollow}
+                      >
+                        {followState.isFollowing ? "✓ Mengikuti" : "+ Follow"}
+                      </button>
+                    </div>
                     <h3 className="toco-short-slide-title">{video.title}</h3>
                     {video.caption && <p className="toco-short-slide-caption">{video.caption}</p>}
 
@@ -336,16 +382,21 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
                     </div>
                   )}
                   <div className="toco-card-footer">
-                    {pinned && onSelectProduct ? (
+                    <button
+                      type="button"
+                      className="toco-btn-dark"
+                      onClick={() => setActiveLiveRoom(session)}
+                    >
+                      🎥 Tonton Live
+                    </button>
+                    {pinned && onSelectProduct && (
                       <button
                         type="button"
                         className="toco-btn-yellow"
                         onClick={() => onSelectProduct(pinned)}
                       >
-                        + Beli Produk Live
+                        + Beli
                       </button>
-                    ) : (
-                      <span className="toco-card-meta">Stream: {session.streamKey}</span>
                     )}
                   </div>
                 </div>
@@ -354,6 +405,16 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
           })}
         </div>
       </section>
+
+      {activeLiveRoom && (
+        <TikTokLiveRoomModal
+          session={activeLiveRoom}
+          isHost={false}
+          onClose={() => setActiveLiveRoom(null)}
+          onSelectProduct={onSelectProduct}
+          onSessionUpdated={loadFollow}
+        />
+      )}
     </div>
   );
 }

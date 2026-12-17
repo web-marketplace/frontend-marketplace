@@ -1,6 +1,19 @@
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 export const DEFAULT_SELLER_ID = import.meta.env.VITE_SELLER_ID || "seller-demo-1";
 
+export function getFollowerKey() {
+  try {
+    let key = localStorage.getItem("toco_follower_key");
+    if (!key) {
+      key = `buyer_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      localStorage.setItem("toco_follower_key", key);
+    }
+    return key;
+  } catch {
+    return "buyer_guest";
+  }
+}
+
 async function request(path, options = {}) {
   const { headers: customHeaders, ...restOptions } = options;
   const res = await fetch(`${API_BASE}${path}`, {
@@ -46,6 +59,33 @@ export const api = {
     }),
   deleteLiveSession: (id) =>
     request(`/live-sessions/${id}`, { method: "DELETE" }),
+  likeLiveSession: (id) =>
+    request(`/live-sessions/${id}/like`, { method: "POST" }),
+  getLiveComments: (id) =>
+    request(`/live-sessions/${id}/comments`),
+  postLiveComment: (id, body) =>
+    request(`/live-sessions/${id}/comments`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  pinLiveProduct: (liveSessionId, productId) =>
+    request(`/live-sessions/${liveSessionId}/products/${productId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ isPinned: true }),
+    }),
+
+  // Follow Seller / Store
+  getFollowStatus: (sellerId = DEFAULT_SELLER_ID, followerKey = getFollowerKey()) =>
+    request(`/sellers/${encodeURIComponent(sellerId)}/follow-status?followerKey=${encodeURIComponent(followerKey)}`),
+  followSeller: (sellerId = DEFAULT_SELLER_ID, followerKey = getFollowerKey()) =>
+    request(`/sellers/${encodeURIComponent(sellerId)}/follow`, {
+      method: "POST",
+      body: JSON.stringify({ followerKey }),
+    }),
+  unfollowSeller: (sellerId = DEFAULT_SELLER_ID, followerKey = getFollowerKey()) =>
+    request(`/sellers/${encodeURIComponent(sellerId)}/follow?followerKey=${encodeURIComponent(followerKey)}`, {
+      method: "DELETE",
+    }),
 
   // 2. Short Videos (CRUD)
   getShortVideos: (sellerId = DEFAULT_SELLER_ID) =>

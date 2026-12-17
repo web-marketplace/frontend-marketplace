@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, DEFAULT_SELLER_ID } from "../api/client";
+import TikTokLiveRoomModal from "./TikTokLiveRoomModal";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 
@@ -26,6 +27,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct }) {
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [recordedVideoUrl, setRecordedVideoUrl] = useState("");
   const [activeLiveStreamId, setActiveLiveStreamId] = useState(null);
+  const [openLiveRoomSession, setOpenLiveRoomSession] = useState(null);
 
   // Live Session Manual CRUD Form
   const [editingLiveId, setEditingLiveId] = useState(null);
@@ -638,13 +640,22 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct }) {
                           </div>
                         )}
                         <div className="toco-card-footer">
-                          <button
-                            type="button"
-                            className={session.status === "LIVE" ? "toco-btn-outline" : "toco-btn-dark"}
-                            onClick={() => handleToggleLiveStatus(session)}
-                          >
-                            {session.status === "LIVE" ? "Akhiri" : "Mulai Live"}
-                          </button>
+                          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              className={session.status === "LIVE" ? "toco-btn-outline" : "toco-btn-dark"}
+                              onClick={() => handleToggleLiveStatus(session)}
+                            >
+                              {session.status === "LIVE" ? "Akhiri" : "Mulai Live"}
+                            </button>
+                            <button
+                              type="button"
+                              className="toco-btn-yellow"
+                              onClick={() => setOpenLiveRoomSession(session)}
+                            >
+                              🎥 Ruang Live
+                            </button>
+                          </div>
                           <div className="studio-actions">
                             <button type="button" onClick={() => handleEditLive(session)}>
                               Edit
@@ -853,6 +864,17 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct }) {
             </div>
           </div>
         </div>
+      )}
+
+      {openLiveRoomSession && (
+        <TikTokLiveRoomModal
+          session={openLiveRoomSession}
+          hostStream={mediaStreamRef.current}
+          isHost
+          onClose={() => setOpenLiveRoomSession(null)}
+          onSelectProduct={onSelectProduct}
+          onSessionUpdated={loadData}
+        />
       )}
     </section>
   );
