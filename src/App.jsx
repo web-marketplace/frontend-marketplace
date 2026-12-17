@@ -7,11 +7,24 @@ import AiConsultationSection from "./components/AiConsultationSection";
 import ProductFlashSaleManager from "./components/ProductFlashSaleManager";
 import ShortPage from "./components/ShortPage";
 import FeedbackSection from "./components/FeedbackSection";
+import AuthPage from "./components/AuthPage";
 import "./App.css";
 
 const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
 
+const AUTH_SESSION_KEY = "tocoffee_auth_session";
 const VALID_PAGES = ["home", "flash-sale", "products", "live-video", "short", "feedback"];
+
+function getSavedAuthUser() {
+  try {
+    const raw = localStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.email ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 function getPageFromHash() {
   const hash = window.location.hash.replace(/^#\/?/, "");
@@ -19,6 +32,10 @@ function getPageFromHash() {
 }
 
 export default function App() {
+  // Sesi Login User
+  const [authUser, setAuthUser] = useState(getSavedAuthUser);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+
   // Navigasi Multi-Page & Modal
   const [activePage, setActivePage] = useState(getPageFromHash);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
@@ -76,6 +93,38 @@ export default function App() {
   const openStudio = (tab = "live") => {
     setStudioTab(tab);
     setIsStudioOpen(true);
+  };
+
+  const handleAuthSuccess = (user) => {
+    setAuthUser(user);
+    try {
+      localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(user));
+    } catch {
+      // ignore storage quota errors
+    }
+    setActiveOrder(null);
+    setActivePage("home");
+    window.location.hash = "#/home";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const requestLogout = () => {
+    setIsLogoutConfirmOpen(true);
+  };
+
+  const confirmLogout = () => {
+    try {
+      localStorage.removeItem(AUTH_SESSION_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    setIsLogoutConfirmOpen(false);
+    setAuthUser(null);
+    setActiveOrder(null);
+    setIsAiChatOpen(false);
+    setIsStudioOpen(false);
+    setIsCartOpen(false);
+    window.location.hash = "#/login";
   };
 
   const currentOutletObj = OUTLETS.find((o) => o.id === selectedOutlet) || OUTLETS[0];
@@ -170,6 +219,12 @@ export default function App() {
     setCart([]);
     setIsCartOpen(false);
   };
+
+  // Jika user belum login, tampilkan halaman Login / Register terlebih dahulu
+  if (!authUser) {
+    const initialAuthMode = window.location.hash === "#/register" ? "register" : "login";
+    return <AuthPage onAuthSuccess={handleAuthSuccess} initialMode={initialAuthMode} />;
+  }
 
   // Halaman Pelacakan Pesanan (Step Akhir Skenario 1 & 2)
   if (activeOrder) {
@@ -341,6 +396,15 @@ export default function App() {
               <button type="button" className="studio-launch-btn" onClick={() => openStudio("live")}>
                 Seller Studio
               </button>
+              <div className="user-session-pill" title={`${authUser.username} (${authUser.email})`}>
+                <span className="user-session-avatar" aria-hidden="true">
+                  {(authUser.username || authUser.email || "U").slice(0, 1).toUpperCase()}
+                </span>
+                <span className="user-session-name">{authUser.username}</span>
+                <button type="button" className="user-logout-btn" onClick={requestLogout}>
+                  Keluar
+                </button>
+              </div>
             </div>
           </div>
 
@@ -784,6 +848,43 @@ export default function App() {
             <button type="button" className="btn-primary full-width" onClick={handleCheckout}>
               Bayar & Proses Pesanan • {formatRupiah(totalPrice)}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Logout */}
+      {isLogoutConfirmOpen && (
+        <div className="modal-backdrop" onClick={() => setIsLogoutConfirmOpen(false)}>
+          <div
+            className="modal-box logout-confirm-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="logout-confirm-title"
+            aria-describedby="logout-confirm-desc"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3 id="logout-confirm-title">Konfirmasi Logout</h3>
+              <button
+                type="button"
+                className="btn-close"
+                aria-label="Tutup konfirmasi logout"
+                onClick={() => setIsLogoutConfirmOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <p id="logout-confirm-desc" className="logout-confirm-text">
+              Apakah Anda yakin ingin logout dari akun <strong>{authUser.username}</strong>?
+            </p>
+            <div className="logout-confirm-actions">
+              <button type="button" className="btn-outline" onClick={() => setIsLogoutConfirmOpen(false)}>
+                Batal
+              </button>
+              <button type="button" className="btn-danger" onClick={confirmLogout}>
+                Ya, Logout
+              </button>
+            </div>
           </div>
         </div>
       )}
