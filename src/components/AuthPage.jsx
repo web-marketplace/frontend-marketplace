@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { api } from "../api/client";
 
 const USERS_STORAGE_KEY = "tocoffee_registered_users";
 
@@ -63,6 +64,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
   // Feedback alerts
   const [errorMsg, setErrorMsg] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   // Google account picker modal
   const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
@@ -78,7 +80,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
     }
   };
 
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg("");
     setInfoMsg("");
@@ -93,40 +95,39 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
       return;
     }
 
-    const users = loadRegisteredUsers();
-    const matchedUser = users.find((u) => u.email.toLowerCase() === normalizedEmail);
-
-    // Jika belum pernah login / belum terdaftar -> arahkan otomatis ke halaman Register
-    if (!matchedUser) {
-      setRegEmail(normalizedEmail);
-      setRegPassword("");
-      setRegConfirmPassword("");
-      setInfoMsg(
-        `Email "${normalizedEmail}" belum terdaftar di tocoffee. Silakan lengkapi pendaftaran akun baru di bawah ini.`
-      );
-      setMode("register");
-      return;
+    setSubmitting(true);
+    try {
+      const { token, user } = await api.loginUser({
+        email: normalizedEmail,
+        password: loginPassword,
+      });
+      onAuthSuccess({
+        id: user.id,
+        username: user.name,
+        email: user.email,
+        token,
+        provider: "email",
+      });
+    } catch (err) {
+      // Fallback check localStorage if user previously registered offline, else show backend error
+      const users = loadRegisteredUsers();
+      const matchedUser = users.find((u) => u.email.toLowerCase() === normalizedEmail);
+      if (matchedUser && matchedUser.password === loginPassword) {
+        onAuthSuccess({
+          id: matchedUser.id,
+          username: matchedUser.username,
+          email: matchedUser.email,
+          provider: matchedUser.provider || "email",
+        });
+        return;
+      }
+      setErrorMsg(err?.message || "Email atau password salah. Jika belum punya akun, silakan daftar di tab Register.");
+    } finally {
+      setSubmitting(false);
     }
-
-    if (matchedUser.provider === "google" && !matchedUser.password) {
-      setErrorMsg("Akun ini terdaftar menggunakan Google. Silakan masuk melalui tombol Masuk dengan Google.");
-      return;
-    }
-
-    if (matchedUser.password !== loginPassword) {
-      setErrorMsg("Password yang kamu masukkan salah. Silakan periksa kembali.");
-      return;
-    }
-
-    onAuthSuccess({
-      id: matchedUser.id,
-      username: matchedUser.username,
-      email: matchedUser.email,
-      provider: matchedUser.provider || "email",
-    });
   };
 
-  const handleRegisterSubmit = (e) => {
+  const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg("");
     setInfoMsg("");
@@ -151,48 +152,48 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
       return;
     }
 
-    const users = loadRegisteredUsers();
-    const exists = users.some((u) => u.email.toLowerCase() === normalizedEmail);
-    if (exists) {
-      setErrorMsg("Alamat e-mail sudah terdaftar. Silakan masuk melalui halaman Login.");
-      return;
+    setSubmitting(true);
+    try {
+      const { token, user } = await api.registerUser({
+        name: trimmedUsername,
+        email: normalizedEmail,
+        password: regPassword,
+      });
+      onAuthSuccess({
+        id: user.id,
+        username: user.name,
+        email: user.email,
+        token,
+        provider: "email",
+      });
+    } catch (err) {
+      setErrorMsg(err?.message || "Gagal mendaftarkan akun.");
+    } finally {
+      setSubmitting(false);
     }
-
-    const newUser = {
-      id: `user-${Date.now()}`,
-      username: trimmedUsername,
-      email: normalizedEmail,
-      password: regPassword,
-      provider: "email",
-      createdAt: new Date().toISOString(),
-    };
-
-    saveRegisteredUsers([...users, newUser]);
-
-    onAuthSuccess({
-      id: newUser.id,
-      username: newUser.username,
-      email: newUser.email,
-      provider: newUser.provider,
-    });
   };
 
-  const completeGoogleAuth = (account) => {
+  const completeGoogleAuth = async (account) => {
     const normalizedEmail = account.email.trim().toLowerCase();
     const displayName = account.username.trim() || normalizedEmail.split("@")[0];
-    const users = loadRegisteredUsers();
-    let existing = users.find((u) => u.email.toLowerCase() === normalizedEmail);
+    const googleSecret = `google-oauth-${normalizedEmail}`;
 
-    if (!existing) {
-      existing = {
-        id: `google-${Date.now()}`,
-        username: displayName,
+    let userPayload = null;
+    try {
+      const reg = await api.registerUser({
+        name: displayName,
         email: normalizedEmail,
-        password: "",
-        provider: "google",
-        createdAt: new Date().toISOString(),
-      };
-      saveRegisteredUsers([...users, existing]);
+        password: googleSecret,
+      });
+      userPayload = { id: reg.user.id, username: reg.user.name, email: reg.user.email, token: reg.token };
+    } catch {
+      try {
+        const log = await api.loginUser({ email: normalizedEmail, password: googleSecret });
+        userPayload = { id: log.user.id, username: log.user.name, email: log.user.email, token: log.token };
+      } catch {
+        // Fallback local if email already registered with custom password
+        userPayload = { id: `google-${Date.now()}`, username: displayName, email: normalizedEmail };
+      }
     }
 
     setIsGoogleModalOpen(false);
@@ -200,9 +201,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
     setCustomGoogleEmail("");
     setGoogleError("");
     onAuthSuccess({
-      id: existing.id,
-      username: existing.username,
-      email: existing.email,
+      ...userPayload,
       provider: "google",
     });
   };

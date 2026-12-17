@@ -173,7 +173,11 @@ export const api = {
   deleteAiLog: (id) =>
     request(`/ai/logs/${id}`, { method: "DELETE" }),
 
-  // 5. User Feedback (Public submit + status check by ID + Admin-only list/manage)
+  // 5. User Auth & Feedback (Public submit + status check by ID + Admin-only list/manage)
+  registerUser: (body) =>
+    request("/auth/user/register", { method: "POST", body: JSON.stringify(body) }),
+  loginUser: (body) =>
+    request("/auth/user/login", { method: "POST", body: JSON.stringify(body) }),
   submitFeedback: (body) =>
     request("/feedback", { method: "POST", body: JSON.stringify(body) }),
   getFeedbackStatus: (id) =>
