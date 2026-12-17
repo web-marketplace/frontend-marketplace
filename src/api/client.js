@@ -1,5 +1,8 @@
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-export const DEFAULT_SELLER_ID = import.meta.env.VITE_SELLER_ID || "seller-demo-1";
+export let DEFAULT_SELLER_ID = import.meta.env.VITE_SELLER_ID || "seller-demo-1";
+export function setActiveSellerId(id) {
+  if (id) DEFAULT_SELLER_ID = id;
+}
 
 export function getFollowerKey() {
   try {
@@ -35,6 +38,8 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  getSellers: () => request("/sellers"),
+  createSeller: (body) => request("/sellers", { method: "POST", body: JSON.stringify(body) }),
   // Products (CRUD)
   getProducts: (sellerId = DEFAULT_SELLER_ID) =>
     request(`/products?sellerId=${encodeURIComponent(sellerId)}`),
@@ -47,7 +52,7 @@ export const api = {
 
   // 1. Live Sessions (CRUD)
   getLiveSessions: (sellerId = DEFAULT_SELLER_ID) =>
-    request(`/live-sessions?sellerId=${encodeURIComponent(sellerId)}`),
+    request(sellerId ? `/live-sessions?sellerId=${encodeURIComponent(sellerId)}` : "/live-sessions"),
   createLiveSession: (body) =>
     request("/live-sessions", { method: "POST", body: JSON.stringify(body) }),
   updateLiveSession: (id, body) =>

@@ -4,7 +4,7 @@ import TikTokLiveRoomModal from "./TikTokLiveRoomModal";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 
-export default function LiveVideoSection({ refreshKey = 0, onSelectProduct }) {
+export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, currentUsername = "Pengguna" }) {
   const [activeTab, setActiveTab] = useState("live"); // "live" | "video"
   const [products, setProducts] = useState([]);
   const [liveSessions, setLiveSessions] = useState([]);
@@ -52,7 +52,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct }) {
     try {
       const [prods, lives, videos] = await Promise.all([
         api.getProducts(DEFAULT_SELLER_ID),
-        api.getLiveSessions(DEFAULT_SELLER_ID),
+        api.getLiveSessions(null),
         api.getShortVideos(DEFAULT_SELLER_ID),
       ]);
       setProducts(prods);
@@ -63,7 +63,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct }) {
         setLiveProductId((prev) => prev || prods[0].id);
         setVideoProductId((prev) => prev || prods[0].id);
       }
-      const currentlyLive = lives.find((s) => s.status === "LIVE");
+      const currentlyLive = lives.find((s) => s.status === "LIVE" && s.sellerId === DEFAULT_SELLER_ID);
       if (currentlyLive) {
         setActiveLiveStreamId((prev) => prev || currentlyLive.id);
       }
@@ -618,6 +618,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct }) {
               <div className="toco-card-grid">
                 {liveSessions.map((session) => {
                   const pinned = session.products?.find((p) => p.isPinned)?.product || session.products?.[0]?.product;
+                  const isMySession = session.sellerId === DEFAULT_SELLER_ID;
                   return (
                     <article key={session.id} className="toco-live-card">
                       <div className="toco-live-cover">
@@ -630,8 +631,9 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct }) {
 
                       <div className="toco-card-body">
                         <h4 className="toco-card-title">{session.title}</h4>
+                        <p className="toco-card-meta">Toko: {session.seller?.storeName || session.seller?.name || "Penjual"}{isMySession ? " (Toko Anda)" : " (Kompetitor)"}</p>
                         <p className="toco-card-meta">
-                          Stream Key: <code>{session.streamKey}</code>
+                          {isMySession ? <>Stream Key: <code>{session.streamKey}</code></> : ""}
                         </p>
                         {pinned && (
                           <div className="toco-pinned-product">
@@ -641,13 +643,13 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct }) {
                         )}
                         <div className="toco-card-footer">
                           <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                            <button
+                            {isMySession && <button
                               type="button"
                               className={session.status === "LIVE" ? "toco-btn-outline" : "toco-btn-dark"}
                               onClick={() => handleToggleLiveStatus(session)}
                             >
                               {session.status === "LIVE" ? "Akhiri" : "Mulai Live"}
-                            </button>
+                            </button>}
                             <button
                               type="button"
                               className="toco-btn-yellow"
@@ -656,14 +658,14 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct }) {
                               🎥 Ruang Live
                             </button>
                           </div>
-                          <div className="studio-actions">
+                          {isMySession && <div className="studio-actions">
                             <button type="button" onClick={() => handleEditLive(session)}>
                               Edit
                             </button>
                             <button type="button" className="danger" onClick={() => handleDeleteLive(session.id)}>
                               Hapus
                             </button>
-                          </div>
+                          </div>}
                         </div>
                       </div>
                     </article>
@@ -869,8 +871,9 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct }) {
       {openLiveRoomSession && (
         <TikTokLiveRoomModal
           session={openLiveRoomSession}
-          hostStream={mediaStreamRef.current}
-          isHost
+          hostStream={openLiveRoomSession.sellerId === DEFAULT_SELLER_ID ? mediaStreamRef.current : null}
+          isHost={openLiveRoomSession.sellerId === DEFAULT_SELLER_ID}
+          currentUsername={currentUsername}
           onClose={() => setOpenLiveRoomSession(null)}
           onSelectProduct={onSelectProduct}
           onSessionUpdated={loadData}

@@ -8,6 +8,7 @@ import ProductFlashSaleManager from "./components/ProductFlashSaleManager";
 import ShortPage from "./components/ShortPage";
 import FeedbackSection from "./components/FeedbackSection";
 import AuthPage from "./components/AuthPage";
+import { api, setActiveSellerId } from "./api/client";
 import "./App.css";
 
 const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
@@ -34,6 +35,10 @@ function getPageFromHash() {
 export default function App() {
   // Sesi Login User
   const [authUser, setAuthUser] = useState(getSavedAuthUser);
+  const [sellerStore, setSellerStore] = useState(null);
+  const [sellerLookupDone, setSellerLookupDone] = useState(false);
+  const [storeNameInput, setStoreNameInput] = useState("");
+  const [storeLoading, setStoreLoading] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
 
   // Navigasi Multi-Page & Modal
@@ -45,6 +50,32 @@ export default function App() {
   const [liveVideoRefreshKey, setLiveVideoRefreshKey] = useState(0);
   const [productsRefreshKey, setProductsRefreshKey] = useState(0);
   const [showFlashSale, setShowFlashSale] = useState(true);
+
+  useEffect(() => {
+    if (!authUser?.email) { setSellerStore(null); setSellerLookupDone(true); return; }
+    let active = true;
+    setSellerLookupDone(false);
+    setSellerStore(null);
+    api.getSellers().then((sellers) => {
+      const found = sellers.find((seller) => seller.email?.toLowerCase() === authUser.email.toLowerCase());
+      if (active && found) { setSellerStore(found); setActiveSellerId(found.id); }
+    }).catch(() => { if (active) setSellerStore(null); }).finally(() => { if (active) setSellerLookupDone(true); });
+    return () => { active = false; };
+  }, [authUser?.email]);
+
+  const createMyStore = async (event) => {
+    event.preventDefault();
+    const name = storeNameInput.trim();
+    if (!authUser || name.length < 2) return;
+    setStoreLoading(true);
+    try {
+      const store = await api.createSeller({ name: authUser.username, storeName: name, email: authUser.email });
+      setSellerStore(store);
+      setActiveSellerId(store.id);
+    } catch (error) {
+      window.alert(error.message || "Toko belum berhasil dibuat. Coba lagi.");
+    } finally { setStoreLoading(false); }
+  };
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -224,6 +255,20 @@ export default function App() {
   if (!authUser) {
     const initialAuthMode = window.location.hash === "#/register" ? "register" : "login";
     return <AuthPage onAuthSuccess={handleAuthSuccess} initialMode={initialAuthMode} />;
+  }
+
+  if (!sellerStore) {
+    if (!sellerLookupDone) return <main className="auth-shell"><section className="auth-card" style={{ maxWidth: 560, margin: "10vh auto" }}><p>Memuat toko akun...</p></section></main>;
+    return <main className="auth-shell"><section className="auth-card" style={{ maxWidth: 560, margin: "10vh auto" }}>
+      <span className="auth-eyebrow">PERSIAPAN TOKO</span>
+      <h2>Buat toko Anda terlebih dahulu</h2>
+      <p>Dengan toko sendiri, produk dan sesi live Anda tercatat sebagai milik akun ini. AI juga dapat membandingkannya dengan toko lain.</p>
+      <form className="auth-form" onSubmit={createMyStore}>
+        <div className="auth-field"><label htmlFor="store-name">Nama toko</label><input id="store-name" value={storeNameInput} onChange={(e) => setStoreNameInput(e.target.value)} placeholder="Contoh: Kopi Senja" minLength={2} required /></div>
+        <button className="auth-submit-btn" disabled={storeLoading}>{storeLoading ? "Membuat toko..." : "Buat toko dan lanjutkan"}</button>
+      </form>
+      <p className="muted">Anda bisa mulai menambahkan produk, video, dan sesi live setelah toko dibuat.</p>
+    </section></main>;
   }
 
   // Halaman Pelacakan Pesanan (Step Akhir Skenario 1 & 2)
@@ -618,6 +663,7 @@ export default function App() {
         {activePage === "live-video" && (
           <LiveVideoSection
             refreshKey={liveVideoRefreshKey + productsRefreshKey}
+            currentUsername={authUser.username}
             onSelectProduct={(product) =>
               openCustomModal({
                 id: product.id,

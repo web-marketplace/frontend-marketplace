@@ -10,14 +10,15 @@ export default function TikTokLiveRoomModal({
   onClose,
   onSelectProduct,
   onSessionUpdated,
+  currentUsername = "Pengguna",
 }) {
   const videoRef = useRef(null);
   const [comments, setComments] = useState([]);
   const [commentText, setCommentText] = useState("");
-  const [senderName, setSenderName] = useState("Pembeli");
   const [likeCount, setLikeCount] = useState(session?.likeCount || 0);
   const [showEtalase, setShowEtalase] = useState(false);
   const [localSession, setLocalSession] = useState(session);
+  const [playbackFailed, setPlaybackFailed] = useState(false);
 
   // Follow Store / Seller state
   const sellerId = localSession?.sellerId || localSession?.seller?.id || DEFAULT_SELLER_ID;
@@ -117,7 +118,7 @@ export default function TikTokLiveRoomModal({
     e.preventDefault();
     if (!commentText.trim()) return;
     const text = commentText.trim();
-    const name = senderName.trim() || "Pembeli";
+    const name = currentUsername || "Pengguna";
     setCommentText("");
 
     if (String(localSession.id).startsWith("dummy-")) {
@@ -160,6 +161,8 @@ export default function TikTokLiveRoomModal({
         <div className="tiktok-live-stage">
           {hostStream ? (
             <video ref={videoRef} autoPlay playsInline muted className="tiktok-live-video" />
+          ) : !isHost && localSession.status === "LIVE" && localSession.playbackUrl && !playbackFailed ? (
+            <video src={localSession.playbackUrl} autoPlay playsInline controls className="tiktok-live-video" onError={() => setPlaybackFailed(true)} />
           ) : (
             <div className="tiktok-live-placeholder">
               <div className="tiktok-live-pulse">🔴 LIVE STREAMING</div>
@@ -244,14 +247,7 @@ export default function TikTokLiveRoomModal({
             </button>
 
             <form className="tiktok-comment-form" onSubmit={handleSendComment}>
-              <input
-                type="text"
-                className="tiktok-name-input"
-                value={senderName}
-                onChange={(e) => setSenderName(e.target.value)}
-                placeholder="Nama"
-                title="Nama kamu"
-              />
+              <span className="tiktok-name-input" title="Username akun">{currentUsername}</span>
               <input
                 type="text"
                 className="tiktok-msg-input"
