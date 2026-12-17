@@ -2,12 +2,13 @@ const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 export const DEFAULT_SELLER_ID = import.meta.env.VITE_SELLER_ID || "seller-demo-1";
 
 async function request(path, options = {}) {
+  const { headers: customHeaders, ...restOptions } = options;
   const res = await fetch(`${API_BASE}${path}`, {
+    ...restOptions,
     headers: {
       "Content-Type": "application/json",
-      ...(options.headers || {}),
+      ...(customHeaders || {}),
     },
-    ...options,
   });
 
   const payload = await res.json().catch(() => null);
@@ -110,4 +111,27 @@ export const api = {
     request(`/ai/logs?sellerId=${encodeURIComponent(sellerId)}`),
   deleteAiLog: (id) =>
     request(`/ai/logs/${id}`, { method: "DELETE" }),
+
+  // 5. User Feedback (Public submit + status check by ID + Admin-only list/manage)
+  submitFeedback: (body) =>
+    request("/feedback", { method: "POST", body: JSON.stringify(body) }),
+  getFeedbackStatus: (id) =>
+    request(`/feedback/status/${encodeURIComponent(id)}`),
+  loginAdmin: (body) =>
+    request("/auth/admin/login", { method: "POST", body: JSON.stringify(body) }),
+  getAdminMe: (token) =>
+    request("/auth/admin/me", { headers: { Authorization: `Bearer ${token}` } }),
+  getFeedbackAdmin: (token) =>
+    request("/feedback", { headers: { Authorization: `Bearer ${token}` } }),
+  updateFeedbackStatusAdmin: (id, status, token) =>
+    request(`/feedback/${id}`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ status }),
+    }),
+  deleteFeedbackAdmin: (id, token) =>
+    request(`/feedback/${id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    }),
 };

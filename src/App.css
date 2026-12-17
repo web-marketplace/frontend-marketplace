@@ -3756,3 +3756,96 @@ body {
   font-weight: 600;
   color: #374151;
 }
+
+/* Feedback Session & Admin-Only Panel */
+.toco-feedback-shell {
+  border-color: #fde047;
+}
+.toco-feedback-form {
+  max-width: 720px;
+}
+.toco-rating-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.toco-star-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #4b5563;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.toco-star-btn.active {
+  background: #ffd400;
+  border-color: #eab308;
+  color: #111827;
+}
+.toco-admin-box {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px dashed #9ca3af;
+  background: #f9fafb;
+}
+.toco-admin-login {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.toco-admin-login-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.toco-admin-login-row input {
+  flex: 1;
+  min-width: 200px;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.toco-admin-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.toco-my-feedback-box {
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+}
+
+.toco-fb-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.toco-fb-status.new {
+  background: #f3f4f6;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+.toco-fb-status.reviewed {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+.toco-fb-status.resolved {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}

@@ -6,11 +6,12 @@ import LiveVideoSection from "./components/LiveVideoSection";
 import AiConsultationSection from "./components/AiConsultationSection";
 import ProductFlashSaleManager from "./components/ProductFlashSaleManager";
 import ShortPage from "./components/ShortPage";
+import FeedbackSection from "./components/FeedbackSection";
 import "./App.css";
 
 const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
 
-const VALID_PAGES = ["home", "flash-sale", "products", "live-video", "short"];
+const VALID_PAGES = ["home", "flash-sale", "products", "live-video", "short", "feedback"];
 
 function getPageFromHash() {
   const hash = window.location.hash.replace(/^#\/?/, "");
@@ -383,6 +384,12 @@ export default function App() {
               </svg>
               Studio Live &amp; Video
             </button>
+            <button type="button" className={activePage === "feedback" ? "active" : ""} onClick={() => navigateTo("feedback")}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              Saran &amp; Feedback
+            </button>
           </nav>
         </div>
       </header>
@@ -399,6 +406,7 @@ export default function App() {
               {activePage === "products" && "Halaman Barang Jualan & Flash Sale"}
               {activePage === "live-video" && "Halaman Live Streaming & Upload Video (Kamera)"}
               {activePage === "short" && "Halaman Short Video & Daftar Live"}
+              {activePage === "feedback" && "Session Kotak Saran & Feedback (Admin-Only View)"}
             </span>
           </div>
         )}
@@ -573,6 +581,8 @@ export default function App() {
             }
           />
         )}
+
+        {activePage === "feedback" && <FeedbackSection />}
       </div>
 
       <AiConsultationSection
