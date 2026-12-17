@@ -52,8 +52,18 @@
   - Menambahkan **TikTok-style Live Selling Room** (`TikTokLiveRoomModal.jsx`) serta tombol **+ Follow / ✓ Mengikuti** toko di ruang live dan `ShortPage.jsx`.
   - Memverifikasi `npm.cmd run build` (`vite build`) berhasil (`28 modules transformed`, `643ms`).
 
-### Jumat, 18 Desember 2026
-- *(Menunggu progres)*
+### Kamis, 17 Desember 2026 (Update)
+- **Frontend (`frontend-marketplace`):**
+  - Menambahkan alur pembuatan toko per akun. Pengguna yang belum memiliki toko diminta membuat toko sebelum dapat masuk ke fitur pengelolaan produk, video, dan sesi live. ID toko aktif digunakan oleh fitur seller dan konsultasi AI.
+  - Menampilkan daftar sesi live lintas toko, memberi label toko sendiri atau kompetitor, dan membatasi kontrol mulai/akhiri, edit, serta hapus sesi ke pemilik toko.
+  - Mengunci nama pengirim komentar ke username akun yang sedang masuk.
+  - Menghubungkan ruang live penonton ke host menggunakan WebRTC. Penonton mengirim offer dan host mengembalikan answer serta ICE candidate melalui API signaling.
+  - Menambahkan konfigurasi `VITE_WEBRTC_ICE_SERVERS` untuk STUN/TURN dan menjelaskan alur serta kebutuhan deployment di `README.md`.
+  - Memverifikasi `npm.cmd run build` (`vite build`) berhasil.
+- **Backend (`backend-marketplace`):**
+  - Menambahkan `POST` dan `GET /api/live-sessions/:id/stream/signals` sebagai relay signaling WebRTC. Endpoint memeriksa sesi masih berstatus `LIVE`; pengiriman dan polling sinyal host dilindungi `streamKey`.
+  - Menyimpan antrean signaling sementara di memori server dengan batas jumlah pesan dan masa simpan, tanpa meneruskan media video melalui API.
+  - Memverifikasi `npm.cmd run build` (`tsc`) berhasil.
 
 ---
 
@@ -68,6 +78,7 @@
 | Rabu, 16 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | `Fitur short dan keranjang kuning` (`6f3bf56` backend & `1ea501e` frontend): endpoint `POST /api/short-videos/upload` + Supabase Storage (fallback lokal `/uploads/short-videos/`), upload file video permanen (`uploadShortVideoFile`), player vertikal 9:16, dan **Keranjang Kuning ala TikTok** | Done |
 | Rabu, 16 Des 2026 | **Sam** (`Samudra-repo`) | Backend & Frontend | Filter perbandingan AI (`includeComparison`) agar hanya muncul saat diminta, hapus AI dari navbar & ubah chat box jadi popover kecil via logo AI, buat navigasi & halaman khusus Short (slide vertikal + video dummy + daftar live + tombol Lihat Daftar Live) & Flash Sale (`#/flash-sale`), serta rombak seluruh style marketplace menjadi tema kuning penuh (`#fffdf4` + gradient `#ffd400 -> #f59e0b` + hover interaktif) | Done |
 | Kamis, 17 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | Membuat session khusus Saran & Feedback (tabel `Admin` & `User` terpisah, login Admin, status *Sedang Ditinjau* / *Selesai*, fix header `Content-Type`), serta fitur **TikTok-style Live Selling Room** (`TikTokLiveRoomModal.jsx`) & **Follow Toko** | Done |
+| Kamis, 17 Des 2026 | Tim Backend & Frontend | Live Streaming & Seller Account | Toko per akun, daftar live kompetitor, komentar dengan username, signaling WebRTC host-penonton, dan konfigurasi ICE/TURN | Done |
 | Jumat, 18 Des 2026 | `[Nama Anggota]` | `[Area]` | `[Isi rencana tugas hari Jumat]` | Planned |
 
 ---
@@ -99,6 +110,13 @@
    - **Penyebab:** Di `src/api/client.js`, spread `...options` menimpa properti `headers` bawaan sehingga `"Content-Type": "application/json"` hilang ketika header `Authorization` dikirim.
    - **Solusi:** Memisahkan `headers` dari `options` lalu menggabungkannya dengan `"Content-Type": "application/json"` di `request()`.
 
+### Kamis, 17 Desember 2026 (Update)
+1. **Blocker:** Kamera host pada browser tidak otomatis tersedia di browser penonton hanya dengan mengubah status sesi menjadi `LIVE`.
+   - **Penyebab:** Camera API hanya memberikan `MediaStream` kepada browser host; aplikasi sebelumnya belum memiliki signaling untuk membangun koneksi antar-browser.
+   - **Solusi:** Menambahkan endpoint signaling REST dan koneksi WebRTC peer-to-peer. Backend meneruskan offer, answer, serta ICE candidate, sementara media dikirim langsung dari host ke penonton.
+2. **Batasan deployment:** Sinyal WebRTC saat ini disimpan di memori proses backend, sehingga instance API harus sama untuk host dan penonton. Koneksi antarjaringan juga dapat memerlukan layanan TURN.
+   - **Tindak lanjut konfigurasi:** Atur `VITE_WEBRTC_ICE_SERVERS` dengan server STUN/TURN; gunakan penyimpanan signaling bersama (misalnya Redis/pub-sub) bila backend dijalankan lebih dari satu instance.
+
 ---
 
 ## 4. Key Takeaways yang Bisa Dipelajari Minggu Ini
@@ -119,3 +137,7 @@
 ### Kamis, 17 Desember 2026
 - **Pemisahan Tabel Auth & Guard Middleware:** Memisahkan tabel `Admin` dan `User` di database serta memvalidasi peran (`role === 'ADMIN'`) di middleware backend memastikan data sensitif (seperti daftar saran user) tetap aman dari akses user biasa.
 - **Urutan Merge Opsi `fetch`:** Selalu gabungkan `headers` secara eksplisit di wrapper HTTP client agar header otentikasi (`Authorization`) tidak menimpa `Content-Type: application/json`.
+
+### Kamis, 17 Desember 2026 (Update)
+- **WebRTC Signaling dan Media:** API signaling hanya membantu host dan penonton bertukar informasi koneksi; aliran video peer-to-peer berjalan langsung di antara browser. TURN dibutuhkan pada sebagian jaringan dan skala penonton dibatasi oleh bandwidth upload host.
+- **State Toko per Akun:** Menggunakan ID toko aktif untuk permintaan seller menjaga katalog, live, video, dan konteks AI tetap terhubung ke toko yang tepat. Nama komentar sebaiknya berasal dari sesi akun, bukan kolom teks yang dapat diubah penonton.
