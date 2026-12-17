@@ -2,21 +2,6 @@ import { useState } from "react";
 
 const USERS_STORAGE_KEY = "tocoffee_registered_users";
 
-const DEMO_GOOGLE_ACCOUNTS = [
-  {
-    username: "Fadhli Al-Fajri",
-    email: "fadhli.alfajri@gmail.com",
-    avatarBg: "#111827",
-    initials: "FA",
-  },
-  {
-    username: "Pengguna Tocoffee",
-    email: "user.tocoffee@gmail.com",
-    avatarBg: "#ca8a04",
-    initials: "PT",
-  },
-];
-
 function loadRegisteredUsers() {
   try {
     const raw = localStorage.getItem(USERS_STORAGE_KEY);
@@ -211,6 +196,8 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
     }
 
     setIsGoogleModalOpen(false);
+    setCustomGoogleName("");
+    setCustomGoogleEmail("");
     setGoogleError("");
     onAuthSuccess({
       id: existing.id,
@@ -508,31 +495,8 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
             </div>
 
             <p className="auth-google-modal-sub">
-              Pilih akun Google untuk melanjutkan ke <strong>tocoffee</strong>:
+              Masukkan akun Google milikmu untuk melanjutkan ke <strong>tocoffee</strong>:
             </p>
-
-            <div className="auth-google-account-list">
-              {DEMO_GOOGLE_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  className="auth-google-account-item"
-                  onClick={() => completeGoogleAuth(acc)}
-                >
-                  <span className="auth-google-avatar" style={{ backgroundColor: acc.avatarBg }}>
-                    {acc.initials}
-                  </span>
-                  <span className="auth-google-account-meta">
-                    <strong>{acc.username}</strong>
-                    <small>{acc.email}</small>
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <div className="auth-divider">
-              <span>atau gunakan akun Google lain</span>
-            </div>
 
             <form className="auth-google-custom-form" onSubmit={handleCustomGoogleSubmit} noValidate>
               {googleError && (
@@ -540,23 +504,31 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
                   {googleError}
                 </div>
               )}
-              <input
-                type="text"
-                className="text-input"
-                placeholder="Nama tampilan (opsional)"
-                value={customGoogleName}
-                onChange={(e) => setCustomGoogleName(e.target.value)}
-              />
-              <input
-                type="email"
-                className="text-input"
-                placeholder="alamat.kamu@gmail.com"
-                value={customGoogleEmail}
-                onChange={(e) => setCustomGoogleEmail(e.target.value)}
-                required
-              />
+              <div className="auth-field">
+                <label htmlFor="google-display-name">Nama Tampilan (Opsional)</label>
+                <input
+                  id="google-display-name"
+                  type="text"
+                  autoComplete="name"
+                  placeholder="Masukkan nama tampilan"
+                  value={customGoogleName}
+                  onChange={(e) => setCustomGoogleName(e.target.value)}
+                />
+              </div>
+              <div className="auth-field">
+                <label htmlFor="google-email-input">Alamat E-mail Google</label>
+                <input
+                  id="google-email-input"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="nama@gmail.com"
+                  value={customGoogleEmail}
+                  onChange={(e) => setCustomGoogleEmail(e.target.value)}
+                  required
+                />
+              </div>
               <button type="submit" className="auth-submit-btn">
-                Lanjutkan dengan Akun Ini
+                Lanjutkan dengan Google
               </button>
             </form>
           </div>

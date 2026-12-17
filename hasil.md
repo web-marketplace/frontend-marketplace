@@ -8,6 +8,7 @@
 ## 1. Achievement Minggu Ini (Per Hari)
 
 ### Senin, 14 Desember 2026
+
 - **Frontend (`frontend-marketplace`):**
   - **Sam (`Samudra-repo`):** Inisialisasi repositori (`Initial commit` — `059fad1`).
   - **Fadhli (`fdliiialffajri`):** Membangun fondasi awal frontend `tocoffee` dengan React + Vite (`test fitur baru tocoffee` — `d9f7f1e`): katalog menu (`menuData.js`), mode Take Away & WFC, keranjang & order tracking (`App.jsx`), `FlashSaleSection.jsx`, dan `AnalyticsPanel.jsx`; serta menyelesaikan merge remote `main` dan konflik `README.md` (`5673913`).
@@ -17,6 +18,7 @@
   - **Fachri (`Yuuhao /` & `Fachri Alfarizky`):** Inisialisasi repositori (`532fe41`), membangun arsitektur `Backend API` (`9c4388c`: Express + TypeScript + Prisma + Zod + OpenAPI + Vitest untuk modul Catalog, Live/Video, Flash Sale, dan AI Seller), serta pembaruan `Update AI consultation, Supabase config, and fixes` (`321b377`: konfigurasi Supabase `prisma.config.ts`, route `chat.ts`, perbaikan `ai.service.ts` & `tests/api.test.ts`).
 
 ### Selasa, 15 Desember 2026
+
 - **Backend (`backend-marketplace`):**
   - Menambahkan 3 seller kompetitor (`Kopi Kenangan Senja - BSD`, `Roastery Serpong - Cisauk`, `Bakery & Brew Hub`) beserta 9 produk pembanding di `prisma/seed.ts` dan menjalankan `npm run db:seed`.
   - Membuat endpoint `POST /api/ai/consult` (`src/modules/ai-seller/ai.routes.ts` & `generateSellerConsult` di `src/modules/ai-seller/ai.service.ts`) agar AI dapat membaca seluruh katalog marketplace (produk toko sendiri & semua kompetitor), membandingkan harga/stok, serta mengembalikan kartu kompetitor (`cards`) dan saran pertanyaan lanjutan (`followUpSuggestions`).
@@ -29,6 +31,7 @@
   - Memverifikasi `npm run build` (`vite build`) berhasil tanpa error.
 
 ### Rabu, 16 Desember 2026
+
 - **Backend (`backend-marketplace`):**
   - **Fachri (`Fachri Alfarizky`):** Menambahkan fitur upload video Shorts & integrasi Supabase Storage (`Fitur short dan keranjang kuning` — `6f3bf56`): endpoint `POST /api/short-videos/upload` (`multer` + `src/lib/storage.ts`) ke bucket `short-videos` dengan fallback lokal `/uploads/short-videos/`.
   - **Sam (`Samudra-repo`):** Memperbaiki AI Konsultan (`POST /api/ai/consult`) dengan deteksi `includeComparison` sehingga perbandingan harga dan kartu kompetitor hanya muncul apabila diminta oleh seller (`npx tsc --noEmit` lolos; pengujian `NO_COMP` menghasilkan `cards: 0` dan `WITH_COMP` menghasilkan `cards: 5`).
@@ -42,17 +45,25 @@
     - Memverifikasi `npm run build` (`vite build`) dan `npx impeccable@4.13.16 detect --json` lolos dengan 0 temuan.
 
 ### Kamis, 17 Desember 2026
+
 - **Backend (`backend-marketplace`) — Fachri (`Fachri Alfarizky`):**
   - Menambahkan tabel terpisah `Admin` dan `User`, model `Feedback` (`NEW | REVIEWED | RESOLVED`), serta auth token (`scrypt` + HMAC Bearer) di `prisma/schema.prisma`, `src/lib/auth.ts`, `src/modules/auth/auth.routes.ts`, dan `src/modules/feedback/feedback.routes.ts`.
   - Mendaftarkan 3 akun Admin (`fachriadmin@toco.id`, `fadhliadmin@toco.id`, `samudraadmin@toco.id`) ke Supabase via `prisma/create-admin.ts`.
   - Menambahkan fitur **Follow Toko** (`SellerFollow`, `GET/POST/DELETE /api/sellers/:id/follow*` di `catalog.routes.ts`) serta **Live Room Interaktif** (`LiveComment`, `like`, `comments`, dan pin produk di `liveVideo.routes.ts`).
   - Memverifikasi `npm.cmd run build` (`tsc`) dan `npm.cmd test` (`vitest run`) lulus **6/6 test passed**.
 - **Frontend (`frontend-marketplace`) — Fachri (`Fachri Alfarizky`):**
-  - Menambahkan session khusus **Saran & Feedback** (`#/feedback`, `FeedbackSection.jsx`) lengkap dengan Login Khusus Admin (Email + Password), badge status (*Baru Masuk*, *Sedang Ditinjau*, *Selesai*), pelacak *Status Saran Saya*, dan perbaikan merge header `Content-Type` di `src/api/client.js`.
+  - Menambahkan session khusus **Saran & Feedback** (`#/feedback`, `FeedbackSection.jsx`) lengkap dengan Login Khusus Admin (Email + Password), badge status (_Baru Masuk_, _Sedang Ditinjau_, _Selesai_), pelacak _Status Saran Saya_, dan perbaikan merge header `Content-Type` di `src/api/client.js`.
   - Menambahkan **TikTok-style Live Selling Room** (`TikTokLiveRoomModal.jsx`) serta tombol **+ Follow / ✓ Mengikuti** toko di ruang live dan `ShortPage.jsx`.
   - Memverifikasi `npm.cmd run build` (`vite build`) berhasil (`28 modules transformed`, `643ms`).
+- **Frontend (`frontend-marketplace`):**
+  - **Fadhli (`fdliiialffajri`):**
+    - Membuat halaman gerbang autentikasi **Login & Register** (`src/components/AuthPage.jsx`) yang langsung tampil saat user belum login, lengkap dengan penyimpanan sesi di `localStorage` (`src/App.jsx`, `src/App.css`).
+    - **Halaman Login:** Menyediakan input email & password (dengan toggle lihat/sembunyikan), opsi **Masuk dengan Google**, serta pengalihan otomatis ke **Halaman Register** apabila email belum pernah terdaftar/login.
+    - **Halaman Register:** Menyediakan input **Username**, **Alamat E-mail**, **Password**, dan **Confirm Password** lengkap dengan validasi form, tombol **Register**, serta opsi **Daftar dengan Google**.
+    - Menghapus daftar akun bawaan pada dialog **Masuk / Daftar dengan Akun Google** agar tidak ada akun pribadi yang terlihat atau digunakan orang lain, serta menambahkan badge user & dialog **konfirmasi logout** (_"Apakah Anda yakin ingin logout?"_) pada tombol **Keluar** di header beranda.
 
 ### Kamis, 17 Desember 2026 (Update)
+
 - **Frontend (`frontend-marketplace`):**
   - Menambahkan alur pembuatan toko per akun. Pengguna yang belum memiliki toko diminta membuat toko sebelum dapat masuk ke fitur pengelolaan produk, video, dan sesi live. ID toko aktif digunakan oleh fitur seller dan konsultasi AI.
   - Menampilkan daftar sesi live lintas toko, memberi label toko sendiri atau kompetitor, dan membatasi kontrol mulai/akhiri, edit, serta hapus sesi ke pemilik toko.
@@ -69,27 +80,33 @@
 
 ## 2. Task Management Tim Minggu Ini (Pembagian Tugas per Orang)
 
-| Hari | PIC / Anggota Tim | Area | Tugas | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| Senin, 14 Des 2026 | **Sam** (`Samudra-repo`) | Inisialisasi Repo & AI Config | `Initial commit` repositori `frontend-marketplace` (`059fad1`) serta membuat **API Key Gemini** (`GEMINI_API_KEY`) untuk backend AI | Done |
-| Senin, 14 Des 2026 | **Fadhli** (`fdliiialffajri`) | Frontend (`frontend-marketplace`) | Setup React + Vite, buat UI awal `tocoffee` (katalog, cart, `FlashSaleSection`, `AnalyticsPanel`) (`d9f7f1e`), dan resolve merge conflict `README.md` (`5673913`) | Done |
-| Senin, 14 Des 2026 | **Fachri** (`Yuuhao /` & `Fachri Alfarizky`) | Backend & Frontend | Backend: `Initial commit` (`532fe41`), bangun `Backend API` Express + Prisma + OpenAPI (`9c4388c`), dan `Update AI consultation, Supabase config, and fixes` (`321b377`). Frontend: integrasi `api/client.js`, tambah komponen Seller Studio, Live/Video, Product/Flash Sale, AI Consultation, update UI/UX & font (`d4f59ab`) | Done |
-| Selasa, 15 Des 2026 | **Sam** | Ketua / Task Manager, Backend & Frontend | Mengerjakan seluruh task hari Selasa: review & koreksi kesesuaian sistem, fix hapus log AI (`404`/double-click), ubah UI menjadi multi-page, gabungkan menu Live & Video dengan Camera API, redesign AI Consultant menjadi 1 chat box dengan kartu kompetitor, seed 3 seller & 9 produk kompetitor, serta endpoint `POST /api/ai/consult` full-katalog | Done |
-| Rabu, 16 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | `Fitur short dan keranjang kuning` (`6f3bf56` backend & `1ea501e` frontend): endpoint `POST /api/short-videos/upload` + Supabase Storage (fallback lokal `/uploads/short-videos/`), upload file video permanen (`uploadShortVideoFile`), player vertikal 9:16, dan **Keranjang Kuning ala TikTok** | Done |
-| Rabu, 16 Des 2026 | **Sam** (`Samudra-repo`) | Backend & Frontend | Filter perbandingan AI (`includeComparison`) agar hanya muncul saat diminta, hapus AI dari navbar & ubah chat box jadi popover kecil via logo AI, buat navigasi & halaman khusus Short (slide vertikal + video dummy + daftar live + tombol Lihat Daftar Live) & Flash Sale (`#/flash-sale`), serta rombak seluruh style marketplace menjadi tema kuning penuh (`#fffdf4` + gradient `#ffd400 -> #f59e0b` + hover interaktif) | Done |
-| Kamis, 17 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | Membuat session khusus Saran & Feedback (tabel `Admin` & `User` terpisah, login Admin, status *Sedang Ditinjau* / *Selesai*, fix header `Content-Type`), serta fitur **TikTok-style Live Selling Room** (`TikTokLiveRoomModal.jsx`) & **Follow Toko** | Done |
+| Hari                | PIC / Anggota Tim                            | Area                                     | Tugas                                                                                                                                                                                                                                                                                                                                                                                                                         | Status |
+| :------------------ | :------------------------------------------- | :--------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----- |
+| Senin, 14 Des 2026  | **Sam** (`Samudra-repo`)                     | Inisialisasi Repo & AI Config            | `Initial commit` repositori `frontend-marketplace` (`059fad1`) serta membuat **API Key Gemini** (`GEMINI_API_KEY`) untuk backend AI                                                                                                                                                                                                                                                                                           | Done   |
+| Senin, 14 Des 2026  | **Fadhli** (`fdliiialffajri`)                | Frontend (`frontend-marketplace`)        | Setup React + Vite, buat UI awal `tocoffee` (katalog, cart, `FlashSaleSection`, `AnalyticsPanel`) (`d9f7f1e`), dan resolve merge conflict `README.md` (`5673913`)                                                                                                                                                                                                                                                             | Done   |
+| Senin, 14 Des 2026  | **Fachri** (`Yuuhao /` & `Fachri Alfarizky`) | Backend & Frontend                       | Backend: `Initial commit` (`532fe41`), bangun `Backend API` Express + Prisma + OpenAPI (`9c4388c`), dan `Update AI consultation, Supabase config, and fixes` (`321b377`). Frontend: integrasi `api/client.js`, tambah komponen Seller Studio, Live/Video, Product/Flash Sale, AI Consultation, update UI/UX & font (`d4f59ab`)                                                                                                | Done   |
+| Selasa, 15 Des 2026 | **Sam**                                      | Ketua / Task Manager, Backend & Frontend | Mengerjakan seluruh task hari Selasa: review & koreksi kesesuaian sistem, fix hapus log AI (`404`/double-click), ubah UI menjadi multi-page, gabungkan menu Live & Video dengan Camera API, redesign AI Consultant menjadi 1 chat box dengan kartu kompetitor, seed 3 seller & 9 produk kompetitor, serta endpoint `POST /api/ai/consult` full-katalog                                                                        | Done   |
+| Rabu, 16 Des 2026   | **Fachri** (`Fachri Alfarizky`)              | Backend & Frontend                       | `Fitur short dan keranjang kuning` (`6f3bf56` backend & `1ea501e` frontend): endpoint `POST /api/short-videos/upload` + Supabase Storage (fallback lokal `/uploads/short-videos/`), upload file video permanen (`uploadShortVideoFile`), player vertikal 9:16, dan **Keranjang Kuning ala TikTok**                                                                                                                            | Done   |
+| Rabu, 16 Des 2026   | **Sam** (`Samudra-repo`)                     | Backend & Frontend                       | Filter perbandingan AI (`includeComparison`) agar hanya muncul saat diminta, hapus AI dari navbar & ubah chat box jadi popover kecil via logo AI, buat navigasi & halaman khusus Short (slide vertikal + video dummy + daftar live + tombol Lihat Daftar Live) & Flash Sale (`#/flash-sale`), serta rombak seluruh style marketplace menjadi tema kuning penuh (`#fffdf4` + gradient `#ffd400 -> #f59e0b` + hover interaktif) | Done   |
+
+| Kamis, 17 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | Membuat session khusus Saran & Feedback (tabel `Admin` & `User` terpisah, login Admin, status _Sedang Ditinjau_ / _Selesai_, fix header `Content-Type`), serta fitur **TikTok-style Live Selling Room** (`TikTokLiveRoomModal.jsx`) & **Follow Toko** | Done |
 | Kamis, 17 Des 2026 | Tim Backend & Frontend | Live Streaming & Seller Account | Toko per akun, daftar live kompetitor, komentar dengan username, signaling WebRTC host-penonton, dan konfigurasi ICE/TURN | Done |
-| Jumat, 18 Des 2026 | `[Nama Anggota]` | `[Area]` | `[Isi rencana tugas hari Jumat]` | Planned |
+| Kamis, 17 Des 2026 | **Fadhli** (`fdliiialffajri`) | Frontend (`frontend-marketplace`) | Membuat halaman Login & Register (`AuthPage.jsx`) dengan validasi, redirect otomatis ke Register jika belum terdaftar, opsi Masuk/Daftar dengan Google (tanpa daftar akun bawaan demi privasi), integrasi sesi di `App.jsx` & `App.css`, serta dialog konfirmasi logout di beranda | Done |
+
+> > > > > > > Stashed changes
+> > > > > > > | Jumat, 18 Des 2026 | `[Nama Anggota]` | `[Area]` | `[Isi rencana tugas hari Jumat]` | Planned |
 
 ---
 
 ## 3. Blockers Minggu Ini & Cara Solving-nya
 
 ### Senin, 14 Desember 2026
+
 1. **Blocker:** Konflik merge pada `README.md` saat sinkronisasi dengan branch remote `main` (`frontend-marketplace`).
    - **Solusi:** Diselesaikan oleh Fadhli (`fdliiialffajri`) melalui commit `Merge remote main and resolve README conflict` (`5673913`) sebelum integrasi fitur lanjutan oleh Fachri.
 
 ### Selasa, 15 Desember 2026
+
 1. **Blocker:** `DELETE /api/ai/logs/:id` mengembalikan `404 (Not Found)` di frontend.
    - **Penyebab:** ID log sudah terhapus di database, namun UI tidak menonaktifkan tombol saat request berjalan (rawan klik ganda) dan tidak menyinkronkan ulang daftar saat menerima status `404`.
    - **Solusi:** Menambahkan `err.status = res.status` di `src/api/client.js`, menambahkan state `deletingLogId` / `deletingAiLogId` untuk mencegah klik ganda, dan memanggil ulang fetch log saat status `404` agar daftar UI sinkron dengan database.
@@ -100,44 +117,56 @@
    - **Solusi:** Mengisolasi verifikasi endpoint AI secara terpisah dan mencatat perlunya penyesuaian timeout test (`>5000ms`) atau penggunaan database lokal untuk test suite CRUD.
 
 ### Rabu, 16 Desember 2026
+
 1. **Blocker:** AI Consultant selalu memunculkan kartu dan teks perbandingan kompetitor meskipun seller hanya bertanya tentang produknya sendiri, dan menu AI memakan ruang di navbar.
    - **Solusi:** Menambahkan deteksi intent `includeComparison` pada backend `ai.routes.ts` & `ai.service.ts` agar kartu kompetitor hanya dikirim saat diminta, serta memindahkan AI chat ke popover kecil yang dibuka lewat tombol logo **AI** di header.
 2. **Blocker:** Hasil rekaman `MediaRecorder` sebelumnya hanya menghasilkan `blob:` URL sementara yang tidak permanen setelah reload.
    - **Solusi:** Menambahkan endpoint `POST /api/short-videos/upload` (`multer` + Supabase Storage dengan fallback lokal `/uploads/short-videos/`) dan mengonversi `Blob` menjadi `File` di frontend sebelum diunggah.
 
 ### Kamis, 17 Desember 2026
-1. **Blocker:** Saat Admin mengklik tombol *Sedang Ditinjau* atau *Selesai* pada feedback, backend mengembalikan error `Validation failed`.
+
+1. **Blocker:** Saat Admin mengklik tombol _Sedang Ditinjau_ atau _Selesai_ pada feedback, backend mengembalikan error `Validation failed`.
    - **Penyebab:** Di `src/api/client.js`, spread `...options` menimpa properti `headers` bawaan sehingga `"Content-Type": "application/json"` hilang ketika header `Authorization` dikirim.
    - **Solusi:** Memisahkan `headers` dari `options` lalu menggabungkannya dengan `"Content-Type": "application/json"` di `request()`.
 
 ### Kamis, 17 Desember 2026 (Update)
+
 1. **Blocker:** Kamera host pada browser tidak otomatis tersedia di browser penonton hanya dengan mengubah status sesi menjadi `LIVE`.
    - **Penyebab:** Camera API hanya memberikan `MediaStream` kepada browser host; aplikasi sebelumnya belum memiliki signaling untuk membangun koneksi antar-browser.
    - **Solusi:** Menambahkan endpoint signaling REST dan koneksi WebRTC peer-to-peer. Backend meneruskan offer, answer, serta ICE candidate, sementara media dikirim langsung dari host ke penonton.
 2. **Batasan deployment:** Sinyal WebRTC saat ini disimpan di memori proses backend, sehingga instance API harus sama untuk host dan penonton. Koneksi antarjaringan juga dapat memerlukan layanan TURN.
    - **Tindak lanjut konfigurasi:** Atur `VITE_WEBRTC_ICE_SERVERS` dengan server STUN/TURN; gunakan penyimpanan signaling bersama (misalnya Redis/pub-sub) bila backend dijalankan lebih dari satu instance.
+3. **Blocker:** Pada dialog **Masuk dengan Akun Google**, sempat terdapat daftar akun bawaan/demo yang menampilkan identitas akun sehingga berisiko terlihat dan digunakan oleh orang lain.
+   - **Solusi:** Menghapus seluruh daftar akun bawaan (`DEMO_GOOGLE_ACCOUNTS`) dari `src/components/AuthPage.jsx`, menggantinya dengan form input kosong khusus akun milik pengguna aktif, serta mereset input otomatis setelah login berhasil.
 
 ---
 
 ## 4. Key Takeaways yang Bisa Dipelajari Minggu Ini
 
 ### Senin, 14 Desember 2026
+
 - **Kolaborasi Git Multi-Author:** Melakukan pull/merge dari remote `main` dan menyelesaikan konflik sedini mungkin menjaga branch tetap bersih sebelum fitur API dan UI/UX lanjutan ditambahkan.
 - **Pemisahan Layer API Client:** Memusatkan request HTTP pada `src/api/client.js` mempermudah integrasi komponen-komponen baru (`FlashSale`, `LiveVideo`, `AI Consultation`) dengan backend.
 
 ### Selasa, 15 Desember 2026
+
 - **Sinkronisasi State UI dengan Backend:** Operasi `DELETE` di frontend sebaiknya selalu memiliki guard anti-double-click dan menangani status `404` sebagai tanda data sudah tidak ada (lalu refresh state), bukan membiarkan item usang tetap tampil.
 - **Arsitektur Multi-Page & Lifecycle Resource Browser:** Saat menggunakan Camera API (`getUserMedia` & `MediaRecorder`), cleanup `stream.getTracks().forEach(t => t.stop())` pada `useEffect` unmount wajib dilakukan agar kamera tidak tetap menyala ketika user berpindah halaman.
 - **Konteks Data Penuh untuk AI:** Memberikan data katalog lintas-seller (toko sendiri + kompetitor) ke prompt AI menghasilkan analisis persaingan yang akurat.
 
 ### Rabu, 16 Desember 2026
+
 - **Kontrol Konteks & Intent pada AI Agent:** Memberi akses penuh bukan berarti semua data harus ditampilkan setiap saat; filter intent (`includeComparison`) menjaga jawaban AI tetap fokus dan tidak membingungkan pengguna.
 - **UX Feed Vertikal & Popover Non-Intrusif:** Menggunakan `scroll-snap-type: y mandatory` membuat pengalaman menonton Short terasa natural di desktop maupun mobile, sementara popover chat lewat ikon **AI** menjaga navbar tetap bersih dan chat tetap bisa diakses dari halaman mana saja.
 
 ### Kamis, 17 Desember 2026
+
 - **Pemisahan Tabel Auth & Guard Middleware:** Memisahkan tabel `Admin` dan `User` di database serta memvalidasi peran (`role === 'ADMIN'`) di middleware backend memastikan data sensitif (seperti daftar saran user) tetap aman dari akses user biasa.
 - **Urutan Merge Opsi `fetch`:** Selalu gabungkan `headers` secara eksplisit di wrapper HTTP client agar header otentikasi (`Authorization`) tidak menimpa `Content-Type: application/json`.
 
 ### Kamis, 17 Desember 2026 (Update)
+
 - **WebRTC Signaling dan Media:** API signaling hanya membantu host dan penonton bertukar informasi koneksi; aliran video peer-to-peer berjalan langsung di antara browser. TURN dibutuhkan pada sebagian jaringan dan skala penonton dibatasi oleh bandwidth upload host.
 - **State Toko per Akun:** Menggunakan ID toko aktif untuk permintaan seller menjaga katalog, live, video, dan konteks AI tetap terhubung ke toko yang tepat. Nama komentar sebaiknya berasal dari sesi akun, bukan kolom teks yang dapat diubah penonton.
+- **Privasi & Keamanan Identitas di UI Auth:** Tidak menampilkan daftar akun bawaan/hardcoded pada dialog login Google menjaga privasi pengguna; setiap user cukup memasukkan akunnya sendiri dan state input dibersihkan setelah masuk.
+- **Konfirmasi Aksi Sesi (`alertdialog`):** Menampilkan dialog konfirmasi sebelum logout mencegah pengguna keluar dari sesi secara tidak sengaja akibat salah klik di header.

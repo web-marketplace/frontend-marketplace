@@ -119,6 +119,7 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
 
 ---
 
+<<<<<<< Updated upstream
 ## 2026-12-17 (`Fachri`)
 
 ### 1. Session Khusus Saran & Feedback + Login Khusus Admin & Status Saran
@@ -145,3 +146,20 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - Menambahkan tombol **+ Follow / ✓ Mengikuti** beserta jumlah pengikut toko di ruang live maupun di setiap slide `ShortPage.jsx` (`toco-short-seller-row`).
 - **Verifikasi:**
   - `npm.cmd run build` (`vite build`) berhasil tanpa error (`28 modules transformed`, `643ms`).
+=======
+## 2026-12-17
+
+### 1. Halaman Login & Register User, Opsi Google Privat, dan Konfirmasi Logout (`fdliiialffajri` / Fadhli)
+- **File ditambah/diubah:**
+  - `src/components/AuthPage.jsx` *(baru)*
+  - `src/App.jsx`
+  - `src/App.css`
+- **Ringkasan:**
+  - Membuat komponen gerbang autentikasi `src/components/AuthPage.jsx` yang tampil saat user belum memiliki sesi aktif (`tocoffee_auth_session` di `localStorage`) sebelum masuk ke beranda `tocoffee`.
+  - **Halaman Login:** Input **Alamat E-mail** dan **Password** (dengan tombol *Lihat/Sembunyikan*), tombol **Masuk**, serta opsi **Masuk dengan Google**. Jika email belum pernah terdaftar/login, sistem otomatis mengarahkan user ke **Halaman Register** dengan email terisi dan pesan panduan.
+  - **Halaman Register:** Input **Username**, **Alamat E-mail**, **Password**, dan **Confirm Password** beserta validasi (minimal karakter, format email, kecocokan password, dan cek duplikat email), tombol **Register**, serta opsi **Daftar dengan Google**.
+  - **Privasi Akun Google:** Menghapus seluruh daftar akun bawaan (`DEMO_GOOGLE_ACCOUNTS`) pada dialog Google agar tidak ada akun pribadi yang terlihat atau dapat digunakan orang lain; user hanya mengisi form kosong miliknya sendiri dan input otomatis dibersihkan setelah login.
+  - **Sesi & Konfirmasi Logout:** Menambahkan badge user dan tombol **Keluar** di header atas (`src/App.jsx`), dilengkapi dialog konfirmasi (`role="alertdialog"`) *"Apakah Anda yakin ingin logout dari akun ...?"* dengan tombol **Batal** dan **Ya, Logout**, serta styling responsif di `src/App.css`.
+- **Verifikasi:**
+  - Pemeriksaan langsung struktur JSX, validasi form Login/Register, alur pengalihan otomatis ke Register, privasi dialog Google, dan konfirmasi logout di `src/components/AuthPage.jsx`, `src/App.jsx`, dan `src/App.css` bersih tanpa error sintaks *(catatan: eksekusi `npm.cmd run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang di terminal)*.
+>>>>>>> Stashed changes
