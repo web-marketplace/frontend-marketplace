@@ -106,35 +106,13 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
 - **Verifikasi:**
   - `npm.cmd run build` (`vite build`) berhasil tanpa error (`25 modules transformed`, `594ms`).
 
-### 4. Polish Desain Marketplace, Tata Letak Navbar & Tipografi (`impeccable`)
+### 2. Penyederhanaan Header, Navigasi & Penghapusan Mode Take Away / WFC
 - **File diubah:**
-  - `index.html`
   - `src/App.jsx`
-  - `src/App.css`
 - **Ringkasan:**
-  - Mengganti font default menjadi pairing profesional **Outfit** (heading/brand) dan **DM Sans** (body/UI) lewat Google Fonts serta mengaktifkan `tabular-nums` untuk harga dan counter.
-  - Merapikan tata letak navbar menjadi 2 tingkat yang bersih: baris utama (brand `tocoffee`, search bar terintegrasi, pemilih outlet, tombol **Tanya AI**, dan **Seller Studio**) serta baris navigasi sekunder dengan pengelompokan **Buyer** (`Belanja`, `Short & Live`) dan **Seller** (`Produk & Flash Sale`, `Studio Live & Video`) menggunakan ikon SVG konsisten.
-  - Menambahkan fokus keyboard (`:focus-visible`), `::selection`, dan dropdown saran pencarian melayang agar tidak mendorong tinggi navbar.
+  - Menghapus tombol **Seller Studio** (`studio-launch-btn`) pada header atas.
+  - Menghapus navigation bar di bawah kolom pencarian (`toco-quick-nav`).
+  - Menghapus bagian pemilihan mode **Take Away Cepat** & **Nongkrong / WFC** (`mode-banner`) di halaman utama.
+  - Menghapus item **Mode: Take Away Cepat** dan **Mode: Nongkrong / WFC** di menu navigasi kiri (`Navigasi tocoffee` / drawer garis 3), serta mengganti state `serviceMode` menjadi nilai default `"takeaway"` agar alur keranjang dan checkout tetap berjalan normal tanpa setter tak terpakai.
 - **Verifikasi:**
-  - `npm run build` (`vite build`) berhasil (`dist/assets/index-C7YnVMuE.js`, `2.61s`).
-  - `npx impeccable@4.13.16 detect --json` pada file yang diubah mengembalikan `[]` (0 temuan).
-
-### 5. Penyederhanaan Halaman Belanja, Hapus Navbar Garis 3 & Tema Gradient Kuning
-- **File diubah:**
-  - `src/App.jsx`
-  - `src/App.css`
-- **Ringkasan:**
-  - Menghapus tombol navbar garis 3 (`hamburger-btn`), `renderDrawer()`, serta modal info statis (`activeNavInfo`).
-  - Membersihkan halaman Belanja (`#/home`) dari komponen duplikat/tidak relevan (`ProductFlashSaleManager`, `LiveVideoSection`, `AiConsultationSection`, `AnalyticsPanel`) sehingga fokus pada alur belanja buyer (Hero, Mode Take Away/WFC, Flash Sale, Kategori, Katalog Menu).
-  - Menerapkan tema **gradient kuning profesional** (`linear-gradient(135deg, #ffd400, #fbbf24, #f59e0b)`) pada hero, tombol aksi, tab aktif, serta efek **hover interaktif** (`translateY`, shadow hangat, dan transisi halus) pada kartu dan tombol.
-  - Memperbaiki sisa pemanggilan `renderDrawer()` dan `setIsMenuOpen(false)` di `src/App.jsx` yang sempat menyebabkan blank screen (`ReferenceError`).
-
-### 6. Navigasi & Halaman Khusus Flash Sale + Redesign Tema Marketplace Elegan
-- **File diubah:**
-  - `src/App.jsx`
-  - `src/components/FlashSaleSection.jsx`
-  - `src/App.css`
-- **Ringkasan:**
-  - Menambahkan navigasi `Flash Sale` pada grup Buyer di navbar serta halaman khusus `#/flash-sale`.
-  - Merombak tampilan section `FlashSaleSection.jsx` agar mengikuti tema marketplace (banner header espresso-charcoal `#1c1917` dengan badge & countdown emas `#ffd400`, tab sesi emas, kartu produk bersih, dan tombol `Beli` gradient kuning).
-  - Menerapkan atmosphere **Yellow Paper Menagerie** pada `PRODUCT.md`, `index.html`, dan `src/App.css`: latar washi-paper kuning `#fcf9ec` bertekstur halus, tipografi editorial **Newsreader** + **DM Sans**, kartu kertas berlapis (`#e7d58b` / `#f3e8c0`), banner Flash Sale bergaya tiket kertas, serta tombol & floating cart saffron kuning (`#fde047 -> #eab308`) dengan tinta `#1f1d18`.
+  - Pemeriksaan struktur JSX dan state pada `src/App.jsx` memastikan seluruh elemen terhapus bersih tanpa error sintaks maupun referensi `setServiceMode` yang tertinggal *(catatan: `npm run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang dengan `npm.cmd run build`)*.
