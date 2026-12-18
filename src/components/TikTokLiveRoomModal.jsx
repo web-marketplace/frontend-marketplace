@@ -18,8 +18,9 @@ export default function TikTokLiveRoomModal({
   const [likeCount, setLikeCount] = useState(session?.likeCount || 0);
   const [showEtalase, setShowEtalase] = useState(false);
   const [localSession, setLocalSession] = useState(session);
-  const [playbackFailed, setPlaybackFailed] = useState(false);
-  const [streamConnectionState, setStreamConnectionState] = useState("Menghubungkan ke host...");
+  const [viewerMuted, setViewerMuted] = useState(true);
+  const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
+  const [streamConnectionState, setStreamConnectionState] = useState("Menghubungkan ke kamera host...");
 
   // Follow Store / Seller state
   const sellerId = localSession?.sellerId || localSession?.seller?.id || DEFAULT_SELLER_ID;
@@ -55,6 +56,8 @@ export default function TikTokLiveRoomModal({
     connection.ontrack = (event) => {
       if (videoRef.current) {
         videoRef.current.srcObject = event.streams[0] || new MediaStream([event.track]);
+        videoRef.current.play().catch(() => {});
+        setHasRemoteVideo(true);
         setStreamConnectionState("Terhubung ke kamera host");
       }
     };
@@ -132,8 +135,38 @@ export default function TikTokLiveRoomModal({
     };
 
     loadRoomData();
+    if (String(localSession.id).startsWith("dummy-")) {
+      return () => {
+        active = false;
+      };
+    }
+
+    // Real-time polling for comments, likes, viewers, and pinned products
+    const interval = setInterval(async () => {
+      try {
+        const [latestSession, latestComments] = await Promise.all([
+          api.getLiveSession(localSession.id),
+          api.getLiveComments(localSession.id),
+        ]);
+        if (!active) return;
+        if (latestSession) {
+          setLocalSession(latestSession);
+          setLikeCount(latestSession.likeCount ?? 0);
+          if (latestSession.seller?.followerCount !== undefined) {
+            setFollowerCount(latestSession.seller.followerCount);
+          }
+        }
+        if (Array.isArray(latestComments)) {
+          setComments(latestComments);
+        }
+      } catch {
+        // Ignore transient polling errors
+      }
+    }, 2000);
+
     return () => {
       active = false;
+      clearInterval(interval);
     };
   }, [localSession?.id, sellerId]);
 
@@ -219,7 +252,44 @@ export default function TikTokLiveRoomModal({
         {/* Video / Camera Background */}
         <div className="tiktok-live-stage">
           {hostStream || (!isHost && localSession.status === "LIVE") ? (
-            <video ref={videoRef} autoPlay playsInline muted={isHost} controls={!isHost} className="tiktok-live-video" />
+            <>
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted={isHost || viewerMuted}
+                className="tiktok-live-video"
+              />
+              {!isHost && !hasRemoteVideo && (
+                <div className="tiktok-live-placeholder" style={{ position: "absolute", inset: 0 }}>
+                  <div className="tiktok-live-pulse">🔴 LIVE STREAMING</div>
+                  <h3>{localSession.title}</h3>
+                  <p>{streamConnectionState}</p>
+                </div>
+              )}
+              {!isHost && hasRemoteVideo && (
+                <button
+                  type="button"
+                  onClick={() => setViewerMuted((m) => !m)}
+                  style={{
+                    position: "absolute",
+                    top: "64px",
+                    right: "12px",
+                    zIndex: 4,
+                    border: "none",
+                    borderRadius: "999px",
+                    padding: "6px 10px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    background: "rgba(17, 24, 39, 0.78)",
+                    color: "#ffffff",
+                    cursor: "pointer",
+                  }}
+                >
+                  {viewerMuted ? "🔇 Nyalakan Suara" : "🔊 Suara Aktif"}
+                </button>
+              )}
+            </>
           ) : (
             <div className="tiktok-live-placeholder">
               <div className="tiktok-live-pulse">🔴 LIVE STREAMING</div>

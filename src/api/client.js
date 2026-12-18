@@ -62,6 +62,8 @@ export const api = {
   // 1. Live Sessions (CRUD)
   getLiveSessions: (sellerId = DEFAULT_SELLER_ID) =>
     request(sellerId ? `/live-sessions?sellerId=${encodeURIComponent(sellerId)}` : "/live-sessions"),
+  getLiveSession: (id) =>
+    request(`/live-sessions/${encodeURIComponent(id)}`),
   createLiveSession: (body) =>
     request("/live-sessions", { method: "POST", body: JSON.stringify(body) }),
   updateLiveSession: (id, body) =>

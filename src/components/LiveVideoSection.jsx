@@ -77,24 +77,29 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
     loadData();
   }, [refreshKey]);
 
+  const streamingSession = liveSessions.find(
+    (item) => item.id === activeLiveStreamId && item.status === "LIVE"
+  );
+  const activeLiveSessionId = streamingSession?.id || "";
+  const activeLiveStreamKey = streamingSession?.streamKey || "";
+
   useEffect(() => {
-    const session = liveSessions.find((item) => item.id === activeLiveStreamId && item.status === "LIVE");
     const stream = mediaStreamRef.current;
-    if (!session || !cameraActive || !stream || !session.streamKey) return undefined;
+    if (!activeLiveSessionId || !cameraActive || !stream || !activeLiveStreamKey) return undefined;
     let stopped = false;
     let cursor = 0;
     const peerId = "*";
     const pendingCandidates = new Map();
     const connections = hostPeersRef.current;
 
-    const send = (viewerId, type, payload) => api.postStreamSignal(session.id, {
-      peerId: viewerId, from: "host", type, payload, streamKey: session.streamKey,
+    const send = (viewerId, type, payload) => api.postStreamSignal(activeLiveSessionId, {
+      peerId: viewerId, from: "host", type, payload, streamKey: activeLiveStreamKey,
     }).catch(() => {});
 
     const processSignals = async () => {
       while (!stopped) {
         try {
-          const signals = await api.getStreamSignals(session.id, "host", peerId, cursor, session.streamKey);
+          const signals = await api.getStreamSignals(activeLiveSessionId, "host", peerId, cursor, activeLiveStreamKey);
           for (const signal of signals) {
             cursor = Math.max(cursor, signal.id);
             if (signal.type === "leave") {
@@ -135,7 +140,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
       connections.forEach((connection) => connection.close());
       connections.clear();
     };
-  }, [activeLiveStreamId, cameraActive, liveSessions]);
+  }, [activeLiveSessionId, activeLiveStreamKey, cameraActive]);
 
   // Attach active MediaStream whenever preview element mounts/updates
   useEffect(() => {
