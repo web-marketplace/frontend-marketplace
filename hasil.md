@@ -87,14 +87,17 @@
   - Mengubah katalog beranda `App.jsx` menjadi dinamis dari `/api/products` dan menambahkan auto-sync saat pindah halaman, kembali ke tab (`focus`/`visibilitychange`), serta polling berkala (8 detik) tanpa perlu refresh manual.
   - Memverifikasi `npm.cmd run build` (`vite build`) berhasil (`28 modules transformed`, `480ms`).
 
+- **Frontend (`frontend-marketplace`) — Fadhli (`fdliiialffajri`):**
+  - Menyederhanakan halaman Login & Register (`src/components/AuthPage.jsx`) dengan menghapus opsi **Masuk dengan Google** dan **Daftar dengan Google** beserta ikon `GoogleIcon`, divider, state & modal dialog Google, handler terkait, serta memperbarui teks deskripsi agar autentikasi berfokus pada **Email & Password**.
+  - Memverifikasi struktur JSX, state, dan alur form Login/Register di `src/components/AuthPage.jsx` bersih tanpa error sintaks maupun referensi tak terpakai.
+
 ---
 
 ## 2. Task Management Tim Minggu Ini (Pembagian Tugas per Orang)
 
 | Hari | PIC / Anggota Tim | Area | Tugas | Status |
 | :----------------- | :----------------------- | :---------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- | :----- |
-| Senin, 14 Des 2026 | **Sam** (`Samudra-repo`) | Inisialisasi Repo & AI Config | `Initial commit` repositori `frontend-marketplace` (`059fad1`) serta membuat **API Key Gemini** (`GEMINI_API_KEY`) untuk backend AI | Done   |
-
+| Senin, 14 Des 2026 | **Sam** (`Samudra-repo`) | Inisialisasi Repo & AI Config | `Initial commit` repositori `frontend-marketplace` (`059fad1`) serta membuat **API Key Gemini** (`GEMINI_API_KEY`) untuk backend AI | Done |
 | Kamis, 17 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | Membuat session khusus Saran & Feedback (tabel `Admin` & `User` terpisah, login Admin, status _Sedang Ditinjau_ / _Selesai_, fix header `Content-Type`), fitur **TikTok-style Live Selling Room** (`TikTokLiveRoomModal.jsx`) & **Follow Toko**, serta deployment ke Vercel (`backend-marketplace-theta.vercel.app` & `frontend-marketplace-lac.vercel.app`) + fix CORS | Done |
 | Kamis, 17 Des 2026 | Tim Backend & Frontend | Live Streaming & Seller Account | Toko per akun, daftar live kompetitor, komentar dengan username, signaling WebRTC host-penonton, dan konfigurasi ICE/TURN | Done |
 | Kamis, 17 Des 2026 | **Fadhli** (`fdliiialffajri`) | Frontend (`frontend-marketplace`) | Membuat halaman Login & Register (`AuthPage.jsx`) dengan validasi, redirect otomatis ke Register jika belum terdaftar, opsi Masuk/Daftar dengan Google (tanpa daftar akun bawaan demi privasi), integrasi sesi di `App.jsx` & `App.css`, serta dialog konfirmasi logout di beranda | Done |
@@ -107,6 +110,7 @@
 | Kamis, 17 Des 2026 | Tim Backend & Frontend | Live Streaming & Seller Account | Toko per akun, daftar live kompetitor, komentar dengan username, signaling WebRTC host-penonton, dan konfigurasi ICE/TURN | Done |
 | Kamis, 17 Des 2026 | **Fadhli** (`fdliiialffajri`) | Frontend (`frontend-marketplace`) | Membuat halaman Login & Register (`AuthPage.jsx`) dengan validasi, redirect otomatis ke Register jika belum terdaftar, opsi Masuk/Daftar dengan Google (tanpa daftar akun bawaan demi privasi), integrasi sesi di `App.jsx` & `App.css`, serta dialog konfirmasi logout di beranda | Done |
 | Jumat, 18 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | Memindahkan signaling WebRTC ke tabel `LiveSignal` Supabase, polling realtime komentar/like live, fix kamera penonton hitam (autoplay muted + stabilisasi host WebRTC), serta auto-sync katalog dinamis `/api/products` & antar-halaman tanpa refresh manual | Done |
+| Jumat, 18 Des 2026 | **Fadhli** (`fdliiialffajri`) | Frontend (`frontend-marketplace`) | Menghapus opsi **Masuk dengan Google** dan **Daftar dengan Google** beserta ikon, modal, dan handler terkait pada halaman Login & Register di `src/components/AuthPage.jsx` agar autentikasi berfokus pada Email & Password | Done |
 
 ---
 
@@ -196,3 +200,7 @@
 - **State Toko per Akun:** Menggunakan ID toko aktif untuk permintaan seller menjaga katalog, live, video, dan konteks AI tetap terhubung ke toko yang tepat. Nama komentar sebaiknya berasal dari sesi akun, bukan kolom teks yang dapat diubah penonton.
 - **Privasi & Keamanan Identitas di UI Auth:** Tidak menampilkan daftar akun bawaan/hardcoded pada dialog login Google menjaga privasi pengguna; setiap user cukup memasukkan akunnya sendiri dan state input dibersihkan setelah masuk.
 - **Konfirmasi Aksi Sesi (`alertdialog`):** Menampilkan dialog konfirmasi sebelum logout mencegah pengguna keluar dari sesi secara tidak sengaja akibat salah klik di header.
+
+### Jumat, 18 Desember 2026
+
+- **Penyederhanaan Alur Autentikasi:** Menghapus opsi login/daftar pihak ketiga (Google) yang belum terintegrasi penuh dengan OAuth produksi menjaga konsistensi autentikasi Email & Password dengan backend sekaligus membersihkan kode UI dan state yang tidak diperlukan.

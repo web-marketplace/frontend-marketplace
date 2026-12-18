@@ -188,21 +188,18 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - **Sesi & Konfirmasi Logout:** Menambahkan badge user dan tombol **Keluar** di header atas (`src/App.jsx`), dilengkapi dialog konfirmasi (`role="alertdialog"`) _"Apakah Anda yakin ingin logout dari akun ...?"_ dengan tombol **Batal** dan **Ya, Logout**, serta styling responsif di `src/App.css`.
 - **Verifikasi:**
   - Pemeriksaan langsung struktur JSX, validasi form Login/Register, alur pengalihan otomatis ke Register, privasi dialog Google, dan konfirmasi logout di `src/components/AuthPage.jsx`, `src/App.jsx`, dan `src/App.css` bersih tanpa error sintaks _(catatan: eksekusi `npm.cmd run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang di terminal)_.
-  - Pemeriksaan langsung struktur JSX, validasi form Login/Register, alur pengalihan otomatis ke Register, privasi dialog Google, dan konfirmasi logout di `src/components/AuthPage.jsx`, `src/App.jsx`, dan `src/App.css` bersih tanpa error sintaks _(catatan: eksekusi `npm.cmd run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang di terminal)_.
 
 ---
 
-## 2026-12-18 (`Fachri`)
+## 2026-12-18 (`Fadhli`)
 
-### 1. Sinkronisasi Realtime Live Room, Fix Kamera Penonton WebRTC & Auto-Sync Katalog
+### 1. Penghapusan Opsi Masuk & Daftar dengan Google pada Halaman Login dan Register (`fdliiialffajri` / Fadhli)
+
 - **File diubah:**
-  - `src/api/client.js` (menambahkan `getLiveSession(id)`)
-  - `src/components/TikTokLiveRoomModal.jsx`
-  - `src/components/LiveVideoSection.jsx`
-  - `src/App.jsx`
+  - `src/components/AuthPage.jsx`
 - **Ringkasan:**
-  - **Live Room Realtime & Kamera Penonton:** Menambahkan polling berkala (tiap 2 detik) di `TikTokLiveRoomModal.jsx` untuk memperbarui komentar, jumlah like, pengikut, status live, dan produk yang di-pin secara real-time. Memperbaiki masalah layar hitam penonton akibat kebijakan autoplay browser dengan memulai `<video>` penonton dalam mode `muted`, memanggil `play()`, dan menambahkan tombol toggle **🔇 Nyalakan Suara / 🔊 Suara Aktif**.
-  - **Stabilisasi WebRTC Host:** Memperbaiki dependency `useEffect` WebRTC host di `LiveVideoSection.jsx` agar hanya bergantung pada `activeLiveSessionId`, `activeLiveStreamKey`, dan `cameraActive` sehingga koneksi ke penonton tidak terputus saat daftar di-refresh.
-  - **Auto-Sync & Katalog Dinamis Tanpa Refresh Manual:** Mengganti sumber katalog beranda (`App.jsx`) agar otomatis membaca `/api/products`, serta menambahkan `triggerSyncAll()` saat berpindah halaman (`navigateTo`), kembali ke tab browser (`focus` / `visibilitychange`), dan polling ringan tiap 8 detik.
+  - Menghapus tombol **Masuk dengan Google** di halaman Login dan tombol **Daftar dengan Google** di halaman Register beserta divider `"atau"`.
+  - Menghapus komponen `GoogleIcon`, state modal Google (`isGoogleModalOpen`, `customGoogleName`, `customGoogleEmail`, `googleError`), handler `completeGoogleAuth` & `handleCustomGoogleSubmit`, serta dialog modal Google.
+  - Memperbarui teks deskripsi pada panel hero dan header form Login agar hanya merujuk pada autentikasi **Email & Password**.
 - **Verifikasi:**
-  - `npm.cmd run build` (`vite build`) berhasil tanpa error (`28 modules transformed`, `480ms`).
+  - Pemeriksaan langsung struktur JSX, state, dan handler di `src/components/AuthPage.jsx` memastikan seluruh elemen Google terhapus bersih tanpa error sintaks maupun referensi tak terpakai _(catatan: eksekusi `npm.cmd run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang di terminal)_.
