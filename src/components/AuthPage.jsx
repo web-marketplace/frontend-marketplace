@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api/client";
 
 const USERS_STORAGE_KEY = "tocoffee_registered_users";
@@ -72,6 +72,10 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
   const [customGoogleEmail, setCustomGoogleEmail] = useState("");
   const [googleError, setGoogleError] = useState("");
 
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
   const switchMode = (nextMode, { clearAlerts = true } = {}) => {
     setMode(nextMode);
     if (clearAlerts) {
@@ -82,11 +86,12 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setErrorMsg("");
     setInfoMsg("");
 
     const normalizedEmail = loginEmail.trim().toLowerCase();
-    if (!normalizedEmail || !normalizedEmail.includes("@")) {
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setErrorMsg("Masukkan alamat e-mail yang valid.");
       return;
     }
@@ -97,22 +102,30 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
 
     setSubmitting(true);
     try {
-      const { token, user } = await api.loginUser({
+      const res = await api.loginUser({
         email: normalizedEmail,
         password: loginPassword,
       });
+      const token = res?.token;
+      const user = res?.user ?? res;
+      if (!user?.email) {
+        throw new Error("Respons login tidak valid.");
+      }
+
+      setLoginPassword("");
       onAuthSuccess({
         id: user.id,
-        username: user.name,
+        username: user.name || normalizedEmail.split("@")[0],
         email: user.email,
         token,
         provider: "email",
       });
     } catch (err) {
-      // Fallback check localStorage if user previously registered offline, else show backend error
+      // Fallback check localStorage if user previously registered offline
       const users = loadRegisteredUsers();
-      const matchedUser = users.find((u) => u.email.toLowerCase() === normalizedEmail);
+      const matchedUser = users.find((u) => u.email?.toLowerCase() === normalizedEmail);
       if (matchedUser && matchedUser.password === loginPassword) {
+        setLoginPassword("");
         onAuthSuccess({
           id: matchedUser.id,
           username: matchedUser.username,
@@ -121,7 +134,19 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
         });
         return;
       }
-      setErrorMsg(err?.message || "Email atau password salah. Jika belum punya akun, silakan daftar di tab Register.");
+
+      const status = err?.status;
+      const message = String(err?.message || "");
+      if (status === 404 || /not found|belum terdaftar/i.test(message)) {
+        setRegEmail(normalizedEmail);
+        setMode("register");
+        setInfoMsg("Email belum terdaftar. Silakan lengkapi data di tab Register.");
+        return;
+      }
+
+      setErrorMsg(
+        message || "Email atau password salah. Jika belum punya akun, silakan daftar di tab Register."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -129,6 +154,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setErrorMsg("");
     setInfoMsg("");
 
@@ -154,15 +180,35 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
 
     setSubmitting(true);
     try {
-      const { token, user } = await api.registerUser({
+      const res = await api.registerUser({
         name: trimmedUsername,
         email: normalizedEmail,
         password: regPassword,
       });
+      const token = res?.token;
+      const user = res?.user ?? res;
+
+      const existingUsers = loadRegisteredUsers();
+      const withoutDup = existingUsers.filter(
+        (u) => u.email?.toLowerCase() !== normalizedEmail
+      );
+      saveRegisteredUsers([
+        ...withoutDup,
+        {
+          id: user?.id || `local-${Date.now()}`,
+          username: user?.name || trimmedUsername,
+          email: normalizedEmail,
+          password: regPassword,
+          provider: "email",
+        },
+      ]);
+
+      setRegPassword("");
+      setRegConfirmPassword("");
       onAuthSuccess({
-        id: user.id,
-        username: user.name,
-        email: user.email,
+        id: user?.id || `local-${Date.now()}`,
+        username: user?.name || trimmedUsername,
+        email: user?.email || normalizedEmail,
         token,
         provider: "email",
       });
@@ -185,14 +231,30 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
         email: normalizedEmail,
         password: googleSecret,
       });
-      userPayload = { id: reg.user.id, username: reg.user.name, email: reg.user.email, token: reg.token };
+      const regUser = reg?.user ?? reg;
+      userPayload = {
+        id: regUser?.id,
+        username: regUser?.name || displayName,
+        email: regUser?.email || normalizedEmail,
+        token: reg?.token,
+      };
     } catch {
       try {
         const log = await api.loginUser({ email: normalizedEmail, password: googleSecret });
-        userPayload = { id: log.user.id, username: log.user.name, email: log.user.email, token: log.token };
+        const logUser = log?.user ?? log;
+        userPayload = {
+          id: logUser?.id,
+          username: logUser?.name || displayName,
+          email: logUser?.email || normalizedEmail,
+          token: log?.token,
+        };
       } catch {
         // Fallback local if email already registered with custom password
-        userPayload = { id: `google-${Date.now()}`, username: displayName, email: normalizedEmail };
+        userPayload = {
+          id: `google-${Date.now()}`,
+          username: displayName,
+          email: normalizedEmail,
+        };
       }
     }
 
@@ -206,8 +268,9 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
     });
   };
 
-  const handleCustomGoogleSubmit = (e) => {
+  const handleCustomGoogleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setGoogleError("");
 
     const normalizedEmail = customGoogleEmail.trim().toLowerCase();
@@ -216,10 +279,15 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
       return;
     }
 
-    completeGoogleAuth({
-      username: customGoogleName.trim() || normalizedEmail.split("@")[0],
-      email: normalizedEmail,
-    });
+    setSubmitting(true);
+    try {
+      await completeGoogleAuth({
+        username: customGoogleName.trim() || normalizedEmail.split("@")[0],
+        email: normalizedEmail,
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -261,6 +329,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
               role="tab"
               aria-selected={mode === "login"}
               className={`auth-mode-tab ${mode === "login" ? "active" : ""}`}
+              disabled={submitting}
               onClick={() => switchMode("login")}
             >
               Masuk (Login)
@@ -270,6 +339,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
               role="tab"
               aria-selected={mode === "register"}
               className={`auth-mode-tab ${mode === "register" ? "active" : ""}`}
+              disabled={submitting}
               onClick={() => switchMode("register")}
             >
               Daftar (Register)
@@ -308,6 +378,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
                   placeholder="nama@email.com"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
+                  disabled={submitting}
                   required
                 />
               </div>
@@ -322,12 +393,14 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
                     placeholder="Masukkan password"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
+                    disabled={submitting}
                     required
                   />
                   <button
                     type="button"
                     className="auth-toggle-pw"
                     aria-pressed={showLoginPassword}
+                    disabled={submitting}
                     onClick={() => setShowLoginPassword((prev) => !prev)}
                   >
                     {showLoginPassword ? "Sembunyikan" : "Lihat"}
@@ -335,8 +408,8 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
                 </div>
               </div>
 
-              <button type="submit" className="auth-submit-btn">
-                Masuk
+              <button type="submit" className="auth-submit-btn" disabled={submitting}>
+                {submitting ? "Memproses..." : "Masuk"}
               </button>
 
               <div className="auth-divider">
@@ -346,6 +419,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
               <button
                 type="button"
                 className="auth-google-btn"
+                disabled={submitting}
                 onClick={() => {
                   setGoogleError("");
                   setIsGoogleModalOpen(true);
@@ -357,7 +431,12 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
 
               <p className="auth-switch-text">
                 Belum pernah login atau belum punya akun?{" "}
-                <button type="button" className="auth-link-btn" onClick={() => switchMode("register")}>
+                <button
+                  type="button"
+                  className="auth-link-btn"
+                  disabled={submitting}
+                  onClick={() => switchMode("register")}
+                >
                   Daftar di sini
                 </button>
               </p>
@@ -373,6 +452,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
                   placeholder="Contoh: user_coffee"
                   value={regUsername}
                   onChange={(e) => setRegUsername(e.target.value)}
+                  disabled={submitting}
                   required
                 />
               </div>
@@ -386,6 +466,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
                   placeholder="nama@email.com"
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
+                  disabled={submitting}
                   required
                 />
               </div>
@@ -400,12 +481,14 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
                     placeholder="Minimal 6 karakter"
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
+                    disabled={submitting}
                     required
                   />
                   <button
                     type="button"
                     className="auth-toggle-pw"
                     aria-pressed={showRegPassword}
+                    disabled={submitting}
                     onClick={() => setShowRegPassword((prev) => !prev)}
                   >
                     {showRegPassword ? "Sembunyikan" : "Lihat"}
@@ -423,12 +506,14 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
                     placeholder="Ulangi password"
                     value={regConfirmPassword}
                     onChange={(e) => setRegConfirmPassword(e.target.value)}
+                    disabled={submitting}
                     required
                   />
                   <button
                     type="button"
                     className="auth-toggle-pw"
                     aria-pressed={showRegConfirmPassword}
+                    disabled={submitting}
                     onClick={() => setShowRegConfirmPassword((prev) => !prev)}
                   >
                     {showRegConfirmPassword ? "Sembunyikan" : "Lihat"}
@@ -436,8 +521,8 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
                 </div>
               </div>
 
-              <button type="submit" className="auth-submit-btn">
-                Register
+              <button type="submit" className="auth-submit-btn" disabled={submitting}>
+                {submitting ? "Mendaftarkan..." : "Register"}
               </button>
 
               <div className="auth-divider">
@@ -447,6 +532,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
               <button
                 type="button"
                 className="auth-google-btn"
+                disabled={submitting}
                 onClick={() => {
                   setGoogleError("");
                   setIsGoogleModalOpen(true);
@@ -458,7 +544,12 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
 
               <p className="auth-switch-text">
                 Sudah punya akun?{" "}
-                <button type="button" className="auth-link-btn" onClick={() => switchMode("login")}>
+                <button
+                  type="button"
+                  className="auth-link-btn"
+                  disabled={submitting}
+                  onClick={() => switchMode("login")}
+                >
                   Masuk sekarang
                 </button>
               </p>
@@ -468,7 +559,12 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
       </div>
 
       {isGoogleModalOpen && (
-        <div className="modal-backdrop" onClick={() => setIsGoogleModalOpen(false)}>
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            if (!submitting) setIsGoogleModalOpen(false);
+          }}
+        >
           <div
             className="modal-box auth-google-modal"
             role="dialog"
@@ -487,6 +583,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
                 type="button"
                 className="btn-close"
                 aria-label="Tutup dialog Google"
+                disabled={submitting}
                 onClick={() => setIsGoogleModalOpen(false)}
               >
                 ×
@@ -512,6 +609,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
                   placeholder="Masukkan nama tampilan"
                   value={customGoogleName}
                   onChange={(e) => setCustomGoogleName(e.target.value)}
+                  disabled={submitting}
                 />
               </div>
               <div className="auth-field">
@@ -523,11 +621,12 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
                   placeholder="nama@gmail.com"
                   value={customGoogleEmail}
                   onChange={(e) => setCustomGoogleEmail(e.target.value)}
+                  disabled={submitting}
                   required
                 />
               </div>
-              <button type="submit" className="auth-submit-btn">
-                Lanjutkan dengan Google
+              <button type="submit" className="auth-submit-btn" disabled={submitting}>
+                {submitting ? "Memproses..." : "Lanjutkan dengan Google"}
               </button>
             </form>
           </div>

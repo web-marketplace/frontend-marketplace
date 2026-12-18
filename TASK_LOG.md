@@ -7,10 +7,12 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
 ## 2026-12-14
 
 ### 1. Initial Commit (`Samudra-repo`)
+
 - **Commit:** `059fad1` — `Initial commit`
 - **Ringkasan:** Inisialisasi repositori `frontend-marketplace` (`README.md`).
 
 ### 2. Pembuatan Fitur Awal Frontend `tocoffee` & Merge Conflict (`fdliiialffajri` / Fadhli)
+
 - **Commit:**
   - `d9f7f1e` — `test fitur baru tocoffee`
   - `5673913` — `Merge remote main and resolve README conflict`
@@ -20,6 +22,7 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - Melakukan merge dari remote `main` serta menyelesaikan konflik pada `README.md`.
 
 ### 3. Update UI/UX, Font Teks & Integrasi Fitur Seller API (`Fachri Alfarizky` / Fachri)
+
 - **Commit:** `d4f59ab` — `Update UI/UX design and font teks`
 - **File terkait:** `.env`, `src/api/client.js`, `src/App.jsx`, `src/App.css`, `src/index.css`, `src/components/FlashSaleSection.jsx`, `src/components/LiveVideoSection.jsx`, `src/components/ProductFlashSaleManager.jsx`, `src/components/AiConsultationSection.jsx`, `src/components/SellerStudioModal.jsx`
 - **Ringkasan:**
@@ -31,6 +34,7 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
 ## 2026-12-15
 
 ### 1. Perbaikan Error `404` & Klik Ganda saat Menghapus Riwayat AI
+
 - **File diubah:**
   - `src/api/client.js`
   - `src/components/AiConsultationSection.jsx`
@@ -41,6 +45,7 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - Menyinkronkan ulang daftar riwayat saat server mengembalikan status `404` agar item yang sudah terhapus hilang dari UI tanpa menampilkan error palsu.
 
 ### 2. Tampilan Multi-Page & Menu Gabungan Live + Video dengan Camera API
+
 - **File diubah:**
   - `src/App.jsx`
   - `src/components/LiveVideoSection.jsx`
@@ -51,6 +56,7 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - Mengintegrasikan **Camera API** (`navigator.mediaDevices.getUserMedia`, `MediaRecorder`, dan `<input type="file" accept="video/*" capture="environment" />`) untuk preview kamera live, ganti kamera depan/belakang (`facingMode`), rekam video langsung dengan timer durasi otomatis, preview hasil rekaman, serta pembersihan stream kamera saat komponen di-unmount.
 
 ### 3. Redesign Konsultasi AI Menjadi 1 Chat Box Terpadu & Kartu Kompetitor
+
 - **File diubah:**
   - `src/components/AiConsultationSection.jsx`
   - `src/api/client.js`
@@ -67,6 +73,7 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
 ## 2026-12-16
 
 ### 1. Hapus AI Konsultan dari Navbar & Ubah Chat Box Menjadi Popover Kecil via Logo AI
+
 - **File diubah:**
   - `src/App.jsx`
   - `src/components/AiConsultationSection.jsx`
@@ -79,8 +86,9 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - `npm run build` (`vite build`) berhasil tanpa error (`dist/assets/index-BU5jL78z.js`).
 
 ### 2. Navigasi & Halaman Khusus Short + Video Dummy + Daftar Live
+
 - **File ditambah/diubah:**
-  - `src/components/ShortPage.jsx` *(baru)*
+  - `src/components/ShortPage.jsx` _(baru)_
   - `src/App.jsx`
   - `src/App.css`
 - **Ringkasan:**
@@ -91,6 +99,7 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - `npm run build` (`vite build`) berhasil tanpa error.
 
 ### 3. Upload Video Shorts ala YouTube Shorts & Keranjang Kuning ala TikTok
+
 - **File diubah:**
   - `src/api/client.js`
   - `src/components/LiveVideoSection.jsx`
@@ -107,6 +116,7 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - `npm.cmd run build` (`vite build`) berhasil tanpa error (`25 modules transformed`, `594ms`).
 
 ### 2. Penyederhanaan Header, Navigasi & Penghapusan Mode Take Away / WFC
+
 - **File diubah:**
   - `src/App.jsx`
 - **Ringkasan:**
@@ -115,27 +125,29 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - Menghapus bagian pemilihan mode **Take Away Cepat** & **Nongkrong / WFC** (`mode-banner`) di halaman utama.
   - Menghapus item **Mode: Take Away Cepat** dan **Mode: Nongkrong / WFC** di menu navigasi kiri (`Navigasi tocoffee` / drawer garis 3), serta mengganti state `serviceMode` menjadi nilai default `"takeaway"` agar alur keranjang dan checkout tetap berjalan normal tanpa setter tak terpakai.
 - **Verifikasi:**
-  - Pemeriksaan struktur JSX dan state pada `src/App.jsx` memastikan seluruh elemen terhapus bersih tanpa error sintaks maupun referensi `setServiceMode` yang tertinggal *(catatan: `npm run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang dengan `npm.cmd run build`)*.
+  - Pemeriksaan struktur JSX dan state pada `src/App.jsx` memastikan seluruh elemen terhapus bersih tanpa error sintaks maupun referensi `setServiceMode` yang tertinggal _(catatan: `npm run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang dengan `npm.cmd run build`)_.
 
 ---
 
 ## 2026-12-17 (`Fachri`)
 
 ### 1. Session Khusus Saran & Feedback + Login Khusus Admin & Status Saran
+
 - **File ditambahkan / diubah:**
-  - `src/components/FeedbackSection.jsx` *(baru)*
+  - `src/components/FeedbackSection.jsx` _(baru)_
   - `src/api/client.js`
   - `src/App.jsx`
   - `src/App.css`
 - **Ringkasan:**
   - Menambahkan halaman/session khusus **Saran & Feedback** (`#/feedback`) di navbar Seller & `App.jsx`.
   - User dapat mengirim saran (nama opsional/Anonim, kategori, rating 1–5, pesan) dan memantau kotak **📌 Status Saran Saya** (`🕒 Baru Masuk`, `🔍 Sedang Ditinjau`, `✅ Selesai`) menggunakan kode saran.
-  - Menambahkan panel **🛡️ Login Admin** (Email + Password) yang terhubung ke `/api/auth/admin/login` untuk melihat semua saran masuk, memfilter status, mengubah status ke *Sedang Ditinjau* / *Selesai*, dan menghapus saran.
+  - Menambahkan panel **🛡️ Login Admin** (Email + Password) yang terhubung ke `/api/auth/admin/login` untuk melihat semua saran masuk, memfilter status, mengubah status ke _Sedang Ditinjau_ / _Selesai_, dan menghapus saran.
   - Memperbaiki bug merge `headers` di `src/api/client.js` agar `"Content-Type": "application/json"` tidak tertimpa saat mengirim header `Authorization` (mengatasi error `Validation failed` saat update status).
 
 ### 2. TikTok-style Live Selling Room & Follow Akun Penjual/Toko
+
 - **File ditambahkan / diubah:**
-  - `src/components/TikTokLiveRoomModal.jsx` *(baru)*
+  - `src/components/TikTokLiveRoomModal.jsx` _(baru)_
   - `src/components/ShortPage.jsx`
   - `src/components/LiveVideoSection.jsx`
   - `src/api/client.js`
@@ -147,8 +159,9 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - `npm.cmd run build` (`vite build`) berhasil tanpa error (`28 modules transformed`, `643ms`).
 
 ### 3. Deployment Frontend ke Vercel & Integrasi URL Backend Production (`Fachri`)
+
 - **File ditambahkan:**
-  - `vercel.json` *(baru)* — rewrite SPA `/(.*)` ke `/index.html`
+  - `vercel.json` _(baru)_ — rewrite SPA `/(.*)` ke `/index.html`
 - **Commit:**
   - `76a16d7` — `Add Vercel SPA rewrite config`
 - **Ringkasan:**
@@ -162,15 +175,17 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
 ## 2026-12-17 (`Fadhli`)
 
 ### 1. Halaman Login & Register User, Opsi Google Privat, dan Konfirmasi Logout (`fdliiialffajri` / Fadhli)
+
 - **File ditambah/diubah:**
-  - `src/components/AuthPage.jsx` *(baru)*
+  - `src/components/AuthPage.jsx` _(baru)_
   - `src/App.jsx`
   - `src/App.css`
 - **Ringkasan:**
   - Membuat komponen gerbang autentikasi `src/components/AuthPage.jsx` yang tampil saat user belum memiliki sesi aktif (`tocoffee_auth_session` di `localStorage`) sebelum masuk ke beranda `tocoffee`.
-  - **Halaman Login:** Input **Alamat E-mail** dan **Password** (dengan tombol *Lihat/Sembunyikan*), tombol **Masuk**, serta opsi **Masuk dengan Google**. Jika email belum pernah terdaftar/login, sistem otomatis mengarahkan user ke **Halaman Register** dengan email terisi dan pesan panduan.
+  - **Halaman Login:** Input **Alamat E-mail** dan **Password** (dengan tombol _Lihat/Sembunyikan_), tombol **Masuk**, serta opsi **Masuk dengan Google**. Jika email belum pernah terdaftar/login, sistem otomatis mengarahkan user ke **Halaman Register** dengan email terisi dan pesan panduan.
   - **Halaman Register:** Input **Username**, **Alamat E-mail**, **Password**, dan **Confirm Password** beserta validasi (minimal karakter, format email, kecocokan password, dan cek duplikat email), tombol **Register**, serta opsi **Daftar dengan Google**.
   - **Privasi Akun Google:** Menghapus seluruh daftar akun bawaan (`DEMO_GOOGLE_ACCOUNTS`) pada dialog Google agar tidak ada akun pribadi yang terlihat atau dapat digunakan orang lain; user hanya mengisi form kosong miliknya sendiri dan input otomatis dibersihkan setelah login.
-  - **Sesi & Konfirmasi Logout:** Menambahkan badge user dan tombol **Keluar** di header atas (`src/App.jsx`), dilengkapi dialog konfirmasi (`role="alertdialog"`) *"Apakah Anda yakin ingin logout dari akun ...?"* dengan tombol **Batal** dan **Ya, Logout**, serta styling responsif di `src/App.css`.
+  - **Sesi & Konfirmasi Logout:** Menambahkan badge user dan tombol **Keluar** di header atas (`src/App.jsx`), dilengkapi dialog konfirmasi (`role="alertdialog"`) _"Apakah Anda yakin ingin logout dari akun ...?"_ dengan tombol **Batal** dan **Ya, Logout**, serta styling responsif di `src/App.css`.
 - **Verifikasi:**
-  - Pemeriksaan langsung struktur JSX, validasi form Login/Register, alur pengalihan otomatis ke Register, privasi dialog Google, dan konfirmasi logout di `src/components/AuthPage.jsx`, `src/App.jsx`, dan `src/App.css` bersih tanpa error sintaks *(catatan: eksekusi `npm.cmd run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang di terminal)*.
+  - Pemeriksaan langsung struktur JSX, validasi form Login/Register, alur pengalihan otomatis ke Register, privasi dialog Google, dan konfirmasi logout di `src/components/AuthPage.jsx`, `src/App.jsx`, dan `src/App.css` bersih tanpa error sintaks _(catatan: eksekusi `npm.cmd run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang di terminal)_.
+  - Pemeriksaan langsung struktur JSX, validasi form Login/Register, alur pengalihan otomatis ke Register, privasi dialog Google, dan konfirmasi logout di `src/components/AuthPage.jsx`, `src/App.jsx`, dan `src/App.css` bersih tanpa error sintaks _(catatan: eksekusi `npm.cmd run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang di terminal)_.
