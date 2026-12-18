@@ -293,10 +293,10 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
   return (
     <div className="auth-shell">
       <div className="auth-layout">
-        <section className="auth-hero-panel" aria-label="Tentang tocoffee">
+        <section className="auth-hero-panel" aria-label="Tentang toco market">
           <div className="auth-brand-row">
             <span className="toco-brand-badge">toco</span>
-            <span className="brand-title">tocoffee</span>
+            <span className="brand-title">toco market</span>
           </div>
           <span className="auth-eyebrow">MARKETPLACE &amp; SELLER HUB • 0% ADMIN</span>
           <h1 className="auth-hero-title">
@@ -347,11 +347,11 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
           </div>
 
           <div className="auth-card-head">
-            <h2>{mode === "login" ? "Selamat Datang Kembali" : "Buat Akun tocoffee"}</h2>
+            <h2>{mode === "login" ? "Selamat Datang Kembali" : "Buat Akun toco market"}</h2>
             <p>
               {mode === "login"
                 ? "Masukkan email dan password akunmu, atau lanjutkan dengan Google."
-                : "Lengkapi data di bawah ini untuk mulai belanja dan berjualan di tocoffee."}
+                : "Lengkapi data di bawah ini untuk mulai belanja dan berjualan di toco market."}
             </p>
           </div>
 
@@ -591,7 +591,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
             </div>
 
             <p className="auth-google-modal-sub">
-              Masukkan akun Google milikmu untuk melanjutkan ke <strong>tocoffee</strong>:
+              Masukkan akun Google milikmu untuk melanjutkan ke <strong>toco market</strong>:
             </p>
 
             <form className="auth-google-custom-form" onSubmit={handleCustomGoogleSubmit} noValidate>

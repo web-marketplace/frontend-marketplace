@@ -350,7 +350,7 @@ export default function App() {
                 <div className="brand">
                   <div className="brand-logo-row">
                     <span className="toco-brand-badge">toco</span>
-                    <span className="brand-title">tocoffee</span>
+                    <span className="brand-title">toco market</span>
                   </div>
                   <span className="brand-sub">BSD &amp; Cisauk • Status Pesanan</span>
                 </div>
@@ -397,7 +397,7 @@ export default function App() {
                     <p>
                       {activeOrder.mode === "takeaway"
                         ? "Tunjukkan kode di atas tanpa perlu antre"
-                        : "Selamat bekerja atau bersantai di tocoffee"}
+                        : "Selamat berbelanja atau berjualan di toco market"}
                     </p>
                   </div>
                 </div>
@@ -438,7 +438,7 @@ export default function App() {
               <div className="brand">
                 <div className="brand-logo-row">
                   <span className="toco-brand-badge">toco</span>
-                  <span className="brand-title">tocoffee</span>
+                  <span className="brand-title">toco market</span>
                 </div>
                 <span className="brand-sub">Marketplace &amp; Seller Hub • 0% Admin</span>
               </div>
@@ -689,7 +689,7 @@ export default function App() {
                         <div className="official-row">
                           <span className="official-badge">official</span>
                           <span className="store-name">
-                            tocoffee • {currentOutletObj.area}
+                            toco market • {currentOutletObj.area}
                           </span>
                         </div>
 

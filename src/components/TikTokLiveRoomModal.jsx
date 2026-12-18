@@ -24,7 +24,7 @@ export default function TikTokLiveRoomModal({
 
   // Follow Store / Seller state
   const sellerId = localSession?.sellerId || localSession?.seller?.id || DEFAULT_SELLER_ID;
-  const storeName = localSession?.seller?.storeName || "tocoffee - Cisauk";
+  const storeName = localSession?.seller?.storeName || "toco market - Cisauk";
   const [followerCount, setFollowerCount] = useState(
     localSession?.seller?.followerCount || 0
   );

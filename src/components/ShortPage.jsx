@@ -76,7 +76,7 @@ const DUMMY_LIVE_SESSIONS = [
   {
     id: "dummy-live-2",
     title: "Ngopi Sore & Review Paket Nongkrong Berdua",
-    description: "Jadwal live sore jam 16.00 WIB bareng tim tocoffee Cisauk.",
+    description: "Jadwal live sore jam 16.00 WIB bareng tim toco market Cisauk.",
     status: "SCHEDULED",
     viewerCount: 15,
     streamKey: "live_tocoffee_sore",
@@ -218,7 +218,7 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
       <section className="toco-section">
         <div className="toco-section-header">
           <div>
-            <div className="toco-eyebrow">TOCOFFEE SHORT • SLIDE VERTIKAL</div>
+            <div className="toco-eyebrow">TOCO MARKET SHORT • SLIDE VERTIKAL</div>
             <h2 className="toco-section-title">Short Video & Daftar Live</h2>
             <p className="toco-section-sub">
               Geser atau scroll ke bawah untuk menonton video berikutnya, atau buka daftar siaran live.
@@ -304,7 +304,7 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
                   <div className="toco-short-slide-overlay">
                     <div className="toco-short-seller-row">
                       <span className="toco-short-seller-name">
-                        🏪 tocoffee - Cisauk ({followState.followerCount} Pengikut)
+                        🏪 toco market - Cisauk ({followState.followerCount} Pengikut)
                       </span>
                       <button
                         type="button"

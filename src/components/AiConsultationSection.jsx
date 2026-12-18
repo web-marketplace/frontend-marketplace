@@ -15,7 +15,7 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
     {
       id: "welcome",
       role: "assistant",
-      text: "Halo! Saya Asisten AI tocoffee. Tanyakan ide promo, stok & katalog tokomu, atau minta perbandingan kompetitor jika diperlukan.",
+      text: "Halo! Saya Asisten AI toco market. Tanyakan ide promo, stok & katalog tokomu, atau minta perbandingan kompetitor jika diperlukan.",
       cards: [],
       suggestions: INITIAL_SUGGESTIONS,
     },
@@ -62,7 +62,7 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
         id: `ai-${Date.now()}`,
         role: "assistant",
         provider: data.provider,
-        text: data.result?.answer || "Berikut hasil analisis dari AI tocoffee.",
+        text: data.result?.answer || "Berikut hasil analisis dari AI toco market.",
         cards: Array.isArray(data.result?.cards) ? data.result.cards : [],
         suggestions:
           Array.isArray(data.result?.followUpSuggestions) && data.result.followUpSuggestions.length > 0

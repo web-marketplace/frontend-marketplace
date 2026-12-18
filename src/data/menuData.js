@@ -1,6 +1,6 @@
 export const OUTLETS = [
-  { id: "cisauk", name: "tocoffee - Cisauk", area: "Cisauk, Kab. Tangerang", estWait: "5–8 mnt" },
-  { id: "bsd", name: "tocoffee - BSD", area: "BSD City, Tangerang", estWait: "8–12 mnt" }
+  { id: "cisauk", name: "toco market - Cisauk", area: "Cisauk, Kab. Tangerang", estWait: "5–8 mnt" },
+  { id: "bsd", name: "toco market - BSD", area: "BSD City, Tangerang", estWait: "8–12 mnt" }
 ];
 
 export const CATEGORY_CARDS = [
