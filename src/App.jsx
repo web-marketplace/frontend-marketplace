@@ -49,7 +49,74 @@ export default function App() {
   const [flashSaleRefreshKey, setFlashSaleRefreshKey] = useState(0);
   const [liveVideoRefreshKey, setLiveVideoRefreshKey] = useState(0);
   const [productsRefreshKey, setProductsRefreshKey] = useState(0);
+  const [catalogItems, setCatalogItems] = useState(MENU_ITEMS);
   const [showFlashSale, setShowFlashSale] = useState(true);
+
+  const triggerSyncAll = (includeLive = true) => {
+    setProductsRefreshKey((k) => k + 1);
+    setFlashSaleRefreshKey((k) => k + 1);
+    if (includeLive) {
+      setLiveVideoRefreshKey((k) => k + 1);
+    }
+  };
+
+  // Auto-sync katalog beranda dari backend /api/products
+  useEffect(() => {
+    let active = true;
+    api
+      .getProducts("")
+      .then((prods) => {
+        if (!active || !Array.isArray(prods) || prods.length === 0) return;
+        const fallbackMap = new Map(MENU_ITEMS.map((m) => [m.id, m]));
+        const mapped = prods.map((p) => {
+          const base = fallbackMap.get(p.id);
+          return {
+            id: p.id,
+            name: p.title,
+            category: p.category || base?.category || "Signature Coffee",
+            price: p.price,
+            originalPrice: base?.originalPrice || null,
+            discountLabel: base?.discountLabel || "",
+            soldCount: base?.soldCount || `Stok ${p.stock ?? 0}`,
+            stockNote: p.stock <= 5 ? `Sisa ${p.stock}` : base?.stockNote || "",
+            thumbBg: base?.thumbBg || "#fff3d1",
+            thumbLabel: base?.thumbLabel || (p.title || "PROD").slice(0, 4).toUpperCase(),
+            desc: p.description || base?.desc || "Produk pilihan dari seller marketplace.",
+          };
+        });
+        setCatalogItems(mapped);
+      })
+      .catch(() => {
+        // Keep fallback MENU_ITEMS if backend offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [productsRefreshKey]);
+
+  // Auto-refresh saat kembali ke tab browser atau polling berkala (8 detik)
+  useEffect(() => {
+    if (!authUser) return undefined;
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "visible") {
+        triggerSyncAll(activePage !== "live-video");
+      }
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        triggerSyncAll(activePage !== "live-video");
+      }
+    }, 8000);
+
+    return () => {
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+      clearInterval(interval);
+    };
+  }, [authUser, activePage]);
 
   useEffect(() => {
     if (!authUser?.email) { setSellerStore(null); setSellerLookupDone(true); return; }
@@ -119,6 +186,7 @@ export default function App() {
     setActivePage(target);
     window.location.hash = `#/${target}`;
     window.scrollTo({ top: 0, behavior: "smooth" });
+    triggerSyncAll(target !== "live-video");
   };
 
   const openStudio = (tab = "live") => {
@@ -161,7 +229,7 @@ export default function App() {
   const currentOutletObj = OUTLETS.find((o) => o.id === selectedOutlet) || OUTLETS[0];
   const quickKeywords = ["Gula Aren", "Paket WFC", "Croissant", "Americano"];
 
-  const filteredMenu = MENU_ITEMS.filter((item) => {
+  const filteredMenu = catalogItems.filter((item) => {
     const matchCategory = activeCategory === "Semua" || item.category === activeCategory;
     const keyword = searchQuery.trim().toLowerCase();
     const matchSearch =

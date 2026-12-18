@@ -78,6 +78,15 @@
   - Menyimpan antrean signaling sementara di memori server dengan batas jumlah pesan dan masa simpan, tanpa meneruskan media video melalui API.
   - Memverifikasi `npm.cmd run build` (`tsc`) berhasil.
 
+### Jumat, 18 Desember 2026
+- **Backend (`backend-marketplace`) — Fachri (`Fachri Alfarizky`):**
+  - Memindahkan penyimpanan signaling WebRTC (`offer`, `answer`, `candidate`, `leave`) dari `Map` memori ke tabel `LiveSignal` di Supabase (`prisma/schema.prisma`, `liveVideo.routes.ts`) agar stabil di lingkungan serverless Vercel, serta memperbaiki urutan `GET /api/live-sessions/:id/comments` agar mengambil 50 komentar terbaru.
+  - Memverifikasi `npx.cmd prisma db push`, `npm.cmd run build` (`tsc`), dan `npm.cmd test` (`vitest run`) lulus **6/6 test passed**.
+- **Frontend (`frontend-marketplace`) — Fachri (`Fachri Alfarizky`):**
+  - Menambahkan polling realtime (2 detik) di `TikTokLiveRoomModal.jsx` (komentar, like, pengikut, produk di-pin), memperbaiki autoplay kamera host untuk penonton (`muted` awal + `play()` + tombol toggle suara), dan menstabilkan `RTCPeerConnection` host di `LiveVideoSection.jsx`.
+  - Mengubah katalog beranda `App.jsx` menjadi dinamis dari `/api/products` dan menambahkan auto-sync saat pindah halaman, kembali ke tab (`focus`/`visibilitychange`), serta polling berkala (8 detik) tanpa perlu refresh manual.
+  - Memverifikasi `npm.cmd run build` (`vite build`) berhasil (`28 modules transformed`, `480ms`).
+
 ---
 
 ## 2. Task Management Tim Minggu Ini (Pembagian Tugas per Orang)
@@ -97,7 +106,7 @@
 | Kamis, 17 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | Membuat session khusus Saran & Feedback (tabel `Admin` & `User` terpisah, login Admin, status _Sedang Ditinjau_ / _Selesai_, fix header `Content-Type`), serta fitur **TikTok-style Live Selling Room** (`TikTokLiveRoomModal.jsx`) & **Follow Toko** | Done |
 | Kamis, 17 Des 2026 | Tim Backend & Frontend | Live Streaming & Seller Account | Toko per akun, daftar live kompetitor, komentar dengan username, signaling WebRTC host-penonton, dan konfigurasi ICE/TURN | Done |
 | Kamis, 17 Des 2026 | **Fadhli** (`fdliiialffajri`) | Frontend (`frontend-marketplace`) | Membuat halaman Login & Register (`AuthPage.jsx`) dengan validasi, redirect otomatis ke Register jika belum terdaftar, opsi Masuk/Daftar dengan Google (tanpa daftar akun bawaan demi privasi), integrasi sesi di `App.jsx` & `App.css`, serta dialog konfirmasi logout di beranda | Done |
-| Jumat, 18 Des 2026 | `[Nama Anggota]` | `[Area]` | `[Isi rencana tugas hari Jumat]` | Planned |
+| Jumat, 18 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | Memindahkan signaling WebRTC ke tabel `LiveSignal` Supabase, polling realtime komentar/like live, fix kamera penonton hitam (autoplay muted + stabilisasi host WebRTC), serta auto-sync katalog dinamis `/api/products` & antar-halaman tanpa refresh manual | Done |
 
 ---
 
@@ -145,6 +154,12 @@
 3. **Blocker:** Pada dialog **Masuk dengan Akun Google**, sempat terdapat daftar akun bawaan/demo yang menampilkan identitas akun sehingga berisiko terlihat dan digunakan oleh orang lain.
    - **Solusi:** Menghapus seluruh daftar akun bawaan (`DEMO_GOOGLE_ACCOUNTS`) dari `src/components/AuthPage.jsx`, menggantinya dengan form input kosong khusus akun milik pengguna aktif, serta mereset input otomatis setelah login berhasil.
 
+### Jumat, 18 Desember 2026
+
+1. **Blocker:** Kamera host tampil hitam di browser penonton, komentar/like live tidak realtime, dan produk baru Seller belum otomatis muncul di Beranda tanpa refresh manual.
+   - **Penyebab:** Signaling WebRTC masih di memori proses (`Map` yang hilang di serverless Vercel), autoplay `<video>` penonton tidak `muted` sehingga diblokir browser, dependency `useEffect` host memutus koneksi saat `liveSessions` di-refresh, serta katalog beranda masih memakai array statis `MENU_ITEMS`.
+   - **Solusi:** Memindahkan `LiveSignal` ke Supabase, menambahkan polling realtime di `TikTokLiveRoomModal.jsx` + autoplay `muted` dengan tombol suara, menstabilkan dependency WebRTC host di `LiveVideoSection.jsx`, serta menambahkan auto-sync dan katalog dinamis `/api/products` di `App.jsx`.
+
 ---
 
 ## 4. Key Takeaways yang Bisa Dipelajari Minggu Ini
@@ -169,6 +184,11 @@
 
 - **Pemisahan Tabel Auth & Guard Middleware:** Memisahkan tabel `Admin` dan `User` di database serta memvalidasi peran (`role === 'ADMIN'`) di middleware backend memastikan data sensitif (seperti daftar saran user) tetap aman dari akses user biasa.
 - **Urutan Merge Opsi `fetch`:** Selalu gabungkan `headers` secara eksplisit di wrapper HTTP client agar header otentikasi (`Authorization`) tidak menimpa `Content-Type: application/json`.
+
+### Jumat, 18 Desember 2026
+
+- **State Serverless & Browser Autoplay Policy:** Di platform serverless seperti Vercel, state antar-request (termasuk signaling WebRTC) harus disimpan di penyimpanan persisten (database/Redis) bukan di memori proses, dan elemen `<video>` penonton perlu dimulai dalam kondisi `muted` agar lolos kebijakan autoplay browser modern.
+- **Auto-Sync Lintas Peran:** Menghubungkan katalog beranda ke API dinamis serta memicu sinkronisasi saat perpindahan halaman, fokus tab, dan polling ringan menghilangkan kebutuhan refresh manual antara aktivitas Seller dan Buyer.
 
 ### Kamis, 17 Desember 2026 (Update)
 
