@@ -153,6 +153,7 @@ export default function App() {
             sellerReviewCount: p.sellerReviewCount || 0,
             isTrustedStore: Boolean(p.isTrustedStore),
             storeName: p.seller?.storeName || "toco market",
+            storeAddress: p.seller?.storeAddress || "",
           }));
         setCatalogItems([...MENU_ITEMS, ...backendExtras]);
       })
@@ -295,9 +296,23 @@ export default function App() {
     setStoreError("");
     setStoreSuccess("");
     try {
-      const store = await api.createSeller({ name: authUser.username, storeName: name, email: authUser.email });
-      saveStoreProfileOverride(authUser.email, { storeName: store.storeName || name, address: "" });
-      try { localStorage.setItem(`toco_store_setup_${authUser.email.toLowerCase()}`, JSON.stringify({ province: storeProvinces.find((item) => item.id === storeProvince)?.name, city: storeCities.find((item) => item.id === storeCity)?.name, district: storeDistricts.find((item) => item.id === storeDistrict)?.name, village: storeVillages.find((item) => item.id === storeVillage)?.name, postalCode: storeVillages.find((item) => item.id === storeVillage)?.postal_code || storePostalCode, category: storeCategory, paymentMethods: storePayments, couriers: storeCouriers })); } catch {}
+      const provinceName = storeProvinces.find((item) => item.id === storeProvince)?.name;
+      const cityName = storeCities.find((item) => item.id === storeCity)?.name;
+      const districtName = storeDistricts.find((item) => item.id === storeDistrict)?.name;
+      const villageName = storeVillages.find((item) => item.id === storeVillage)?.name;
+      const postal = storeVillages.find((item) => item.id === storeVillage)?.postal_code || storePostalCode;
+      const composedAddress = [villageName, districtName, cityName, provinceName, postal]
+        .filter(Boolean)
+        .join(", ");
+
+      const store = await api.createSeller({
+        name: authUser.username,
+        storeName: name,
+        storeAddress: composedAddress,
+        email: authUser.email,
+      });
+      saveStoreProfileOverride(authUser.email, { storeName: store.storeName || name, address: store.storeAddress || composedAddress });
+      try { localStorage.setItem(`toco_store_setup_${authUser.email.toLowerCase()}`, JSON.stringify({ province: provinceName, city: cityName, district: districtName, village: villageName, postalCode: postal, category: storeCategory, paymentMethods: storePayments, couriers: storeCouriers })); } catch {}
       setSellerStore(store);
       setActiveSellerId(store.id);
       setStoreSuccess(`Toko "${store.storeName || name}" berhasil dibuat dan aktif!`);
@@ -317,7 +332,11 @@ export default function App() {
     if (!sellerStore || name.length < 2) return false;
     setStoreError("");
     saveStoreProfileOverride(authUser?.email, { storeName: name, address });
-    setSellerStore((prev) => (prev ? { ...prev, storeName: name, address } : prev));
+    setSellerStore((prev) => (prev ? { ...prev, storeName: name, storeAddress: address, address } : prev));
+    api
+      .updateSeller(sellerStore.id, { storeName: name, storeAddress: address })
+      .then(() => triggerSyncAll(false))
+      .catch(() => {});
     setStoreSuccess(`Informasi toko "${name}" berhasil diperbarui.`);
     return true;
   };
@@ -1349,6 +1368,11 @@ export default function App() {
                             {item.sellerReviewCount > 0 ? ` • ★ ${item.sellerRatingAvg}` : ""}
                           </span>
                         </div>
+                        {item.storeAddress && (
+                          <div className="muted" style={{ fontSize: "11.5px", marginTop: "2px", lineHeight: 1.3 }}>
+                            📍 {item.storeAddress}
+                          </div>
+                        )}
 
                         <div className="card-bottom-row">
                           <span className="sold-text">
@@ -1537,15 +1561,23 @@ export default function App() {
                 <div>
                   <strong>{t("reviewsTitle")}</strong>
                   {productReviewData && (
-                    <small className="muted" style={{ display: "block" }}>
-                      {productReviewData.storeName} •{" "}
-                      {productReviewData.isTrustedStore
-                        ? `${t("trustedStore")} (★ ${productReviewData.sellerRatingAvg})`
-                        : productReviewData.sellerReviewCount > 0
-                          ? `★ ${productReviewData.sellerRatingAvg}`
-                          : t("noRatingYet")}
-                      {" • "}Produk: ★ {productReviewData.ratingAvg} ({productReviewData.reviewCount})
-                    </small>
+                    <>
+                      <small className="muted" style={{ display: "block" }}>
+                        {productReviewData.storeName} •{" "}
+                        {productReviewData.isTrustedStore
+                          ? `${t("trustedStore")} (★ ${productReviewData.sellerRatingAvg})`
+                          : productReviewData.sellerReviewCount > 0
+                            ? `★ ${productReviewData.sellerRatingAvg}`
+                            : t("noRatingYet")}
+                        {" • "}Produk: ★ {productReviewData.ratingAvg} ({productReviewData.reviewCount})
+                      </small>
+                      {(productReviewData.storeAddress || selectedProduct.storeAddress) && (
+                        <small className="muted" style={{ display: "block", marginTop: "2px" }}>
+                          📍 {lang === "en" ? "Store Address" : "Alamat Toko"}:{" "}
+                          <b>{productReviewData.storeAddress || selectedProduct.storeAddress}</b>
+                        </small>
+                      )}
+                    </>
                   )}
                 </div>
               </div>

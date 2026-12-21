@@ -10,7 +10,8 @@ export default function ProductFlashSaleManager({
   onProductsChanged,
   onFlashSaleChanged,
 }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
+  const isEn = lang === "en";
   const [products, setProducts] = useState([]);
   const [flashSales, setFlashSales] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -250,7 +251,9 @@ export default function ProductFlashSaleManager({
             <div className="toco-eyebrow">{t("mgrProductsEyebrow")}</div>
             <h2 className="toco-section-title">{t("mgrProductsTitle")}</h2>
             <p className="toco-section-sub">
-              Tambahkan barang jualan secara manual agar bisa langsung dimasukkan ke Flash Sale, Live Streaming, maupun Video Penjualan.
+              {isEn
+                ? "Add products manually so they can be assigned to Flash Sales, Live Streams, or Short Videos."
+                : "Tambahkan barang jualan secara manual agar bisa langsung dimasukkan ke Flash Sale, Live Streaming, maupun Video Penjualan."}
             </p>
           </div>
         </div>
@@ -258,13 +261,15 @@ export default function ProductFlashSaleManager({
         <div className="toco-crud-split">
           <form className="toco-ai-form" onSubmit={handleSaveProduct}>
             <h3 className="toco-subblock-title">
-              {editingProductId ? "Edit Barang Jualan" : "Tambah Barang Jualan Baru"}
+              {editingProductId
+                ? isEn ? "Edit Product" : "Edit Barang Jualan"
+                : isEn ? "Add New Product" : "Tambah Barang Jualan Baru"}
             </h3>
             <label className="toco-field">
-              <span>Nama Barang</span>
+              <span>{isEn ? "Product Name" : "Nama Barang"}</span>
               <input
                 type="text"
-                placeholder="Misal: Es Kopi Matcha Oat"
+                placeholder={isEn ? "e.g., Wireless Earbuds / Matcha Latte" : "Misal: Earbuds Wireless / Kopi Matcha"}
                 value={prodTitle}
                 onChange={(e) => setProdTitle(e.target.value)}
                 required
@@ -272,7 +277,7 @@ export default function ProductFlashSaleManager({
             </label>
             <div className="toco-field-row">
               <label className="toco-field">
-                <span>Kategori</span>
+                <span>{isEn ? "Category" : "Kategori"}</span>
                 <input
                   type="text"
                   value={prodCategory}
@@ -281,20 +286,20 @@ export default function ProductFlashSaleManager({
                 />
               </label>
               <label className="toco-field">
-                <span>Harga Normal (Rp)</span>
+                <span>{isEn ? "Normal Price (Rp)" : "Harga Normal (Rp)"}</span>
                 <input
                   type="text"
                   inputMode="numeric"
                   value={prodPrice}
                   onChange={(e) => setProdPrice(formatPriceInput(e.target.value))}
-                  placeholder="Contoh: 25.000"
+                  placeholder="25.000"
                   required
                 />
               </label>
             </div>
             <div className="toco-field-row">
               <label className="toco-field">
-                <span>Stok Tersedia</span>
+                <span>{isEn ? "Available Stock" : "Stok Tersedia"}</span>
                 <input
                   type="number"
                   min={0}
@@ -304,10 +309,10 @@ export default function ProductFlashSaleManager({
                 />
               </label>
               <label className="toco-field">
-                <span>Deskripsi Singkat</span>
+                <span>{isEn ? "Short Description" : "Deskripsi Singkat"}</span>
                 <input
                   type="text"
-                  placeholder="Keterangan produk..."
+                  placeholder={isEn ? "Product details..." : "Keterangan produk..."}
                   value={prodDesc}
                   onChange={(e) => setProdDesc(e.target.value)}
                 />
@@ -315,11 +320,13 @@ export default function ProductFlashSaleManager({
             </div>
             <div className="toco-btn-row">
               <button type="submit" className="toco-btn-yellow">
-                {editingProductId ? "💾 Simpan Perubahan" : "+ Tambah Barang Jualan"}
+                {editingProductId
+                  ? isEn ? "💾 Save Changes" : "💾 Simpan Perubahan"
+                  : isEn ? "+ Add Product" : "+ Tambah Barang Jualan"}
               </button>
               {editingProductId && (
                 <button type="button" className="toco-btn-outline" onClick={resetProductForm}>
-                  Batal
+                  {isEn ? "Cancel" : "Batal"}
                 </button>
               )}
             </div>
@@ -370,12 +377,12 @@ export default function ProductFlashSaleManager({
 
         <div className="toco-crud-split">
           <form className="toco-ai-form" onSubmit={handleCreateCampaign}>
-            <h3 className="toco-subblock-title">1. Buat Campaign Flash Sale</h3>
+            <h3 className="toco-subblock-title">{isEn ? "1. Create Flash Sale Campaign" : "1. Buat Campaign Flash Sale"}</h3>
             <label className="toco-field">
-              <span>Nama Campaign</span>
+              <span>{isEn ? "Campaign Name" : "Nama Campaign"}</span>
               <input
                 type="text"
-                placeholder="Misal: Flash Sale Jam 15.00"
+                placeholder={isEn ? "e.g., 3 PM Flash Sale" : "Misal: Flash Sale Jam 15.00"}
                 value={fsTitle}
                 onChange={(e) => setFsTitle(e.target.value)}
                 required
@@ -383,7 +390,7 @@ export default function ProductFlashSaleManager({
             </label>
             <div className="toco-field-row">
               <label className="toco-field">
-                <span>Durasi (Jam)</span>
+                <span>{isEn ? "Duration (Hours)" : "Durasi (Jam)"}</span>
                 <input
                   type="number"
                   min={1}
@@ -394,28 +401,28 @@ export default function ProductFlashSaleManager({
                 />
               </label>
               <label className="toco-field">
-                <span>Status Awal</span>
+                <span>{isEn ? "Initial Status" : "Status Awal"}</span>
                 <select value={fsStatus} onChange={(e) => setFsStatus(e.target.value)}>
-                  <option value="ACTIVE">ACTIVE (Langsung Jalan)</option>
+                  <option value="ACTIVE">{isEn ? "ACTIVE (Live Now)" : "ACTIVE (Langsung Jalan)"}</option>
                   <option value="DRAFT">DRAFT</option>
                 </select>
               </label>
             </div>
             <button type="submit" className="toco-btn-dark">
-              + Buat Campaign Flash Sale
+              {isEn ? "+ Create Flash Sale Campaign" : "+ Buat Campaign Flash Sale"}
             </button>
           </form>
 
           <form className="toco-ai-form" onSubmit={handleAddProductToFlashSale}>
-            <h3 className="toco-subblock-title">2. Masukkan Barang ke Flash Sale</h3>
+            <h3 className="toco-subblock-title">{isEn ? "2. Assign Product to Flash Sale" : "2. Masukkan Barang ke Flash Sale"}</h3>
             <label className="toco-field">
-              <span>Pilih Campaign Flash Sale</span>
+              <span>{isEn ? "Select Flash Sale Campaign" : "Pilih Campaign Flash Sale"}</span>
               <select
                 value={targetCampaignId}
                 onChange={(e) => setTargetCampaignId(e.target.value)}
                 required
               >
-                {flashSales.length === 0 && <option value="">Belum ada campaign</option>}
+                {flashSales.length === 0 && <option value="">{isEn ? "No campaigns yet" : "Belum ada campaign"}</option>}
                 {flashSales.map((fs) => (
                   <option key={fs.id} value={fs.id}>
                     {fs.title} ({fs.status})
@@ -424,7 +431,7 @@ export default function ProductFlashSaleManager({
               </select>
             </label>
             <label className="toco-field">
-              <span>Pilih Barang Jualan</span>
+              <span>{isEn ? "Select Product" : "Pilih Barang Jualan"}</span>
               <select
                 value={targetProductId}
                 onChange={(e) => setTargetProductId(e.target.value)}
@@ -432,14 +439,14 @@ export default function ProductFlashSaleManager({
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.title} (Normal {formatRupiah(p.price)} • Stok {p.stock})
+                    {p.title} ({formatRupiah(p.price)} • {isEn ? "Stock" : "Stok"} {p.stock})
                   </option>
                 ))}
               </select>
             </label>
             <div className="toco-field-row">
               <label className="toco-field">
-                <span>Harga Promo (Rp)</span>
+                <span>{isEn ? "Promo Price (Rp)" : "Harga Promo (Rp)"}</span>
                 <input
                   type="number"
                   min={500}
@@ -449,7 +456,7 @@ export default function ProductFlashSaleManager({
                 />
               </label>
               <label className="toco-field">
-                <span>Kuota & Maks/Pembeli</span>
+                <span>{isEn ? "Quota & Max/Buyer" : "Kuota & Maks/Pembeli"}</span>
                 <div style={{ display: "flex", gap: "6px" }}>
                   <input
                     type="number"
@@ -471,7 +478,7 @@ export default function ProductFlashSaleManager({
               </label>
             </div>
             <button type="submit" className="toco-btn-yellow">
-              ⚡ Masukkan ke Flash Sale
+              {isEn ? "⚡ Add to Flash Sale" : "⚡ Masukkan ke Flash Sale"}
             </button>
           </form>
         </div>

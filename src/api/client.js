@@ -49,6 +49,8 @@ async function request(path, options = {}) {
 export const api = {
   getSellers: () => request("/sellers"),
   createSeller: (body) => request("/sellers", { method: "POST", body: JSON.stringify(body) }),
+  updateSeller: (id, body) =>
+    request(`/sellers/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }),
   // Products (CRUD + Reviews & Store Trust)
   getProducts: (sellerId = DEFAULT_SELLER_ID) =>
     request(sellerId ? `/products?sellerId=${encodeURIComponent(sellerId)}` : "/products"),

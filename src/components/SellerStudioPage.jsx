@@ -31,7 +31,7 @@ export default function SellerStudioPage({
 
   const openEditStoreModal = () => {
     setEditStoreNameInput(sellerStore?.storeName || sellerStore?.name || "");
-    setEditStoreAddressInput(sellerStore?.address || "");
+    setEditStoreAddressInput(sellerStore?.storeAddress || sellerStore?.address || "");
     setEditError("");
     setIsEditModalOpen(true);
   };
