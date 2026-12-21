@@ -73,6 +73,24 @@ export default function App() {
   const [authUser, setAuthUser] = useState(getSavedAuthUser);
   const [sellerStore, setSellerStore] = useState(null);
   const [sellerLookupDone, setSellerLookupDone] = useState(false);
+  const [storeNameInput, setStoreNameInput] = useState("");
+  const [storeProvince, setStoreProvince] = useState("");
+  const [storeCity, setStoreCity] = useState("");
+  const [storeProvinces, setStoreProvinces] = useState([]);
+  const [storeCities, setStoreCities] = useState([]);
+  const [storeDistricts, setStoreDistricts] = useState([]);
+  const [storeVillages, setStoreVillages] = useState([]);
+  const [storeDistrict, setStoreDistrict] = useState("");
+  const [storeVillage, setStoreVillage] = useState("");
+  const [storePostalCode, setStorePostalCode] = useState("");
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [provinceLoadFailed, setProvinceLoadFailed] = useState(false);
+  const [cityLoadFailed, setCityLoadFailed] = useState(false);
+  const [districtLoadFailed, setDistrictLoadFailed] = useState(false);
+  const [villageLoadFailed, setVillageLoadFailed] = useState(false);
+  const [storeCategory, setStoreCategory] = useState("");
+  const [storePayments, setStorePayments] = useState([]);
+  const [storeCouriers, setStoreCouriers] = useState([]);
   const [storeLoading, setStoreLoading] = useState(false);
   const [storeError, setStoreError] = useState("");
   const [storeSuccess, setStoreSuccess] = useState("");
@@ -198,15 +216,77 @@ export default function App() {
     };
   }, [authUser?.email]);
 
+
   const createMyStore = async (rawName) => {
     const name = String(rawName || "").trim();
     if (!authUser || name.length < 2) return false;
+  useEffect(() => {
+    let active = true;
+    fetch("https://www.emsifa.com/api-wilayah-indonesia/v2/provinces.json")
+      .then((response) => { if (!response.ok) throw new Error("Gagal memuat provinsi"); return response.json(); })
+      .then((payload) => { if (active) setStoreProvinces(Array.isArray(payload) ? payload : payload.data || []); })
+      .catch(() => { if (active) { setStoreProvinces([]); setProvinceLoadFailed(true); } });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!storeProvince) { setStoreCities([]); setStoreCity(""); return undefined; }
+    let active = true;
+    setLocationLoading(true);
+    setCityLoadFailed(false);
+    setStoreCities([]);
+    setStoreCity("");
+    fetch(`https://www.emsifa.com/api-wilayah-indonesia/v2/regencies/${storeProvince}.json`)
+      .then((response) => { if (!response.ok) throw new Error("Gagal memuat kota/kabupaten"); return response.json(); })
+      .then((payload) => { if (active) setStoreCities(Array.isArray(payload) ? payload : payload.data || []); })
+      .catch(() => { if (active) { setStoreCities([]); setCityLoadFailed(true); } })
+      .finally(() => { if (active) setLocationLoading(false); });
+    return () => { active = false; };
+  }, [storeProvince]);
+
+  useEffect(() => {
+    if (!storeCity) { setStoreDistricts([]); setStoreDistrict(""); return undefined; }
+    let active = true;
+    setLocationLoading(true);
+    setDistrictLoadFailed(false);
+    setStoreDistricts([]);
+    setStoreDistrict("");
+    setStoreVillages([]);
+    setStoreVillage("");
+    fetch(`https://www.emsifa.com/api-wilayah-indonesia/v2/districts/${storeCity}.json`)
+      .then((response) => { if (!response.ok) throw new Error("Gagal memuat kecamatan"); return response.json(); })
+      .then((payload) => { if (active) setStoreDistricts(Array.isArray(payload) ? payload : payload.data || []); })
+      .catch(() => { if (active) { setStoreDistricts([]); setDistrictLoadFailed(true); } })
+      .finally(() => { if (active) setLocationLoading(false); });
+    return () => { active = false; };
+  }, [storeCity]);
+
+  useEffect(() => {
+    if (!storeDistrict) { setStoreVillages([]); setStoreVillage(""); return undefined; }
+    let active = true;
+    setLocationLoading(true);
+    setVillageLoadFailed(false);
+    setStoreVillages([]);
+    setStoreVillage("");
+    fetch(`https://www.emsifa.com/api-wilayah-indonesia/v2/villages/${storeDistrict}.json`)
+      .then((response) => { if (!response.ok) throw new Error("Gagal memuat kelurahan"); return response.json(); })
+      .then((payload) => { if (active) setStoreVillages(Array.isArray(payload) ? payload : payload.data || []); })
+      .catch(() => { if (active) { setStoreVillages([]); setVillageLoadFailed(true); } })
+      .finally(() => { if (active) setLocationLoading(false); });
+    return () => { active = false; };
+  }, [storeDistrict]);
+
+  const createMyStore = async (event) => {
+    event.preventDefault();
+    const name = storeNameInput.trim();
+    if (!authUser || name.length < 2 || !storeProvince || !storeCity || !storeDistrict || !storeVillage || !storeCategory || storePayments.length === 0 || storeCouriers.length === 0) return;
     setStoreLoading(true);
     setStoreError("");
     setStoreSuccess("");
     try {
       const store = await api.createSeller({ name: authUser.username, storeName: name, email: authUser.email });
       saveStoreProfileOverride(authUser.email, { storeName: store.storeName || name, address: "" });
+      try { localStorage.setItem(`toco_store_setup_${authUser.email.toLowerCase()}`, JSON.stringify({ province: storeProvinces.find((item) => item.id === storeProvince)?.name, city: storeCities.find((item) => item.id === storeCity)?.name, district: storeDistricts.find((item) => item.id === storeDistrict)?.name, village: storeVillages.find((item) => item.id === storeVillage)?.name, postalCode: storeVillages.find((item) => item.id === storeVillage)?.postal_code || storePostalCode, category: storeCategory, paymentMethods: storePayments, couriers: storeCouriers })); } catch {}
       setSellerStore(store);
       setActiveSellerId(store.id);
       setStoreSuccess(`Toko "${store.storeName || name}" berhasil dibuat dan aktif!`);
@@ -251,18 +331,49 @@ export default function App() {
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  // Detail Khusus Skenario 1 (Take Away)
-  const [pickupTime, setPickupTime] = useState("Sekarang (~8 menit)");
+  // Detail Pengiriman / Pesan Antar
+  const [deliveryMethod, setDeliveryMethod] = useState("ojek"); // "ojek" | "kurir" | "pickup"
+  const [deliveryRoute, setDeliveryRoute] = useState("dekat"); // "dekat" | "sedang" | "jauh"
+  const [deliveryAddress, setDeliveryAddress] = useState("");
 
   // Detail Khusus Skenario 2 (Nongkrong / WFC)
   const [tableNumber, setTableNumber] = useState("Meja 04 (Bar Window - Colokan)");
   const [wfcNeeds, setWfcNeeds] = useState(["Dekat Stopkontak", "Wi-Fi Kencang"]);
 
   // Payment & Tracking Status
-  const paymentMethod = "QRIS";
+  const [paymentMethod, setPaymentMethod] = useState("QRIS");
+  const [copiedNumber, setCopiedNumber] = useState(false);
   const [pendingPayment, setPendingPayment] = useState(null);
+  const [transferRefInput, setTransferRefInput] = useState("");
+  const [transferNotice, setTransferNotice] = useState("");
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [isPaymentSuccessOpen, setIsPaymentSuccessOpen] = useState(false);
   const [activeOrder, setActiveOrder] = useState(null);
+
+  // Auto-poll status pembayaran dari backend (hanya jadi PAID jika Seller sudah konfirmasi transfer masuk)
+  useEffect(() => {
+    if (!pendingPayment?.id || isPaymentSuccessOpen) return undefined;
+    let active = true;
+    const checkStatus = async () => {
+      try {
+        const res = await api.getOrderStatus(pendingPayment.id);
+        if (!active) return;
+        if (res.status === "PAID") {
+          setIsPaymentSuccessOpen(true);
+        } else if (res.status === "CANCELLED") {
+          setPendingPayment(null);
+          setTransferNotice("");
+        }
+      } catch {
+        // Ignore transient network errors while waiting
+      }
+    };
+    const timer = setInterval(checkStatus, 2500);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [pendingPayment?.id, isPaymentSuccessOpen]);
 
   useEffect(() => {
     const onHashChange = () => setActivePage(getPageFromHash());
@@ -405,8 +516,23 @@ export default function App() {
   const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
   const totalPrice = cart.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
 
-  const handleCheckout = () => {
-    if (cart.length === 0) return;
+  const DELIVERY_METHOD_LABELS = {
+    ojek: "Diantar Ojek Online (Gojek / Grab)",
+    kurir: "Kurir Toko / Express",
+    pickup: "Ambil Sendiri di Toko",
+  };
+  const DELIVERY_ROUTE_ETA = {
+    dekat: { label: "Jalur Dekat (< 2 km)", eta: "Estimasi ~10–15 menit" },
+    sedang: { label: "Jalur Menengah (2–5 km)", eta: "Estimasi ~20–30 menit" },
+    jauh: { label: "Jalur Jauh / Padat (5–10 km)", eta: "Estimasi ~35–50 menit" },
+  };
+
+  const handleCheckout = async () => {
+    if (cart.length === 0 || checkoutLoading) return;
+    if (serviceMode === "takeaway" && deliveryMethod !== "pickup" && !deliveryAddress.trim()) {
+      window.alert("Mohon isi alamat pengantaran terlebih dahulu.");
+      return;
+    }
 
     const grossTotal = cart.reduce((sum, item) => {
       const base = item.originalUnitPrice || item.unitPrice;
@@ -427,14 +553,83 @@ export default function App() {
       payment: paymentMethod,
       detailInfo: serviceMode === "takeaway" ? `Ambil: ${pickupTime}` : `${tableNumber} • ${wfcNeeds.length > 0 ? wfcNeeds.join(", ") : "Area Reguler"}`,
     };
+    let detailInfo = "";
+    if (serviceMode === "takeaway") {
+      if (deliveryMethod === "pickup") {
+        detailInfo = DELIVERY_METHOD_LABELS.pickup;
+      } else {
+        const routeInfo = DELIVERY_ROUTE_ETA[deliveryRoute] || DELIVERY_ROUTE_ETA.dekat;
+        detailInfo = `${DELIVERY_METHOD_LABELS[deliveryMethod]} • ${routeInfo.label} (${routeInfo.eta}) • Tujuan: ${deliveryAddress.trim()}`;
+      }
+    } else {
+      detailInfo = `${tableNumber} • ${wfcNeeds.length > 0 ? wfcNeeds.join(", ") : "Area Reguler"}`;
+    }
 
-    setPendingPayment(orderSummary);
-    setIsCartOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setIsPaymentSuccessOpen(false);
+    setActiveOrder(null);
+    setCheckoutLoading(true);
+    try {
+      const created = await api.createOrder({
+        sellerId: sellerStore?.id || "seller-demo-1",
+        buyerName: authUser?.username || "Pembeli",
+        buyerEmail: authUser?.email || null,
+        outletName: currentOutletObj.name,
+        outletArea: currentOutletObj.area,
+        detailInfo,
+        paymentMethod,
+        totalAmount: totalPrice,
+        items: [...cart],
+      });
+
+      setPendingPayment({
+        id: created.id,
+        code: created.orderCode,
+        mode: serviceMode,
+        outletId: currentOutletObj.id,
+        outletName: currentOutletObj.name,
+        outletArea: currentOutletObj.area,
+        items: [...cart],
+        grossTotal,
+        discountAmount,
+        total: totalPrice,
+        payment: paymentMethod,
+        detailInfo,
+        transferRef: null,
+      });
+      setTransferRefInput("");
+      setTransferNotice("");
+      setCopiedNumber(false);
+      setIsCartOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      window.alert(err?.message || "Gagal membuat pesanan pembayaran.");
+    } finally {
+      setCheckoutLoading(false);
+    }
   };
 
-  const handleConfirmQrPayment = () => {
-    setIsPaymentSuccessOpen(true);
+  const handleSubmitTransferProof = async (e) => {
+    e.preventDefault();
+    if (!pendingPayment?.id || !transferRefInput.trim()) return;
+    try {
+      const updated = await api.submitTransferProof(pendingPayment.id, transferRefInput.trim());
+      setPendingPayment((prev) => (prev ? { ...prev, transferRef: updated.transferRef } : prev));
+      setTransferNotice(
+        "Info transfer terkirim! Pembayaran akan otomatis berhasil setelah dana masuk dikonfirmasi oleh Seller."
+      );
+      setTransferRefInput("");
+    } catch (err) {
+      window.alert(err?.message || "Gagal mengirim info transfer.");
+    }
+  };
+
+  const handleCancelPendingPayment = async () => {
+    if (pendingPayment?.id) {
+      await api.cancelOrder(pendingPayment.id).catch(() => {});
+    }
+    setPendingPayment(null);
+    setTransferNotice("");
+    setIsPaymentSuccessOpen(false);
   };
 
   const handleClosePaymentSuccess = () => {
@@ -452,6 +647,28 @@ export default function App() {
     return <AuthPage onAuthSuccess={handleAuthSuccess} initialMode={initialAuthMode} />;
   }
 
+  if (!sellerStore) {
+    if (!sellerLookupDone) return <main className="auth-shell"><section className="auth-card" style={{ maxWidth: 560, margin: "10vh auto" }}><p>Memuat toko akun...</p></section></main>;
+    return <main className="auth-shell"><section className="auth-card" style={{ maxWidth: 560, margin: "10vh auto" }}>
+      <span className="auth-eyebrow">PERSIAPAN TOKO</span>
+      <h2>Buat toko Anda terlebih dahulu</h2>
+      <p>Dengan toko sendiri, produk dan sesi live Anda tercatat sebagai milik akun ini. AI juga dapat membandingkannya dengan toko lain.</p>
+      <form className="auth-form" onSubmit={createMyStore}>
+        <div className="auth-field"><label htmlFor="store-name">Nama toko</label><input id="store-name" value={storeNameInput} onChange={(e) => setStoreNameInput(e.target.value)} placeholder="Contoh: Serba Ada Store" minLength={2} required /></div>
+        <div className="auth-field"><label htmlFor="store-province">Provinsi</label><select id="store-province" value={storeProvince} onChange={(e) => setStoreProvince(e.target.value)} required><option value="">{provinceLoadFailed ? "Daftar provinsi gagal dimuat" : storeProvinces.length ? "Pilih provinsi" : "Memuat daftar provinsi..."}</option>{storeProvinces.map((province) => <option key={province.id} value={province.id}>{province.name}</option>)}</select></div>
+        <div className="auth-field"><label htmlFor="store-city">Kota/Kabupaten</label><select id="store-city" value={storeCity} onChange={(e) => setStoreCity(e.target.value)} disabled={!storeProvince || locationLoading} required><option value="">{locationLoading ? "Memuat kota/kabupaten..." : cityLoadFailed ? "Daftar kota/kabupaten gagal dimuat" : "Pilih kota/kabupaten"}</option>{storeCities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}</select></div>
+        <div className="auth-field"><label htmlFor="store-district">Kecamatan</label><select id="store-district" value={storeDistrict} onChange={(e) => setStoreDistrict(e.target.value)} disabled={!storeCity || locationLoading} required><option value="">{locationLoading && storeCity ? "Memuat kecamatan..." : districtLoadFailed ? "Daftar kecamatan gagal dimuat" : "Pilih kecamatan"}</option>{storeDistricts.map((district) => <option key={district.id} value={district.id}>{district.name}</option>)}</select></div>
+        <div className="auth-field"><label htmlFor="store-village">Kelurahan/Desa</label><select id="store-village" value={storeVillage} onChange={(e) => { setStoreVillage(e.target.value); setStorePostalCode(""); }} disabled={!storeDistrict || locationLoading} required><option value="">{locationLoading && storeDistrict ? "Memuat kelurahan/desa..." : villageLoadFailed ? "Daftar kelurahan/desa gagal dimuat" : "Pilih kelurahan/desa"}</option>{storeVillages.map((village) => <option key={village.id} value={village.id}>{village.name}</option>)}</select></div>
+        <div className="auth-field"><label htmlFor="store-postal-code">Kode pos</label><input id="store-postal-code" inputMode="numeric" maxLength={5} value={storeVillages.find((village) => village.id === storeVillage)?.postal_code || storePostalCode} onChange={(e) => setStorePostalCode(e.target.value.replace(/\D/g, "").slice(0, 5))} placeholder="Terisi otomatis setelah kelurahan dipilih" required /></div>
+        <div className="auth-field"><label htmlFor="store-category">Apa yang ingin dijual?</label><select id="store-category" value={storeCategory} onChange={(e) => setStoreCategory(e.target.value)} required><option value="">Pilih kategori</option>{[...CATEGORY_CARDS.filter((category) => category.id !== "Semua").map((category) => category.label), "Pakaian & Aksesori", "Elektronik & Gadget", "Olahraga & Outdoor", "Kendaraan & Aksesori"].map((category) => <option key={category} value={category}>{category}</option>)}<option value="Lainnya">Lainnya</option></select></div>
+        <fieldset className="auth-field"><legend>Metode pembayaran yang diterima</legend><div className="option-row">{["Transfer Bank", "QRIS", "E-Wallet", "COD"].map((method) => <label key={method} className="opt-btn"><input type="checkbox" checked={storePayments.includes(method)} onChange={(e) => setStorePayments((current) => e.target.checked ? [...current, method] : current.filter((item) => item !== method))} /> {method}</label>)}</div></fieldset>
+        <fieldset className="auth-field"><legend>Kurir yang digunakan</legend><div className="option-row">{["JNE", "J&T Express", "SiCepat", "Anteraja", "Pos Indonesia", "Kurir toko"].map((courier) => <label key={courier} className="opt-btn"><input type="checkbox" checked={storeCouriers.includes(courier)} onChange={(e) => setStoreCouriers((current) => e.target.checked ? [...current, courier] : current.filter((item) => item !== courier))} /> {courier}</label>)}</div></fieldset>
+        <button className="auth-submit-btn" disabled={storeLoading}>{storeLoading ? "Membuat toko..." : "Buat toko dan lanjutkan"}</button>
+      </form>
+      <p className="muted">Anda bisa mulai menambahkan produk, video, dan sesi live setelah toko dibuat.</p>
+    </section></main>;
+  }
+
   // Halaman Pembayaran QR sebelum Status Pesanan
   if (pendingPayment) {
     return (
@@ -465,17 +682,14 @@ export default function App() {
                     <span className="toco-brand-badge">toco</span>
                     <span className="brand-title">toco market</span>
                   </div>
-                  <span className="brand-sub">Pembayaran QRIS</span>
+                  <span className="brand-sub">Pembayaran {pendingPayment.payment}</span>
                 </div>
               </div>
 
               <button
                 type="button"
                 className="btn-outline"
-                onClick={() => {
-                  setPendingPayment(null);
-                  setIsPaymentSuccessOpen(false);
-                }}
+                onClick={handleCancelPendingPayment}
               >
                 ← Kembali
               </button>
@@ -486,14 +700,18 @@ export default function App() {
         <div className="page-container">
           <main className="tracking-container">
             <div className="tracking-card qr-payment-card">
-              <span className="mode-pill">Pembayaran QRIS</span>
+              <span className="mode-pill">Pembayaran {pendingPayment.payment}</span>
               <p className="outlet-label">
                 {pendingPayment.outletName} • {pendingPayment.outletArea}
+              </p>
+              <p className="muted" style={{ fontSize: "12.5px", marginTop: "4px" }}>
+                {pendingPayment.detailInfo}
               </p>
               <h1 className="qr-payment-amount">{formatRupiah(pendingPayment.total)}</h1>
               <p className="qr-payment-code">Kode Pesanan: {pendingPayment.code}</p>
 
-              <div className="qr-code-frame" aria-label="Kode QR pembayaran QRIS">
+              {pendingPayment.payment === "QRIS" ? (
+                <div className="qr-code-frame" aria-label="Kode QR pembayaran QRIS">
                 <svg className="qr-code-svg" viewBox="0 0 29 29" role="img" aria-label="QR Code QRIS toco market">
                   <rect width="29" height="29" fill="#ffffff" />
                   {/* Top-left finder */}
@@ -547,6 +765,41 @@ export default function App() {
                 </svg>
                 <span className="qr-code-caption">Scan QRIS menggunakan e-wallet atau mobile banking</span>
               </div>
+              ) : (
+                <div
+                  className="qr-code-frame"
+                  style={{ padding: "16px", background: "#fffbeb", border: "1.5px solid #facc15", borderRadius: "14px" }}
+                >
+                  <strong style={{ fontSize: "14px", color: "#111827" }}>
+                    Transfer ke {pendingPayment.payment} Tujuan
+                  </strong>
+                  <div
+                    style={{
+                      fontSize: "22px",
+                      fontWeight: 800,
+                      letterSpacing: "1px",
+                      color: "#111827",
+                      margin: "6px 0",
+                    }}
+                  >
+                    085730426710
+                  </div>
+                  <small style={{ color: "#4b5563", marginBottom: "8px" }}>
+                    a.n. {pendingPayment.outletName} • Nominal pas: {formatRupiah(pendingPayment.total)}
+                  </small>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => {
+                      navigator.clipboard?.writeText("085730426710");
+                      setCopiedNumber(true);
+                      setTimeout(() => setCopiedNumber(false), 2000);
+                    }}
+                  >
+                    {copiedNumber ? "✓ Nomor Disalin" : "📋 Salin Nomor 085730426710"}
+                  </button>
+                </div>
+              )}
 
               <div className="order-receipt">
                 <h3>Ringkasan Item ({pendingPayment.items.reduce((s, i) => s + i.qty, 0)} item)</h3>
@@ -564,16 +817,42 @@ export default function App() {
               </div>
 
               <div className="qr-payment-actions">
-                <button type="button" className="btn-primary full-width" onClick={handleConfirmQrPayment}>
-                  Saya Sudah Bayar
-                </button>
+                <div className="studio-alert" style={{ background: "#fffbeb", color: "#92400e", border: "1px solid #fde68a", textAlign: "left" }}>
+                  <strong>⏳ Menunggu Transfer &amp; Verifikasi Dana Masuk</strong>
+                  <p style={{ fontSize: "12.5px", margin: "4px 0 0" }}>
+                    Kode Pesanan: <code>{pendingPayment.code}</code> • Pembayaran akan otomatis berhasil setelah transfer Anda masuk dan dikonfirmasi oleh Seller.
+                  </p>
+                  {pendingPayment.transferRef && (
+                    <p style={{ fontSize: "12px", margin: "4px 0 0" }}>
+                      Bukti/Ref terkirim: <b>{pendingPayment.transferRef}</b>
+                    </p>
+                  )}
+                </div>
+
+                <form onSubmit={handleSubmitTransferProof} style={{ display: "flex", gap: "8px", width: "100%" }}>
+                  <input
+                    type="text"
+                    placeholder="Isi nama pengirim / no. ref transfer setelah bayar..."
+                    value={transferRefInput}
+                    onChange={(e) => setTransferRefInput(e.target.value)}
+                    required
+                    style={{ flex: 1, padding: "9px 12px", borderRadius: "10px", border: "1px solid #d1d5db", fontSize: "13px" }}
+                  />
+                  <button type="submit" className="btn-primary" style={{ whiteSpace: "nowrap" }}>
+                    Kirim Bukti
+                  </button>
+                </form>
+
+                {transferNotice && (
+                  <div className="studio-alert success" style={{ width: "100%" }}>
+                    {transferNotice}
+                  </div>
+                )}
+
                 <button
                   type="button"
                   className="btn-outline full-width"
-                  onClick={() => {
-                    setPendingPayment(null);
-                    setIsPaymentSuccessOpen(false);
-                  }}
+                  onClick={handleCancelPendingPayment}
                 >
                   Batalkan Pembayaran
                 </button>
@@ -728,6 +1007,43 @@ export default function App() {
                 </button>
                 <button type="button" className="btn-outline" onClick={() => navigateTo("home")}>
                   ← Halaman Buyer
+            <div className="top-bar-actions">
+              <select
+                className="outlet-select"
+                aria-label="Pilih outlet aktif"
+                value={selectedOutlet}
+                onChange={(e) => setSelectedOutlet(e.target.value)}
+              >
+                {OUTLETS.map((outlet) => (
+                  <option key={outlet.id} value={outlet.id}>
+                    {outlet.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`}
+                aria-label="Buka chat Tocomin"
+                aria-expanded={isAiChatOpen}
+                onClick={() => setIsAiChatOpen((prev) => !prev)}
+                title="Tocomin, asisten toko"
+              >
+                <span className="ai-logo-mark" aria-hidden="true">
+                  T
+                </span>
+                <span>Tocomin</span>
+              </button>
+              <button type="button" className="studio-launch-btn" onClick={() => openStudio("live")}>
+                Seller Studio
+              </button>
+              <div className="user-session-pill" title={`${authUser.username} (${authUser.email})`}>
+                <span className="user-session-avatar" aria-hidden="true">
+                  {(authUser.username || authUser.email || "U").slice(0, 1).toUpperCase()}
+                </span>
+                <span className="user-session-name">{authUser.username}</span>
+                <button type="button" className="user-logout-btn" onClick={requestLogout}>
+                  Keluar
+>>>>>>> 0cb845cc928ca61efa4aefb322513d691f1cf553
                 </button>
               </div>
             </div>
@@ -1207,8 +1523,63 @@ export default function App() {
                       {time}
                     </button>
                   ))}
+              <>
+                <div className="option-group">
+                  <label>Metode Pengiriman / Pesan Antar</label>
+                  <div className="option-row">
+                    {[
+                      { id: "ojek", label: "🛵 Ojek Online" },
+                      { id: "kurir", label: "📦 Kurir Toko" },
+                      { id: "pickup", label: "🏪 Ambil Sendiri" },
+                    ].map((opt) => (
+                      <button
+                        type="button"
+                        key={opt.id}
+                        className={`opt-btn ${deliveryMethod === opt.id ? "selected" : ""}`}
+                        onClick={() => setDeliveryMethod(opt.id)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+>>>>>>> 0cb845cc928ca61efa4aefb322513d691f1cf553
                 </div>
-              </div>
+
+                {deliveryMethod !== "pickup" && (
+                  <>
+                    <div className="option-group">
+                      <label>Estimasi Waktu Pengantaran (Tergantung Jalur Tempuh)</label>
+                      <div className="option-row">
+                        {[
+                          { id: "dekat", label: "< 2 km (~10–15 mnt)" },
+                          { id: "sedang", label: "2–5 km (~20–30 mnt)" },
+                          { id: "jauh", label: "5–10 km (~35–50 mnt)" },
+                        ].map((route) => (
+                          <button
+                            type="button"
+                            key={route.id}
+                            className={`opt-btn ${deliveryRoute === route.id ? "selected" : ""}`}
+                            onClick={() => setDeliveryRoute(route.id)}
+                          >
+                            {route.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="option-group">
+                      <label>Alamat Pengantaran</label>
+                      <input
+                        type="text"
+                        className="text-input"
+                        placeholder="Contoh: Jl. Raya Cisauk No. 12 (Patokan gerbang hijau)"
+                        value={deliveryAddress}
+                        onChange={(e) => setDeliveryAddress(e.target.value)}
+                      />
+                    </div>
+                  </>
+                )}
+              </>
             ) : (
               <>
                 <div className="option-group">
@@ -1234,13 +1605,34 @@ export default function App() {
               </>
             )}
 
+            <div className="option-group">
+              <label>Metode Pembayaran</label>
+              <div className="option-row">
+                {["QRIS", "GoPay", "DANA", "OVO", "ShopeePay", "Transfer Bank"].map((method) => (
+                  <button
+                    type="button"
+                    key={method}
+                    className={`opt-btn ${paymentMethod === method ? "selected" : ""}`}
+                    onClick={() => setPaymentMethod(method)}
+                  >
+                    {method}
+                  </button>
+                ))}
+              </div>
+              {paymentMethod !== "QRIS" && (
+                <small className="muted" style={{ display: "block", marginTop: "6px" }}>
+                  Nomor tujuan {paymentMethod}: <b>085730426710</b> (konfirmasi otomatis setelah dana masuk diverifikasi Seller).
+                </small>
+              )}
+            </div>
+
             <div className="checkout-total-box">
               <span>Total Harga Barang</span>
               <strong>{formatRupiah(totalPrice)}</strong>
             </div>
 
-            <button type="button" className="btn-primary full-width" onClick={handleCheckout}>
-              Bayar & Proses Pesanan
+            <button type="button" className="btn-primary full-width" onClick={handleCheckout} disabled={checkoutLoading}>
+              {checkoutLoading ? "Membuat pesanan..." : `Bayar via ${paymentMethod} • ${formatRupiah(totalPrice)}`}
             </button>
           </div>
         </div>

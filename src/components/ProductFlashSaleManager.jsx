@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, DEFAULT_SELLER_ID } from "../api/client";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
+const formatPriceInput = (value) => String(value).replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
 export default function ProductFlashSaleManager({
   refreshKey = 0,
@@ -10,6 +11,7 @@ export default function ProductFlashSaleManager({
 }) {
   const [products, setProducts] = useState([]);
   const [flashSales, setFlashSales] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [statusMsg, setStatusMsg] = useState({ type: "", text: "" });
 
   // Product CRUD form
@@ -36,12 +38,14 @@ export default function ProductFlashSaleManager({
 
   const loadData = async () => {
     try {
-      const [prods, sales] = await Promise.all([
+      const [prods, sales, orderList] = await Promise.all([
         api.getProducts(DEFAULT_SELLER_ID),
         api.getFlashSales(DEFAULT_SELLER_ID),
+        api.getOrders("").catch(() => []),
       ]);
       setProducts(prods);
       setFlashSales(sales);
+      setOrders(Array.isArray(orderList) ? orderList : []);
 
       if (prods.length > 0 && !targetProductId) {
         setTargetProductId(prods[0].id);
@@ -57,6 +61,26 @@ export default function ProductFlashSaleManager({
   useEffect(() => {
     loadData();
   }, [refreshKey]);
+
+  const handleConfirmOrderPayment = async (orderId) => {
+    try {
+      await api.confirmOrderPayment(orderId);
+      await loadData();
+      showNotice("success", "Pembayaran dikonfirmasi lunas! Layar buyer otomatis diperbarui.");
+    } catch (err) {
+      showNotice("error", err.message);
+    }
+  };
+
+  const handleCancelOrder = async (orderId) => {
+    try {
+      await api.cancelOrder(orderId);
+      await loadData();
+      showNotice("success", "Pesanan dibatalkan.");
+    } catch (err) {
+      showNotice("error", err.message);
+    }
+  };
 
   // --- Product CRUD Handlers ---
   const resetProductForm = () => {
@@ -74,7 +98,7 @@ export default function ProductFlashSaleManager({
       const payload = {
         title: prodTitle.trim(),
         category: prodCategory.trim() || "Umum",
-        price: Number(prodPrice),
+        price: Number(String(prodPrice).replace(/\D/g, "")),
         stock: Number(prodStock),
         description: prodDesc.trim(),
       };
@@ -101,7 +125,7 @@ export default function ProductFlashSaleManager({
     setEditingProductId(prod.id);
     setProdTitle(prod.title);
     setProdCategory(prod.category);
-    setProdPrice(String(prod.price));
+    setProdPrice(formatPriceInput(prod.price));
     setProdStock(String(prod.stock));
     setProdDesc(prod.description || "");
   };
@@ -257,10 +281,11 @@ export default function ProductFlashSaleManager({
               <label className="toco-field">
                 <span>Harga Normal (Rp)</span>
                 <input
-                  type="number"
-                  min={1000}
+                  type="text"
+                  inputMode="numeric"
                   value={prodPrice}
-                  onChange={(e) => setProdPrice(e.target.value)}
+                  onChange={(e) => setProdPrice(formatPriceInput(e.target.value))}
+                  placeholder="Contoh: 25.000"
                   required
                 />
               </label>
@@ -491,6 +516,71 @@ export default function ProductFlashSaleManager({
             ))}
           </div>
         </div>
+      </section>
+
+      {/* SESSION: VERIFIKASI PEMBAYARAN TRANSFER (SELLER) */}
+      <section id="seller-orders-section" className="toco-section">
+        <div className="toco-section-header">
+          <div>
+            <div className="toco-eyebrow">VERIFIKASI PEMBAYARAN TRANSFER</div>
+            <h2 className="toco-section-title">Konfirmasi Dana Masuk Buyer ({orders.length})</h2>
+            <p className="toco-section-sub">
+              Buyer tidak dapat menyelesaikan pembayaran sendiri. Konfirmasi pesanan di bawah setelah transfer dari buyer benar-benar masuk.
+            </p>
+          </div>
+          <button type="button" className="toco-btn-outline" onClick={loadData}>
+            ↻ Refresh Pesanan
+          </button>
+        </div>
+
+        {orders.length === 0 ? (
+          <p className="muted">Belum ada pesanan masuk.</p>
+        ) : (
+          <div className="studio-list">
+            {orders.map((ord) => (
+              <div key={ord.id} className="studio-item-card" style={{ flexDirection: "column", gap: "6px" }}>
+                <div style={{ width: "100%", display: "flex", justifyContent: "space-between", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                  <div>
+                    <strong>
+                      {ord.orderCode} • {ord.buyerName} ({formatRupiah(ord.totalAmount)}) — {ord.paymentMethod}
+                    </strong>
+                    <small className="muted" style={{ display: "block" }}>
+                      {ord.detailInfo || ord.outletName} • {new Date(ord.createdAt).toLocaleString("id-ID")} • Status:{" "}
+                      <b style={{ color: ord.status === "PAID" ? "#166534" : ord.status === "CANCELLED" ? "#b91c1c" : "#b45309" }}>
+                        {ord.status === "PENDING_PAYMENT" ? "⏳ Menunggu Transfer" : ord.status === "PAID" ? "✅ Lunas (Terverifikasi)" : "❌ Dibatalkan"}
+                      </b>
+                    </small>
+                    {ord.transferRef && (
+                      <small style={{ display: "block", color: "#1d4ed8", fontWeight: 600 }}>
+                        Bukti/Ref Transfer: {ord.transferRef}
+                      </small>
+                    )}
+                  </div>
+                  <div className="studio-actions">
+                    {ord.status === "PENDING_PAYMENT" && (
+                      <>
+                        <button
+                          type="button"
+                          className="toco-btn-yellow"
+                          onClick={() => handleConfirmOrderPayment(ord.id)}
+                        >
+                          ✅ Konfirmasi Dana Masuk
+                        </button>
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={() => handleCancelOrder(ord.id)}
+                        >
+                          Batalkan
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </>
   );

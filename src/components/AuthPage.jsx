@@ -195,13 +195,13 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
             <span className="brand-title">toco market</span>
           </div>
           <span className="auth-eyebrow">MARKETPLACE &amp; SELLER HUB • 0% ADMIN</span>
-          <h1 className="auth-hero-title">Satu akun untuk pesan kopi favorit, tonton live &amp; short video, hingga kelola toko.</h1>
-          <p className="auth-hero-desc">Nikmati promo Flash Sale harian, konsultasi AI Seller, dan pengalaman belanja cepat tanpa biaya admin.</p>
+          <h1 className="auth-hero-title">Satu akun untuk belanja berbagai kebutuhan, tonton live &amp; short video, hingga kelola toko.</h1>
+          <p className="auth-hero-desc">Jual dan temukan beragam produk di marketplace, nikmati Flash Sale, konsultasi AI Seller, dan pengalaman belanja cepat.</p>
 
           <ul className="auth-feature-list">
             <li>
               <span className="auth-feature-dot" aria-hidden="true" />
-              <span>Akses cepat katalog kopi, camilan &amp; Flash Sale</span>
+              <span>Akses beragam kategori produk &amp; Flash Sale</span>
             </li>
             <li>
               <span className="auth-feature-dot" aria-hidden="true" />
@@ -226,7 +226,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
 
           <div className="auth-card-head">
             <h2>{mode === "login" ? "Selamat Datang Kembali" : "Buat Akun toco market"}</h2>
-            <p>{mode === "login" ? "Masukkan email dan password akunmu untuk masuk ke tocoffee." : "Lengkapi data di bawah ini untuk mulai belanja dan berjualan di tocoffee."}</p>
+            <p>{mode === "login" ? "Masukkan email dan password akunmu untuk masuk ke toco market." : "Lengkapi data di bawah ini untuk mulai belanja dan berjualan di marketplace."}</p>
           </div>
 
           {infoMsg && (
@@ -282,7 +282,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
             <form className="auth-form" onSubmit={handleRegisterSubmit} noValidate>
               <div className="auth-field">
                 <label htmlFor="reg-username">Username</label>
-                <input id="reg-username" type="text" autoComplete="username" placeholder="Contoh: user_coffee" value={regUsername} onChange={(e) => setRegUsername(e.target.value)} disabled={submitting} required />
+                <input id="reg-username" type="text" autoComplete="username" placeholder="Contoh: seller_anda" value={regUsername} onChange={(e) => setRegUsername(e.target.value)} disabled={submitting} required />
               </div>
 
               <div className="auth-field">
