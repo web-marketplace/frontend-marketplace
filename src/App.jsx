@@ -11,7 +11,9 @@ import AuthPage from "./components/AuthPage";
 import { api, setActiveSellerId } from "./api/client";
 import "./App.css";
 
-const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
+const formatRupiah = (num) => (typeof num === "number" && Number.isFinite(num) ? "Rp" + num.toLocaleString("id-ID") : "Harga tidak tertera");
+
+const DRINK_CATEGORIES = new Set(["Signature Coffee", "Non-Coffee", "Paket Bundle"]);
 
 const AUTH_SESSION_KEY = "tocoffee_auth_session";
 const VALID_PAGES = ["home", "flash-sale", "products", "live-video", "short", "feedback"];
@@ -60,34 +62,40 @@ export default function App() {
     }
   };
 
-  // Auto-sync katalog beranda dari backend /api/products
+  // Auto-sync katalog beranda: gabungkan katalog spreadsheet (MENU_ITEMS) + produk dari backend /api/products
   useEffect(() => {
     let active = true;
     api
       .getProducts("")
       .then((prods) => {
         if (!active || !Array.isArray(prods) || prods.length === 0) return;
-        const fallbackMap = new Map(MENU_ITEMS.map((m) => [m.id, m]));
-        const mapped = prods.map((p) => {
-          const base = fallbackMap.get(p.id);
-          return {
+        const existingKeys = new Set(
+          MENU_ITEMS.flatMap((m) => [m.id, m.name.trim().toLowerCase()])
+        );
+        const backendExtras = prods
+          .filter((p) => {
+            const titleKey = (p.title || "").trim().toLowerCase();
+            return !existingKeys.has(p.id) && (!titleKey || !existingKeys.has(titleKey));
+          })
+          .map((p) => ({
             id: p.id,
             name: p.title,
-            category: p.category || base?.category || "Signature Coffee",
-            price: p.price,
-            originalPrice: base?.originalPrice || null,
-            discountLabel: base?.discountLabel || "",
-            soldCount: base?.soldCount || `Stok ${p.stock ?? 0}`,
-            stockNote: p.stock <= 5 ? `Sisa ${p.stock}` : base?.stockNote || "",
-            thumbBg: base?.thumbBg || "#fff3d1",
-            thumbLabel: base?.thumbLabel || (p.title || "PROD").slice(0, 4).toUpperCase(),
-            desc: p.description || base?.desc || "Produk pilihan dari seller marketplace.",
-          };
-        });
-        setCatalogItems(mapped);
+            category: p.category || "Makanan & Minuman",
+            price: typeof p.price === "number" ? p.price : null,
+            priceLabel: typeof p.price === "number" ? formatRupiah(p.price) : "Tidak tertera",
+            originalPrice: null,
+            discountLabel: "",
+            soldNumber: null,
+            soldCount: `Stok ${p.stock ?? 0}`,
+            stockNote: p.stock <= 5 ? `Sisa ${p.stock}` : "Produk Seller",
+            thumbBg: "#fff3d1",
+            thumbLabel: (p.title || "PROD").slice(0, 4).toUpperCase(),
+            desc: p.description || "Produk pilihan dari seller marketplace.",
+          }));
+        setCatalogItems([...MENU_ITEMS, ...backendExtras]);
       })
       .catch(() => {
-        // Keep fallback MENU_ITEMS if backend offline
+        // Keep MENU_ITEMS if backend offline
       });
     return () => {
       active = false;
@@ -151,6 +159,7 @@ export default function App() {
   const serviceMode = "takeaway";
   const [selectedOutlet, setSelectedOutlet] = useState(OUTLETS[0].id);
   const [activeCategory, setActiveCategory] = useState("Semua");
+  const [sortBy, setSortBy] = useState("default");
 
   // State Modal Kustomisasi Item
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -171,7 +180,9 @@ export default function App() {
   const [wfcNeeds, setWfcNeeds] = useState(["Dekat Stopkontak", "Wi-Fi Kencang"]);
 
   // Payment & Tracking Status
-  const [paymentMethod, setPaymentMethod] = useState("QRIS");
+  const paymentMethod = "QRIS";
+  const [pendingPayment, setPendingPayment] = useState(null);
+  const [isPaymentSuccessOpen, setIsPaymentSuccessOpen] = useState(false);
   const [activeOrder, setActiveOrder] = useState(null);
 
   useEffect(() => {
@@ -219,6 +230,8 @@ export default function App() {
     }
     setIsLogoutConfirmOpen(false);
     setAuthUser(null);
+    setPendingPayment(null);
+    setIsPaymentSuccessOpen(false);
     setActiveOrder(null);
     setIsAiChatOpen(false);
     setIsStudioOpen(false);
@@ -227,18 +240,42 @@ export default function App() {
   };
 
   const currentOutletObj = OUTLETS.find((o) => o.id === selectedOutlet) || OUTLETS[0];
-  const quickKeywords = ["Gula Aren", "Paket WFC", "Croissant", "Americano"];
+  const quickKeywords = ["Rinso", "Impact", "Diversey", "Kahf", "Buku", "Fanta"];
 
-  const filteredMenu = catalogItems.filter((item) => {
-    const matchCategory = activeCategory === "Semua" || item.category === activeCategory;
-    const keyword = searchQuery.trim().toLowerCase();
-    const matchSearch =
-      !keyword ||
-      item.name.toLowerCase().includes(keyword) ||
-      item.desc.toLowerCase().includes(keyword) ||
-      item.category.toLowerCase().includes(keyword);
-    return matchCategory && matchSearch;
-  });
+  const categoryCounts = catalogItems.reduce((acc, item) => {
+    acc[item.category] = (acc[item.category] || 0) + 1;
+    return acc;
+  }, {});
+
+  const filteredMenu = catalogItems
+    .filter((item) => {
+      const matchCategory = activeCategory === "Semua" || item.category === activeCategory;
+      const keyword = searchQuery.trim().toLowerCase();
+      const matchSearch =
+        !keyword ||
+        item.name.toLowerCase().includes(keyword) ||
+        item.desc.toLowerCase().includes(keyword) ||
+        item.category.toLowerCase().includes(keyword);
+      return matchCategory && matchSearch;
+    })
+    .sort((a, b) => {
+      if (sortBy === "terlaris") {
+        return (b.soldNumber ?? -1) - (a.soldNumber ?? -1);
+      }
+      if (sortBy === "termurah") {
+        if (a.price == null && b.price == null) return 0;
+        if (a.price == null) return 1;
+        if (b.price == null) return -1;
+        return a.price - b.price;
+      }
+      if (sortBy === "termahal") {
+        if (a.price == null && b.price == null) return 0;
+        if (a.price == null) return 1;
+        if (b.price == null) return -1;
+        return b.price - a.price;
+      }
+      return 0;
+    });
 
   const openCustomModal = (product) => {
     setSelectedProduct(product);
@@ -249,12 +286,9 @@ export default function App() {
   };
 
   const handleAddToCart = () => {
-    if (!selectedProduct) return;
-    const extraPrice = customSize === "Large" ? 4000 : 0;
-    const isDrink =
-      selectedProduct.category === "Signature Coffee" ||
-      selectedProduct.category === "Non-Coffee" ||
-      selectedProduct.category === "Paket Bundle";
+    if (!selectedProduct || selectedProduct.price == null) return;
+    const isDrink = DRINK_CATEGORIES.has(selectedProduct.category);
+    const extraPrice = isDrink && customSize === "Large" ? 4000 : 0;
 
     const newItem = {
       uid: Date.now(),
@@ -265,7 +299,7 @@ export default function App() {
         ? selectedProduct.originalPrice + extraPrice
         : selectedProduct.price + extraPrice,
       qty: 1,
-      options: isDrink ? `${customSize}, ${customIce}, ${customSugar}` : "Porsi Standar",
+      options: isDrink ? `${customSize}, ${customIce}, ${customSugar}` : selectedProduct.category || "Produk Standar",
       note: itemNote.trim(),
     };
 
@@ -274,11 +308,15 @@ export default function App() {
   };
 
   const updateQty = (uid, delta) => {
-    setCart((prev) =>
-      prev
+    setCart((prev) => {
+      const next = prev
         .map((item) => (item.uid === uid ? { ...item, qty: item.qty + delta } : item))
-        .filter((item) => item.qty > 0)
-    );
+        .filter((item) => item.qty > 0);
+      if (next.length === 0) {
+        setIsCartOpen(false);
+      }
+      return next;
+    });
   };
 
   const toggleWfcNeed = (need) => {
@@ -314,9 +352,22 @@ export default function App() {
           : `${tableNumber} • ${wfcNeeds.length > 0 ? wfcNeeds.join(", ") : "Area Reguler"}`,
     };
 
-    setActiveOrder(orderSummary);
-    setCart([]);
+    setPendingPayment(orderSummary);
     setIsCartOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleConfirmQrPayment = () => {
+    setIsPaymentSuccessOpen(true);
+  };
+
+  const handleClosePaymentSuccess = () => {
+    if (!pendingPayment) return;
+    setActiveOrder(pendingPayment);
+    setPendingPayment(null);
+    setIsPaymentSuccessOpen(false);
+    setCart([]);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // Jika user belum login, tampilkan halaman Login / Register terlebih dahulu
@@ -337,6 +388,164 @@ export default function App() {
       </form>
       <p className="muted">Anda bisa mulai menambahkan produk, video, dan sesi live setelah toko dibuat.</p>
     </section></main>;
+  }
+
+  // Halaman Pembayaran QR sebelum Status Pesanan
+  if (pendingPayment) {
+    return (
+      <div className="app-shell">
+        <header className="top-bar">
+          <div className="top-bar-inner">
+            <div className="top-bar-row">
+              <div className="header-left">
+                <div className="brand">
+                  <div className="brand-logo-row">
+                    <span className="toco-brand-badge">toco</span>
+                    <span className="brand-title">toco market</span>
+                  </div>
+                  <span className="brand-sub">Pembayaran QRIS</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => {
+                  setPendingPayment(null);
+                  setIsPaymentSuccessOpen(false);
+                }}
+              >
+                ← Kembali
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <div className="page-container">
+          <main className="tracking-container">
+            <div className="tracking-card qr-payment-card">
+              <span className="mode-pill">Pembayaran QRIS</span>
+              <p className="outlet-label">
+                {pendingPayment.outletName} • {pendingPayment.outletArea}
+              </p>
+              <h1 className="qr-payment-amount">{formatRupiah(pendingPayment.total)}</h1>
+              <p className="qr-payment-code">Kode Pesanan: {pendingPayment.code}</p>
+
+              <div className="qr-code-frame" aria-label="Kode QR pembayaran QRIS">
+                <svg className="qr-code-svg" viewBox="0 0 29 29" role="img" aria-label="QR Code QRIS toco market">
+                  <rect width="29" height="29" fill="#ffffff" />
+                  {/* Top-left finder */}
+                  <rect x="1" y="1" width="7" height="7" fill="#111827" />
+                  <rect x="2" y="2" width="5" height="5" fill="#ffffff" />
+                  <rect x="3" y="3" width="3" height="3" fill="#111827" />
+                  {/* Top-right finder */}
+                  <rect x="21" y="1" width="7" height="7" fill="#111827" />
+                  <rect x="22" y="2" width="5" height="5" fill="#ffffff" />
+                  <rect x="23" y="3" width="3" height="3" fill="#111827" />
+                  {/* Bottom-left finder */}
+                  <rect x="1" y="21" width="7" height="7" fill="#111827" />
+                  <rect x="2" y="22" width="5" height="5" fill="#ffffff" />
+                  <rect x="3" y="23" width="3" height="3" fill="#111827" />
+                  {/* Data modules */}
+                  <rect x="10" y="2" width="2" height="2" fill="#111827" />
+                  <rect x="14" y="1" width="1" height="3" fill="#111827" />
+                  <rect x="17" y="2" width="2" height="2" fill="#111827" />
+                  <rect x="10" y="6" width="3" height="1" fill="#111827" />
+                  <rect x="15" y="5" width="2" height="3" fill="#111827" />
+                  <rect x="18" y="6" width="1" height="2" fill="#111827" />
+                  <rect x="2" y="10" width="2" height="2" fill="#111827" />
+                  <rect x="6" y="10" width="2" height="3" fill="#111827" />
+                  <rect x="10" y="10" width="2" height="2" fill="#111827" />
+                  <rect x="13" y="9" width="3" height="3" fill="#111827" />
+                  <rect x="18" y="10" width="2" height="2" fill="#111827" />
+                  <rect x="22" y="10" width="3" height="1" fill="#111827" />
+                  <rect x="26" y="10" width="2" height="3" fill="#111827" />
+                  <rect x="1" y="14" width="3" height="1" fill="#111827" />
+                  <rect x="5" y="15" width="2" height="2" fill="#111827" />
+                  <rect x="9" y="14" width="2" height="3" fill="#111827" />
+                  <rect x="13" y="14" width="3" height="3" fill="#111827" />
+                  <rect x="17" y="13" width="2" height="2" fill="#111827" />
+                  <rect x="21" y="14" width="2" height="3" fill="#111827" />
+                  <rect x="25" y="15" width="2" height="2" fill="#111827" />
+                  <rect x="2" y="18" width="2" height="1" fill="#111827" />
+                  <rect x="6" y="18" width="3" height="2" fill="#111827" />
+                  <rect x="11" y="18" width="2" height="2" fill="#111827" />
+                  <rect x="15" y="18" width="3" height="2" fill="#111827" />
+                  <rect x="20" y="18" width="2" height="2" fill="#111827" />
+                  <rect x="24" y="19" width="3" height="2" fill="#111827" />
+                  <rect x="10" y="22" width="2" height="2" fill="#111827" />
+                  <rect x="14" y="21" width="2" height="3" fill="#111827" />
+                  <rect x="18" y="22" width="3" height="2" fill="#111827" />
+                  <rect x="22" y="23" width="2" height="2" fill="#111827" />
+                  <rect x="26" y="22" width="2" height="3" fill="#111827" />
+                  <rect x="10" y="26" width="3" height="2" fill="#111827" />
+                  <rect x="15" y="26" width="2" height="2" fill="#111827" />
+                  <rect x="19" y="26" width="2" height="1" fill="#111827" />
+                  <rect x="23" y="26" width="4" height="2" fill="#111827" />
+                </svg>
+                <span className="qr-code-caption">Scan QRIS menggunakan e-wallet atau mobile banking</span>
+              </div>
+
+              <div className="order-receipt">
+                <h3>Ringkasan Item ({pendingPayment.items.reduce((s, i) => s + i.qty, 0)} item)</h3>
+                {pendingPayment.items.map((item) => (
+                  <div key={item.uid} className="receipt-row">
+                    <div>
+                      <span>
+                        {item.qty}x {item.name}
+                      </span>
+                      <small>{item.options}</small>
+                    </div>
+                    <span>{formatRupiah(item.unitPrice * item.qty)}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="qr-payment-actions">
+                <button type="button" className="btn-primary full-width" onClick={handleConfirmQrPayment}>
+                  Saya Sudah Bayar
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline full-width"
+                  onClick={() => {
+                    setPendingPayment(null);
+                    setIsPaymentSuccessOpen(false);
+                  }}
+                >
+                  Batalkan Pembayaran
+                </button>
+              </div>
+            </div>
+          </main>
+        </div>
+
+        {isPaymentSuccessOpen && (
+          <div className="modal-backdrop" onClick={handleClosePaymentSuccess}>
+            <div
+              className="modal-box payment-success-modal"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="payment-success-title"
+              aria-describedby="payment-success-desc"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="payment-success-icon" aria-hidden="true">
+                ✓
+              </div>
+              <h3 id="payment-success-title">Pembayaran berhasil</h3>
+              <p id="payment-success-desc">
+                Transaksi sebesar <strong>{formatRupiah(pendingPayment.total)}</strong> untuk pesanan{" "}
+                <strong>{pendingPayment.code}</strong> telah terkonfirmasi.
+              </p>
+              <button type="button" className="btn-primary full-width" onClick={handleClosePaymentSuccess}>
+                OK
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
   }
 
   // Halaman Pelacakan Pesanan (Step Akhir Skenario 1 & 2)
@@ -421,6 +630,19 @@ export default function App() {
                   <strong>{formatRupiah(activeOrder.total)}</strong>
                 </div>
               </div>
+
+              <button
+                type="button"
+                className="btn-primary full-width tracking-done-btn"
+                onClick={() => {
+                  setActiveOrder(null);
+                  setActivePage("home");
+                  window.location.hash = "#/home";
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                Selesai
+              </button>
             </div>
           </main>
         </div>
@@ -450,7 +672,7 @@ export default function App() {
                   <input
                     type="text"
                     className="search-input"
-                    placeholder="Cari kopi, camilan, atau paket WFC..."
+                    placeholder="Cari produk atau kategori (Rinso, Kahf, Buku, Diversey)..."
                     value={searchQuery}
                     onFocus={() => setIsSearchFocused(true)}
                     onBlur={() => setTimeout(() => setIsSearchFocused(false), 180)}
@@ -629,38 +851,62 @@ export default function App() {
             <section className="category-section">
               <div className="section-head">
                 <h2>Kategori Pilihan</h2>
+                <span className="catalog-count-pill">{CATEGORY_CARDS.length - 1} Kategori • {catalogItems.length} Produk</span>
               </div>
               <div className="category-grid">
-                {CATEGORY_CARDS.map((cat) => (
-                  <button
-                    type="button"
-                    key={cat.id}
-                    className={`cat-card ${activeCategory === cat.id ? "active" : ""}`}
-                    onClick={() => setActiveCategory(cat.id)}
-                  >
-                    <span className="cat-icon-box" style={{ backgroundColor: cat.bg, color: cat.accent }}>
-                      {cat.code}
-                    </span>
-                    <span className="cat-label">{cat.label}</span>
-                  </button>
-                ))}
+                {CATEGORY_CARDS.map((cat) => {
+                  const count = cat.id === "Semua" ? catalogItems.length : categoryCounts[cat.id] || 0;
+                  return (
+                    <button
+                      type="button"
+                      key={cat.id}
+                      className={`cat-card ${activeCategory === cat.id ? "active" : ""}`}
+                      onClick={() => setActiveCategory(cat.id)}
+                    >
+                      <span className="cat-icon-box" style={{ backgroundColor: cat.bg, color: cat.accent }}>
+                        {cat.code}
+                      </span>
+                      <span className="cat-label">{cat.label}</span>
+                      <span className="cat-count">{count} produk</span>
+                    </button>
+                  );
+                })}
               </div>
             </section>
 
             <section className="catalog-section">
-              <div className="section-head">
-                <h2>Dipilih Khusus Untukmu</h2>
-                {activeCategory !== "Semua" && (
-                  <button type="button" className="link-reset" onClick={() => setActiveCategory("Semua")}>
-                    Lihat Semua
-                  </button>
-                )}
+              <div className="section-head catalog-head-bar">
+                <div>
+                  <h2>{activeCategory === "Semua" ? "Semua Produk Marketplace" : activeCategory}</h2>
+                  <p className="catalog-subtitle">
+                    Menampilkan {filteredMenu.length} dari {catalogItems.length} produk
+                    {searchQuery.trim() ? ` untuk "${searchQuery.trim()}"` : ""}
+                  </p>
+                </div>
+                <div className="catalog-controls">
+                  <select
+                    className="catalog-sort-select"
+                    aria-label="Urutkan produk"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                  >
+                    <option value="default">Urutkan: Default</option>
+                    <option value="terlaris">Terlaris</option>
+                    <option value="termurah">Harga Termurah</option>
+                    <option value="termahal">Harga Termahal</option>
+                  </select>
+                  {activeCategory !== "Semua" && (
+                    <button type="button" className="link-reset" onClick={() => setActiveCategory("Semua")}>
+                      Lihat Semua
+                    </button>
+                  )}
+                </div>
               </div>
 
               <main className="menu-grid">
                 {filteredMenu.length === 0 ? (
                   <div className="empty-state">
-                    <p>Menu tidak ditemukan untuk kata kunci tersebut.</p>
+                    <p>Produk tidak ditemukan untuk kata kunci atau kategori tersebut.</p>
                   </div>
                 ) : (
                   filteredMenu.map((item) => (
@@ -672,11 +918,13 @@ export default function App() {
                       </div>
 
                       <div className="product-body">
-                        <h3 className="menu-name">{item.name}</h3>
+                        <h3 className="menu-name" title={item.name}>{item.name}</h3>
                         <p className="menu-desc">{item.desc}</p>
 
                         <div className="price-row">
-                          <span className="menu-price">{formatRupiah(item.price)}</span>
+                          <span className={`menu-price ${item.price == null ? "menu-price-unlisted" : ""}`}>
+                            {item.price != null ? formatRupiah(item.price) : "Harga tidak tertera"}
+                          </span>
                         </div>
 
                         {item.originalPrice && (
@@ -696,7 +944,7 @@ export default function App() {
                         <div className="card-bottom-row">
                           <span className="sold-text">{item.soldCount}</span>
                           <button type="button" className="btn-add" onClick={() => openCustomModal(item)}>
-                            + Pilih
+                            {item.price != null ? "+ Keranjang" : "Detail"}
                           </button>
                         </div>
                       </div>
@@ -794,7 +1042,22 @@ export default function App() {
             </div>
             <p className="modal-desc">{selectedProduct.desc}</p>
 
-            {selectedProduct.category !== "Snack" && (
+            <div className="product-meta-summary">
+              <div>
+                <span>Kategori</span>
+                <strong>{selectedProduct.category}</strong>
+              </div>
+              <div>
+                <span>Harga</span>
+                <strong>{selectedProduct.price != null ? formatRupiah(selectedProduct.price) : "Tidak tertera"}</strong>
+              </div>
+              <div>
+                <span>Jumlah Terjual</span>
+                <strong>{selectedProduct.soldCount || "Tidak tertera"}</strong>
+              </div>
+            </div>
+
+            {DRINK_CATEGORIES.has(selectedProduct.category) && (
               <>
                 <div className="option-group">
                   <label>Ukuran Cup</label>
@@ -846,30 +1109,41 @@ export default function App() {
               </>
             )}
 
-            <div className="option-group">
-              <label>Catatan Tambahan (Opsional)</label>
-              <input
-                type="text"
-                className="text-input"
-                placeholder="Contoh: Sedotan kertas / ekstra saus"
-                value={itemNote}
-                onChange={(e) => setItemNote(e.target.value)}
-              />
-            </div>
+            {selectedProduct.price != null ? (
+              <>
+                <div className="option-group">
+                  <label>Catatan untuk Penjual (Opsional)</label>
+                  <input
+                    type="text"
+                    className="text-input"
+                    placeholder="Contoh: Tambah bubble wrap / kirim hari ini"
+                    value={itemNote}
+                    onChange={(e) => setItemNote(e.target.value)}
+                  />
+                </div>
 
-            <button type="button" className="btn-primary full-width" onClick={handleAddToCart}>
-              Tambah ke Keranjang • {formatRupiah(selectedProduct.price + (customSize === "Large" ? 4000 : 0))}
-            </button>
+                <button type="button" className="btn-primary full-width" onClick={handleAddToCart}>
+                  Tambah ke Keranjang •{" "}
+                  {formatRupiah(
+                    selectedProduct.price + (DRINK_CATEGORIES.has(selectedProduct.category) && customSize === "Large" ? 4000 : 0)
+                  )}
+                </button>
+              </>
+            ) : (
+              <div className="auth-alert auth-alert-info" role="status">
+                Harga produk ini belum tertera pada katalog. Silakan hubungi penjual atau gunakan fitur <strong>Tanya AI</strong> untuk informasi lebih lanjut.
+              </div>
+            )}
           </div>
         </div>
       )}
 
       {/* Modal Checkout Keranjang */}
-      {isCartOpen && (
+      {isCartOpen && cart.length > 0 && (
         <div className="modal-backdrop" onClick={() => setIsCartOpen(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>Checkout ({serviceMode === "takeaway" ? "Take Away" : "Nongkrong / WFC"})</h3>
+              <h3>Checkout</h3>
               <button type="button" className="btn-close" onClick={() => setIsCartOpen(false)}>
                 ×
               </button>
@@ -943,24 +1217,13 @@ export default function App() {
               </>
             )}
 
-            <div className="option-group">
-              <label>Metode Pembayaran</label>
-              <div className="option-row">
-                {["QRIS", "GoPay", "OVO", "Dana"].map((method) => (
-                  <button
-                    type="button"
-                    key={method}
-                    className={`opt-btn ${paymentMethod === method ? "selected" : ""}`}
-                    onClick={() => setPaymentMethod(method)}
-                  >
-                    {method}
-                  </button>
-                ))}
-              </div>
+            <div className="checkout-total-box">
+              <span>Total Harga Barang</span>
+              <strong>{formatRupiah(totalPrice)}</strong>
             </div>
 
             <button type="button" className="btn-primary full-width" onClick={handleCheckout}>
-              Bayar & Proses Pesanan • {formatRupiah(totalPrice)}
+              Bayar & Proses Pesanan
             </button>
           </div>
         </div>
