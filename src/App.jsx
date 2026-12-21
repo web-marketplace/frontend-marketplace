@@ -727,8 +727,8 @@ export default function App() {
   }
 
   if (!sellerStore) {
-    if (!sellerLookupDone) return <main className="auth-shell"><section className="auth-card" style={{ maxWidth: 560, margin: "10vh auto" }}><p>Memuat toko akun...</p></section></main>;
-    return <main className="auth-shell"><section className="auth-card" style={{ maxWidth: 560, margin: "10vh auto" }}>
+    if (!sellerLookupDone) return <main className="auth-shell"><div className="auth-theme-float">{renderThemeToggle()}</div><section className="auth-card" style={{ maxWidth: 560, margin: "10vh auto" }}><p>Memuat toko akun...</p></section></main>;
+    return <main className="auth-shell"><div className="auth-theme-float">{renderThemeToggle()}</div><section className="auth-card" style={{ maxWidth: 560, margin: "10vh auto" }}>
       <span className="auth-eyebrow">PERSIAPAN TOKO</span>
       <h2>Buat toko Anda terlebih dahulu</h2>
       <p>Dengan toko sendiri, produk dan sesi live Anda tercatat sebagai milik akun ini. AI juga dapat membandingkannya dengan toko lain.</p>
@@ -977,9 +977,12 @@ export default function App() {
                 </div>
               </div>
 
-              <button type="button" className="btn-outline" onClick={() => setActiveOrder(null)}>
-                Pesan Lagi
-              </button>
+              <div className="top-bar-actions">
+                {renderThemeToggle()}
+                <button type="button" className="btn-outline" onClick={() => setActiveOrder(null)}>
+                  Pesan Lagi
+                </button>
+              </div>
             </div>
           </div>
         </header>

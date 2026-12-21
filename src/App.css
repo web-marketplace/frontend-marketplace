@@ -2,7 +2,12 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    "DM Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
 }
 
 ::selection {
@@ -443,7 +448,9 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .menu-card:hover {
@@ -1672,7 +1679,10 @@ body {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .toco-quick-nav button:hover {
@@ -2405,7 +2415,10 @@ textarea::placeholder {
 
 .toco-comp-card-clickable {
   cursor: pointer;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
 }
 
 .toco-comp-card-clickable:hover,
@@ -2847,16 +2860,30 @@ textarea::placeholder {
   animation: toco-ai-dot 1s infinite ease-in-out;
 }
 
-.toco-ai-thinking-dots i:nth-child(2) { animation-delay: 0.15s; }
-.toco-ai-thinking-dots i:nth-child(3) { animation-delay: 0.3s; }
+.toco-ai-thinking-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.toco-ai-thinking-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
 
 @keyframes toco-ai-dot {
-  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
-  30% { opacity: 1; transform: translateY(-3px); }
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .toco-ai-thinking-dots i { animation: none; }
+  .toco-ai-thinking-dots i {
+    animation: none;
+  }
 }
 
 @media (max-width: 480px) {
@@ -2923,7 +2950,9 @@ textarea::placeholder {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .toco-short-card.selected {
@@ -3130,7 +3159,10 @@ textarea::placeholder {
   border: 1px solid rgba(17, 24, 39, 0.14);
   color: #111827;
   font-weight: 700;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .toco-yellow-hero .pillar-pill.clickable:hover {
@@ -3146,7 +3178,10 @@ textarea::placeholder {
   background: linear-gradient(135deg, #ffd400 0%, #f59e0b 100%);
   color: #111827;
   border: 1px solid #d97706;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, filter 0.18s ease;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
 }
 
 .toco-btn-yellow:hover:not(:disabled),
@@ -3158,7 +3193,10 @@ textarea::placeholder {
 
 .studio-launch-btn {
   background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background 0.18s ease;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s ease,
+    background 0.18s ease;
 }
 
 .studio-launch-btn:hover {
@@ -3171,7 +3209,10 @@ textarea::placeholder {
 .ai-nav-logo-btn {
   background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
   border: 1px solid #f59e0b;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background 0.18s ease;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s ease,
+    background 0.18s ease;
 }
 
 .ai-nav-logo-btn:hover {
@@ -3181,7 +3222,11 @@ textarea::placeholder {
 }
 
 .toco-quick-nav button {
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .toco-quick-nav button:hover {
@@ -3202,7 +3247,11 @@ textarea::placeholder {
 .mode-tab,
 .toco-live-card,
 .toco-short-card {
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 
 .cat-card:hover,
@@ -3230,7 +3279,10 @@ textarea::placeholder {
   border: 1px solid #f59e0b;
   color: #111827;
   font-weight: 700;
-  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .btn-add:hover {
@@ -3265,7 +3317,9 @@ body {
   border-color: #fde68a;
   background: #fffbeb;
   color: #111827;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .outlet-select:hover {
@@ -3380,7 +3434,10 @@ body {
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.16s ease;
 }
 
 .flash-back-btn:hover {
@@ -3410,7 +3467,11 @@ body {
   gap: 2px;
   cursor: pointer;
   color: #44403c;
-  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .flash-session-btn strong {
@@ -3498,7 +3559,10 @@ body {
   background: #ffffff;
   display: flex;
   flex-direction: column;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .flash-card:hover {
@@ -3539,7 +3603,10 @@ body {
   padding: 7px 14px !important;
   font-weight: 800 !important;
   cursor: pointer;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    filter 0.16s ease;
 }
 
 .flash-buy-btn:hover {
@@ -3629,15 +3696,8 @@ body {
 body {
   background-color: #fcf9ec;
   background-image:
-    radial-gradient(circle at 18% 12%, rgba(254, 240, 138, 0.42) 0%, transparent 45%),
-    radial-gradient(circle at 86% 24%, rgba(253, 224, 71, 0.28) 0%, transparent 40%),
-    repeating-linear-gradient(
-      0deg,
-      rgba(161, 136, 70, 0.025) 0px,
-      rgba(161, 136, 70, 0.025) 1px,
-      transparent 1px,
-      transparent 4px
-    );
+    radial-gradient(circle at 18% 12%, rgba(254, 240, 138, 0.42) 0%, transparent 45%), radial-gradient(circle at 86% 24%, rgba(253, 224, 71, 0.28) 0%, transparent 40%),
+    repeating-linear-gradient(0deg, rgba(161, 136, 70, 0.025) 0px, rgba(161, 136, 70, 0.025) 1px, transparent 1px, transparent 4px);
   color: #1f1d18;
 }
 
@@ -3867,7 +3927,9 @@ body {
   border: 1.5px solid #fde68a;
   border-radius: 10px;
   background: #fffdf7 !important;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .toco-field input:focus,
@@ -4243,7 +4305,10 @@ body {
   font-weight: 700;
   color: #4b5563;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .auth-mode-tab.active {
@@ -4311,7 +4376,9 @@ body {
   font-size: 0.9rem;
   color: #111827;
   background: #f9fafb;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .auth-field input:focus,
@@ -4378,7 +4445,9 @@ fieldset.auth-field {
   font-size: 0.94rem;
   font-weight: 800;
   cursor: pointer;
-  transition: transform 0.1s ease, background-color 0.15s ease;
+  transition:
+    transform 0.1s ease,
+    background-color 0.15s ease;
 }
 
 .auth-submit-btn:hover {
@@ -4420,7 +4489,9 @@ fieldset.auth-field {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .auth-google-btn:hover {
@@ -4486,7 +4557,9 @@ fieldset.auth-field {
   background: #f9fafb;
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .auth-google-account-item:hover {
@@ -4898,7 +4971,10 @@ fieldset.auth-field {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .seller-action-card:hover {
@@ -4977,7 +5053,10 @@ fieldset.auth-field {
   padding: 7px 14px;
   border-radius: 999px;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .seller-subnav button:hover {
@@ -5243,7 +5322,9 @@ fieldset.auth-field {
   resize: vertical;
   font-family: inherit;
   line-height: 1.45;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .auth-textarea:focus {
@@ -5292,7 +5373,9 @@ fieldset.auth-field {
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .category-dropdown-select:hover,
@@ -5682,4 +5765,258 @@ fieldset.auth-field {
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   padding: 8px 10px;
+}
+/* Theme-Matched Dark Mode per Halaman & Komponen */
+
+/* 1. Flash Sale (Obsidian & Gold Amber Theme) */
+:root[data-theme="dark"] .flash-shell {
+  background: #171510 !important;
+  border-color: #3d331a !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48) !important;
+}
+
+:root[data-theme="dark"] .flash-top-banner {
+  background: linear-gradient(135deg, #2a220e 0%, #1d180c 100%) !important;
+  border-bottom-color: #3d331a !important;
+}
+
+:root[data-theme="dark"] .flash-ends-label,
+:root[data-theme="dark"] .flash-item-name,
+:root[data-theme="dark"] .flash-card-body h3,
+:root[data-theme="dark"] .flash-card-body strong {
+  color: #fef3c7 !important;
+}
+
+:root[data-theme="dark"] .flash-back-btn,
+:root[data-theme="dark"] .flash-subcat-bar button,
+:root[data-theme="dark"] .flash-sessions-grid button {
+  background: #231f16 !important;
+  border-color: #42371e !important;
+  color: #e5e7eb !important;
+}
+
+:root[data-theme="dark"] .flash-subcat-bar button.active,
+:root[data-theme="dark"] .flash-sessions-grid button.active {
+  background: #facc15 !important;
+  border-color: #eab308 !important;
+  color: #111827 !important;
+}
+
+:root[data-theme="dark"] .flash-strike,
+:root[data-theme="dark"] .flash-sold-label,
+:root[data-theme="dark"] .flash-empty {
+  color: #a8a29e !important;
+}
+
+:root[data-theme="dark"] .flash-outlet-badge {
+  background: #292318 !important;
+  color: #fde68a !important;
+  border-color: #4a3d20 !important;
+}
+
+:root[data-theme="dark"] .flash-thumb {
+  filter: brightness(0.86);
+}
+
+/* 2. Tocomin / AI Consultation Popover & Competitor Cards (Deep Indigo-Charcoal) */
+:root[data-theme="dark"] .toco-ai-popover-header {
+  background: linear-gradient(135deg, #1f2433 0%, #171b26 100%) !important;
+  border-bottom-color: #2f384d !important;
+}
+
+:root[data-theme="dark"] .toco-ai-popover-title,
+:root[data-theme="dark"] .toco-ai-popover-title strong,
+:root[data-theme="dark"] .toco-comp-title,
+:root[data-theme="dark"] .toco-comp-price-row,
+:root[data-theme="dark"] .toco-store-preview-header h3 {
+  color: #f9fafb !important;
+}
+
+:root[data-theme="dark"] .toco-ai-popover-close,
+:root[data-theme="dark"] .toco-ai-popover-resize {
+  background: #252c3d !important;
+  border-color: #374151 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .toco-chatbox,
+:root[data-theme="dark"] .toco-chat-messages {
+  background: #12151e !important;
+  border-color: #2a3142 !important;
+}
+
+:root[data-theme="dark"] .toco-chat-bubble.assistant,
+:root[data-theme="dark"] .toco-chat-row.assistant .toco-chat-bubble {
+  background: #1e2433 !important;
+  border-color: #303952 !important;
+  color: #f1f5f9 !important;
+}
+
+:root[data-theme="dark"] .toco-chat-bubble.user,
+:root[data-theme="dark"] .toco-chat-row.user .toco-chat-bubble {
+  background: #facc15 !important;
+  color: #111827 !important;
+}
+
+:root[data-theme="dark"] .toco-chat-meta,
+:root[data-theme="dark"] .toco-comp-store,
+:root[data-theme="dark"] .toco-comp-cat,
+:root[data-theme="dark"] .toco-store-preview-note,
+:root[data-theme="dark"] .toco-store-preview-empty {
+  color: #94a3b8 !important;
+}
+
+:root[data-theme="dark"] .toco-suggestion-btn {
+  background: #1e2433 !important;
+  border-color: #334155 !important;
+  color: #fde68a !important;
+}
+
+:root[data-theme="dark"] .toco-suggestion-btn:hover {
+  background: #2a3247 !important;
+  border-color: #facc15 !important;
+}
+
+:root[data-theme="dark"] .toco-comp-card,
+:root[data-theme="dark"] .toco-store-preview,
+:root[data-theme="dark"] .toco-store-product {
+  background: #1a202e !important;
+  border-color: #2f384d !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .toco-chat-input-row input,
+:root[data-theme="dark"] .toco-ai-form input,
+:root[data-theme="dark"] .toco-ai-form textarea,
+:root[data-theme="dark"] .toco-ai-form select {
+  background: #11151e !important;
+  border-color: #334155 !important;
+  color: #f9fafb !important;
+}
+
+/* 3. Produk & Flash Sale Manager + Seller Studio Modal (Dark Slate) */
+:root[data-theme="dark"] .studio-modal,
+:root[data-theme="dark"] .studio-section,
+:root[data-theme="dark"] .toco-subblock,
+:root[data-theme="dark"] .toco-crud-split > div,
+:root[data-theme="dark"] .toco-camera-studio,
+:root[data-theme="dark"] .toco-recorded-box {
+  background: #171b24 !important;
+  border-color: #2a3142 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .studio-item-card,
+:root[data-theme="dark"] .toco-fs-item-chip,
+:root[data-theme="dark"] .toco-pinned-product,
+:root[data-theme="dark"] .toco-shorts-card {
+  background: #1e2433 !important;
+  border-color: #303952 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .toco-subblock-title,
+:root[data-theme="dark"] .toco-card-title {
+  color: #f9fafb !important;
+}
+
+:root[data-theme="dark"] .toco-card-desc,
+:root[data-theme="dark"] .toco-card-meta {
+  color: #cbd5e1 !important;
+}
+
+:root[data-theme="dark"] .toco-mode-tabs button,
+:root[data-theme="dark"] .studio-subtabs button {
+  background: #1e2433 !important;
+  border-color: #334155 !important;
+  color: #cbd5e1 !important;
+}
+
+:root[data-theme="dark"] .toco-mode-tabs button.active,
+:root[data-theme="dark"] .studio-subtabs button.active {
+  background: #facc15 !important;
+  border-color: #eab308 !important;
+  color: #111827 !important;
+}
+
+/* 4. Short & Live + Feedback + Status Pesanan Stepper */
+:root[data-theme="dark"] .toco-star-btn {
+  background: #1e2330 !important;
+  border-color: #334155 !important;
+  color: #cbd5e1 !important;
+}
+
+:root[data-theme="dark"] .toco-star-btn.active {
+  background: #facc15 !important;
+  border-color: #eab308 !important;
+  color: #111827 !important;
+}
+
+:root[data-theme="dark"] .toco-fb-status.new {
+  background: #272f40 !important;
+  border-color: #3f4b63 !important;
+  color: #e2e8f0 !important;
+}
+
+:root[data-theme="dark"] .toco-fb-status.reviewed {
+  background: rgba(245, 158, 11, 0.2) !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  color: #fde68a !important;
+}
+
+:root[data-theme="dark"] .toco-fb-status.resolved {
+  background: rgba(34, 197, 94, 0.18) !important;
+  border-color: rgba(74, 222, 128, 0.45) !important;
+  color: #86efac !important;
+}
+
+:root[data-theme="dark"] .stepper .step strong {
+  color: #f9fafb !important;
+}
+
+:root[data-theme="dark"] .stepper .step p {
+  color: #94a3b8 !important;
+}
+
+:root[data-theme="dark"] .stepper .step .step-dot {
+  background: #272f40 !important;
+  color: #cbd5e1 !important;
+  border-color: #3f4b63 !important;
+}
+
+:root[data-theme="dark"] .stepper .step.done .step-dot {
+  background: #16a34a !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="dark"] .stepper .step.active .step-dot {
+  background: #facc15 !important;
+  color: #111827 !important;
+}
+
+:root[data-theme="dark"] .analytics-panel,
+:root[data-theme="dark"] .kpi-card,
+:root[data-theme="dark"] .ranking-row {
+  background: #181c26 !important;
+  border-color: #2a3142 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .toco-offline-banner,
+:root[data-theme="dark"] .auth-alert-info {
+  background: rgba(250, 204, 21, 0.14) !important;
+  border-color: rgba(250, 204, 21, 0.35) !important;
+  color: #fef08a !important;
+}
+
+:root[data-theme="dark"] .auth-alert-error {
+  background: rgba(220, 38, 38, 0.16) !important;
+  border-color: rgba(248, 113, 113, 0.4) !important;
+  color: #fca5a5 !important;
+}
+
+:root[data-theme="dark"] .auth-alert-success {
+  background: rgba(22, 163, 74, 0.18) !important;
+  border-color: rgba(74, 222, 128, 0.4) !important;
+  color: #86efac !important;
 }
