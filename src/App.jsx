@@ -40,6 +40,23 @@ export default function App() {
   const [sellerStore, setSellerStore] = useState(null);
   const [sellerLookupDone, setSellerLookupDone] = useState(false);
   const [storeNameInput, setStoreNameInput] = useState("");
+  const [storeProvince, setStoreProvince] = useState("");
+  const [storeCity, setStoreCity] = useState("");
+  const [storeProvinces, setStoreProvinces] = useState([]);
+  const [storeCities, setStoreCities] = useState([]);
+  const [storeDistricts, setStoreDistricts] = useState([]);
+  const [storeVillages, setStoreVillages] = useState([]);
+  const [storeDistrict, setStoreDistrict] = useState("");
+  const [storeVillage, setStoreVillage] = useState("");
+  const [storePostalCode, setStorePostalCode] = useState("");
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [provinceLoadFailed, setProvinceLoadFailed] = useState(false);
+  const [cityLoadFailed, setCityLoadFailed] = useState(false);
+  const [districtLoadFailed, setDistrictLoadFailed] = useState(false);
+  const [villageLoadFailed, setVillageLoadFailed] = useState(false);
+  const [storeCategory, setStoreCategory] = useState("");
+  const [storePayments, setStorePayments] = useState([]);
+  const [storeCouriers, setStoreCouriers] = useState([]);
   const [storeLoading, setStoreLoading] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
 
@@ -138,13 +155,70 @@ export default function App() {
     return () => { active = false; };
   }, [authUser?.email]);
 
+  useEffect(() => {
+    let active = true;
+    fetch("https://www.emsifa.com/api-wilayah-indonesia/v2/provinces.json")
+      .then((response) => { if (!response.ok) throw new Error("Gagal memuat provinsi"); return response.json(); })
+      .then((payload) => { if (active) setStoreProvinces(Array.isArray(payload) ? payload : payload.data || []); })
+      .catch(() => { if (active) { setStoreProvinces([]); setProvinceLoadFailed(true); } });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!storeProvince) { setStoreCities([]); setStoreCity(""); return undefined; }
+    let active = true;
+    setLocationLoading(true);
+    setCityLoadFailed(false);
+    setStoreCities([]);
+    setStoreCity("");
+    fetch(`https://www.emsifa.com/api-wilayah-indonesia/v2/regencies/${storeProvince}.json`)
+      .then((response) => { if (!response.ok) throw new Error("Gagal memuat kota/kabupaten"); return response.json(); })
+      .then((payload) => { if (active) setStoreCities(Array.isArray(payload) ? payload : payload.data || []); })
+      .catch(() => { if (active) { setStoreCities([]); setCityLoadFailed(true); } })
+      .finally(() => { if (active) setLocationLoading(false); });
+    return () => { active = false; };
+  }, [storeProvince]);
+
+  useEffect(() => {
+    if (!storeCity) { setStoreDistricts([]); setStoreDistrict(""); return undefined; }
+    let active = true;
+    setLocationLoading(true);
+    setDistrictLoadFailed(false);
+    setStoreDistricts([]);
+    setStoreDistrict("");
+    setStoreVillages([]);
+    setStoreVillage("");
+    fetch(`https://www.emsifa.com/api-wilayah-indonesia/v2/districts/${storeCity}.json`)
+      .then((response) => { if (!response.ok) throw new Error("Gagal memuat kecamatan"); return response.json(); })
+      .then((payload) => { if (active) setStoreDistricts(Array.isArray(payload) ? payload : payload.data || []); })
+      .catch(() => { if (active) { setStoreDistricts([]); setDistrictLoadFailed(true); } })
+      .finally(() => { if (active) setLocationLoading(false); });
+    return () => { active = false; };
+  }, [storeCity]);
+
+  useEffect(() => {
+    if (!storeDistrict) { setStoreVillages([]); setStoreVillage(""); return undefined; }
+    let active = true;
+    setLocationLoading(true);
+    setVillageLoadFailed(false);
+    setStoreVillages([]);
+    setStoreVillage("");
+    fetch(`https://www.emsifa.com/api-wilayah-indonesia/v2/villages/${storeDistrict}.json`)
+      .then((response) => { if (!response.ok) throw new Error("Gagal memuat kelurahan"); return response.json(); })
+      .then((payload) => { if (active) setStoreVillages(Array.isArray(payload) ? payload : payload.data || []); })
+      .catch(() => { if (active) { setStoreVillages([]); setVillageLoadFailed(true); } })
+      .finally(() => { if (active) setLocationLoading(false); });
+    return () => { active = false; };
+  }, [storeDistrict]);
+
   const createMyStore = async (event) => {
     event.preventDefault();
     const name = storeNameInput.trim();
-    if (!authUser || name.length < 2) return;
+    if (!authUser || name.length < 2 || !storeProvince || !storeCity || !storeDistrict || !storeVillage || !storeCategory || storePayments.length === 0 || storeCouriers.length === 0) return;
     setStoreLoading(true);
     try {
       const store = await api.createSeller({ name: authUser.username, storeName: name, email: authUser.email });
+      try { localStorage.setItem(`toco_store_setup_${authUser.email.toLowerCase()}`, JSON.stringify({ province: storeProvinces.find((item) => item.id === storeProvince)?.name, city: storeCities.find((item) => item.id === storeCity)?.name, district: storeDistricts.find((item) => item.id === storeDistrict)?.name, village: storeVillages.find((item) => item.id === storeVillage)?.name, postalCode: storeVillages.find((item) => item.id === storeVillage)?.postal_code || storePostalCode, category: storeCategory, paymentMethods: storePayments, couriers: storeCouriers })); } catch {}
       setSellerStore(store);
       setActiveSellerId(store.id);
     } catch (error) {
@@ -383,7 +457,15 @@ export default function App() {
       <h2>Buat toko Anda terlebih dahulu</h2>
       <p>Dengan toko sendiri, produk dan sesi live Anda tercatat sebagai milik akun ini. AI juga dapat membandingkannya dengan toko lain.</p>
       <form className="auth-form" onSubmit={createMyStore}>
-        <div className="auth-field"><label htmlFor="store-name">Nama toko</label><input id="store-name" value={storeNameInput} onChange={(e) => setStoreNameInput(e.target.value)} placeholder="Contoh: Kopi Senja" minLength={2} required /></div>
+        <div className="auth-field"><label htmlFor="store-name">Nama toko</label><input id="store-name" value={storeNameInput} onChange={(e) => setStoreNameInput(e.target.value)} placeholder="Contoh: Serba Ada Store" minLength={2} required /></div>
+        <div className="auth-field"><label htmlFor="store-province">Provinsi</label><select id="store-province" value={storeProvince} onChange={(e) => setStoreProvince(e.target.value)} required><option value="">{provinceLoadFailed ? "Daftar provinsi gagal dimuat" : storeProvinces.length ? "Pilih provinsi" : "Memuat daftar provinsi..."}</option>{storeProvinces.map((province) => <option key={province.id} value={province.id}>{province.name}</option>)}</select></div>
+        <div className="auth-field"><label htmlFor="store-city">Kota/Kabupaten</label><select id="store-city" value={storeCity} onChange={(e) => setStoreCity(e.target.value)} disabled={!storeProvince || locationLoading} required><option value="">{locationLoading ? "Memuat kota/kabupaten..." : cityLoadFailed ? "Daftar kota/kabupaten gagal dimuat" : "Pilih kota/kabupaten"}</option>{storeCities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}</select></div>
+        <div className="auth-field"><label htmlFor="store-district">Kecamatan</label><select id="store-district" value={storeDistrict} onChange={(e) => setStoreDistrict(e.target.value)} disabled={!storeCity || locationLoading} required><option value="">{locationLoading && storeCity ? "Memuat kecamatan..." : districtLoadFailed ? "Daftar kecamatan gagal dimuat" : "Pilih kecamatan"}</option>{storeDistricts.map((district) => <option key={district.id} value={district.id}>{district.name}</option>)}</select></div>
+        <div className="auth-field"><label htmlFor="store-village">Kelurahan/Desa</label><select id="store-village" value={storeVillage} onChange={(e) => { setStoreVillage(e.target.value); setStorePostalCode(""); }} disabled={!storeDistrict || locationLoading} required><option value="">{locationLoading && storeDistrict ? "Memuat kelurahan/desa..." : villageLoadFailed ? "Daftar kelurahan/desa gagal dimuat" : "Pilih kelurahan/desa"}</option>{storeVillages.map((village) => <option key={village.id} value={village.id}>{village.name}</option>)}</select></div>
+        <div className="auth-field"><label htmlFor="store-postal-code">Kode pos</label><input id="store-postal-code" inputMode="numeric" maxLength={5} value={storeVillages.find((village) => village.id === storeVillage)?.postal_code || storePostalCode} onChange={(e) => setStorePostalCode(e.target.value.replace(/\D/g, "").slice(0, 5))} placeholder="Terisi otomatis setelah kelurahan dipilih" required /></div>
+        <div className="auth-field"><label htmlFor="store-category">Apa yang ingin dijual?</label><select id="store-category" value={storeCategory} onChange={(e) => setStoreCategory(e.target.value)} required><option value="">Pilih kategori</option>{[...CATEGORY_CARDS.filter((category) => category.id !== "Semua").map((category) => category.label), "Pakaian & Aksesori", "Elektronik & Gadget", "Olahraga & Outdoor", "Kendaraan & Aksesori"].map((category) => <option key={category} value={category}>{category}</option>)}<option value="Lainnya">Lainnya</option></select></div>
+        <fieldset className="auth-field"><legend>Metode pembayaran yang diterima</legend><div className="option-row">{["Transfer Bank", "QRIS", "E-Wallet", "COD"].map((method) => <label key={method} className="opt-btn"><input type="checkbox" checked={storePayments.includes(method)} onChange={(e) => setStorePayments((current) => e.target.checked ? [...current, method] : current.filter((item) => item !== method))} /> {method}</label>)}</div></fieldset>
+        <fieldset className="auth-field"><legend>Kurir yang digunakan</legend><div className="option-row">{["JNE", "J&T Express", "SiCepat", "Anteraja", "Pos Indonesia", "Kurir toko"].map((courier) => <label key={courier} className="opt-btn"><input type="checkbox" checked={storeCouriers.includes(courier)} onChange={(e) => setStoreCouriers((current) => e.target.checked ? [...current, courier] : current.filter((item) => item !== courier))} /> {courier}</label>)}</div></fieldset>
         <button className="auth-submit-btn" disabled={storeLoading}>{storeLoading ? "Membuat toko..." : "Buat toko dan lanjutkan"}</button>
       </form>
       <p className="muted">Anda bisa mulai menambahkan produk, video, dan sesi live setelah toko dibuat.</p>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, DEFAULT_SELLER_ID } from "../api/client";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
+const formatPriceInput = (value) => String(value).replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
 export default function ProductFlashSaleManager({
   refreshKey = 0,
@@ -74,7 +75,7 @@ export default function ProductFlashSaleManager({
       const payload = {
         title: prodTitle.trim(),
         category: prodCategory.trim() || "Umum",
-        price: Number(prodPrice),
+        price: Number(String(prodPrice).replace(/\D/g, "")),
         stock: Number(prodStock),
         description: prodDesc.trim(),
       };
@@ -101,7 +102,7 @@ export default function ProductFlashSaleManager({
     setEditingProductId(prod.id);
     setProdTitle(prod.title);
     setProdCategory(prod.category);
-    setProdPrice(String(prod.price));
+    setProdPrice(formatPriceInput(prod.price));
     setProdStock(String(prod.stock));
     setProdDesc(prod.description || "");
   };
@@ -257,10 +258,11 @@ export default function ProductFlashSaleManager({
               <label className="toco-field">
                 <span>Harga Normal (Rp)</span>
                 <input
-                  type="number"
-                  min={1000}
+                  type="text"
+                  inputMode="numeric"
                   value={prodPrice}
-                  onChange={(e) => setProdPrice(e.target.value)}
+                  onChange={(e) => setProdPrice(formatPriceInput(e.target.value))}
+                  placeholder="Contoh: 25.000"
                   required
                 />
               </label>
