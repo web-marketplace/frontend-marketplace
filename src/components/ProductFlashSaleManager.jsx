@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, DEFAULT_SELLER_ID } from "../api/client";
+import { useLang } from "../i18n/translations";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 const formatPriceInput = (value) => String(value).replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -9,6 +10,7 @@ export default function ProductFlashSaleManager({
   onProductsChanged,
   onFlashSaleChanged,
 }) {
+  const { t } = useLang();
   const [products, setProducts] = useState([]);
   const [flashSales, setFlashSales] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -245,8 +247,8 @@ export default function ProductFlashSaleManager({
       <section id="seller-products-section" className="toco-section">
         <div className="toco-section-header">
           <div>
-            <div className="toco-eyebrow">ETALASE & STOK SELLER (CRUD)</div>
-            <h2 className="toco-section-title">Tambah & Kelola Barang Jualan</h2>
+            <div className="toco-eyebrow">{t("mgrProductsEyebrow")}</div>
+            <h2 className="toco-section-title">{t("mgrProductsTitle")}</h2>
             <p className="toco-section-sub">
               Tambahkan barang jualan secara manual agar bisa langsung dimasukkan ke Flash Sale, Live Streaming, maupun Video Penjualan.
             </p>
@@ -358,8 +360,8 @@ export default function ProductFlashSaleManager({
       <section id="flash-sale-manager-section" className="toco-section">
         <div className="toco-section-header">
           <div>
-            <div className="toco-eyebrow">MANAJEMEN FLASH SALE (CRUD)</div>
-            <h2 className="toco-section-title">Pasang Flash Sale & Masukkan Barang Jualan</h2>
+            <div className="toco-eyebrow">{t("mgrFlashEyebrow")}</div>
+            <h2 className="toco-section-title">{t("mgrFlashTitle")}</h2>
             <p className="toco-section-sub">
               Buat sesi Flash Sale secara manual lalu masukkan barang jualan dengan harga promo dan kuota khusus.
             </p>
@@ -524,8 +526,8 @@ export default function ProductFlashSaleManager({
       <section id="seller-orders-section" className="toco-section">
         <div className="toco-section-header">
           <div>
-            <div className="toco-eyebrow">VERIFIKASI PEMBAYARAN TRANSFER</div>
-            <h2 className="toco-section-title">Konfirmasi Dana Masuk Buyer ({orders.length})</h2>
+            <div className="toco-eyebrow">{t("mgrOrdersEyebrow")}</div>
+            <h2 className="toco-section-title">{t("mgrOrdersTitle")} ({orders.length})</h2>
             <p className="toco-section-sub">
               Buyer tidak dapat menyelesaikan pembayaran sendiri. Konfirmasi pesanan di bawah setelah transfer dari buyer benar-benar masuk.
             </p>
@@ -566,7 +568,7 @@ export default function ProductFlashSaleManager({
                           className="toco-btn-yellow"
                           onClick={() => handleConfirmOrderPayment(ord.id)}
                         >
-                          ✅ Konfirmasi Dana Masuk
+                          {t("mgrConfirmPaid")}
                         </button>
                         <button
                           type="button"

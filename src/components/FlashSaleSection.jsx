@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { useLang } from "../i18n/translations";
 
 const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
 
@@ -66,6 +67,7 @@ function mapCampaignToUiItems(campaign) {
 }
 
 export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAll, refreshKey = 0 }) {
+  const { t } = useLang();
   const [campaigns, setCampaigns] = useState([]);
   const [selectedSession, setSelectedSession] = useState("07:30");
   const [selectedSubCat, setSelectedSubCat] = useState("All");
@@ -146,7 +148,7 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
             FLASH SALE
           </span>
           <span className="flash-ends-label">
-            {isUsingBackend ? "LIVE" : "PROMO"} • BERAKHIR DALAM
+            {isUsingBackend ? "LIVE" : "PROMO"} • {t("fsEndsIn")}
           </span>
           <div className="flash-countdown">
             <span>{hours}</span>
@@ -157,7 +159,7 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
 
         {onBackToAll && (
           <button type="button" className="flash-back-btn" onClick={onBackToAll}>
-            Semua Menu
+            {t("fsAllMenu")}
           </button>
         )}
       </div>
@@ -225,7 +227,7 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
                   className="flash-buy-btn"
                   onClick={() => handleBuyFlashItem(item)}
                 >
-                  Beli
+                  {t("fsBuy")}
                 </button>
               </div>
             </div>

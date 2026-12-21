@@ -12,7 +12,7 @@ import SellerStudioPage from "./components/SellerStudioPage";
 import SellerFeedbackSection from "./components/SellerFeedbackSection";
 import TocominLogo from "./components/TocominLogo";
 import { api, setActiveSellerId } from "./api/client";
-import { tr } from "./i18n/translations";
+import { useLang } from "./i18n/translations";
 import "./App.css";
 
 const formatRupiah = (num) => (typeof num === "number" && Number.isFinite(num) ? "Rp" + num.toLocaleString("id-ID") : "Harga tidak tertera");
@@ -110,23 +110,7 @@ export default function App() {
   const [productsRefreshKey, setProductsRefreshKey] = useState(0);
   const [catalogItems, setCatalogItems] = useState(MENU_ITEMS);
   const [showFlashSale, setShowFlashSale] = useState(true);
-  const [lang, setLang] = useState(() => {
-    try {
-      return localStorage.getItem("toco_lang") === "en" ? "en" : "id";
-    } catch {
-      return "id";
-    }
-  });
-  const t = (key) => tr(lang, key);
-  const toggleLang = () => {
-    const next = lang === "id" ? "en" : "id";
-    setLang(next);
-    try {
-      localStorage.setItem("toco_lang", next);
-    } catch {
-      // ignore
-    }
-  };
+  const { lang, toggleLang, t } = useLang();
 
   const triggerSyncAll = (includeLive = true) => {
     setProductsRefreshKey((k) => k + 1);
@@ -1079,9 +1063,9 @@ export default function App() {
                   type="button"
                   className="btn-outline"
                   onClick={toggleLang}
-                  title="Switch Language (Indonesia / English)"
+                  title="Switch Language (ID / ENG)"
                 >
-                  {lang === "id" ? "🇮🇩 ID" : "🇺🇸 EN"}
+                  {lang === "id" ? "ID" : "ENG"}
                 </button>
                 <button
                   type="button"
@@ -1103,16 +1087,16 @@ export default function App() {
             <nav className="toco-quick-nav" aria-label="Navigasi Seller Studio">
               <div className="toco-quick-nav-links">
                 <button type="button" className={activePage === "seller-studio" ? "active" : ""} onClick={() => navigateTo("seller-studio")}>
-                  Toko Saya
+                  {t("navMyStore")}
                 </button>
                 <button type="button" className={activePage === "products" ? "active" : ""} onClick={() => navigateTo("products")}>
-                  Produk &amp; Flash Sale
+                  {t("navProducts")}
                 </button>
                 <button type="button" className={activePage === "live-video" ? "active" : ""} onClick={() => navigateTo("live-video")}>
-                  Studio Live &amp; Video
+                  {t("navLiveVideo")}
                 </button>
                 <button type="button" className={activePage === "seller-feedback" ? "active" : ""} onClick={() => navigateTo("seller-feedback")}>
-                  Saran &amp; Feedback
+                  {t("navFeedback")}
                 </button>
               </div>
             </nav>
@@ -1176,9 +1160,9 @@ export default function App() {
                   type="button"
                   className="btn-outline"
                   onClick={toggleLang}
-                  title="Switch Language (Indonesia / English)"
+                  title="Switch Language (ID / ENG)"
                 >
-                  {lang === "id" ? "🇮🇩 ID" : "🇺🇸 EN"}
+                  {lang === "id" ? "ID" : "ENG"}
                 </button>
                 <button type="button" className="studio-launch-btn" onClick={openSellerStudioWindow}>
                   Seller Studio
@@ -1193,26 +1177,26 @@ export default function App() {
                     <path d="M3 10.5 12 3l9 7.5" />
                     <path d="M5 9.5V20h14V9.5" />
                   </svg>
-                  Belanja
+                  {t("navHome")}
                 </button>
                 <button type="button" className={activePage === "flash-sale" ? "active" : ""} onClick={() => navigateTo("flash-sale")}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                   </svg>
-                  Flash Sale
+                  {t("navFlashSale")}
                 </button>
                 <button type="button" className={activePage === "short" ? "active" : ""} onClick={() => navigateTo("short")}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <rect x="6" y="2" width="12" height="20" rx="3" />
                     <polygon points="10 9 15 12 10 15 10 9" />
                   </svg>
-                  Short &amp; Live
+                  {t("navShort")}
                 </button>
                 <button type="button" className={activePage === "feedback" ? "active" : ""} onClick={() => navigateTo("feedback")}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                   </svg>
-                  Saran &amp; Feedback
+                  {t("navFeedback")}
                 </button>
               </div>
 
@@ -1232,7 +1216,7 @@ export default function App() {
         {!isSellerWindow && activePage !== "home" && (
           <div className="toco-page-bar">
             <button type="button" className="toco-btn-outline" onClick={() => navigateTo("home")}>
-              ← Kembali ke Beranda
+              {t("backHome")}
             </button>
             <span className="toco-page-crumb">
               {activePage === "flash-sale" && "Promo Flash Sale Aktif"}
@@ -1274,15 +1258,15 @@ export default function App() {
             <section className="category-section category-dropdown-section">
               <div className="category-dropdown-bar">
                 <div className="category-dropdown-head">
-                  <h2>Kategori Pilihan</h2>
+                  <h2>{t("catTitle")}</h2>
                   <span className="catalog-count-pill">
-                    {CATEGORY_CARDS.length - 1} Kategori • {catalogItems.length} Produk
+                    {CATEGORY_CARDS.length - 1} {lang === "en" ? "Categories" : "Kategori"} • {catalogItems.length} {lang === "en" ? "Products" : "Produk"}
                   </span>
                 </div>
                 <div className="category-dropdown-control">
                   <select
                     className="category-dropdown-select"
-                    aria-label="Pilih kategori produk"
+                    aria-label={t("catTitle")}
                     value={activeCategory}
                     onChange={(e) => setActiveCategory(e.target.value)}
                   >
@@ -1290,7 +1274,7 @@ export default function App() {
                       const count = cat.id === "Semua" ? catalogItems.length : categoryCounts[cat.id] || 0;
                       return (
                         <option key={cat.id} value={cat.id}>
-                          {cat.label} ({count} produk)
+                          {cat.id === "Semua" ? t("allMenu") : cat.label} ({count})
                         </option>
                       );
                     })}
@@ -1302,22 +1286,24 @@ export default function App() {
             <section className="catalog-section">
               <div className="section-head catalog-head-bar">
                 <div>
-                  <h2>{activeCategory === "Semua" ? "Semua Produk Marketplace" : activeCategory}</h2>
+                  <h2>{activeCategory === "Semua" ? t("allMenu") : activeCategory}</h2>
                   <p className="catalog-subtitle">
-                    Menampilkan {filteredMenu.length} dari {catalogItems.length} produk
-                    {searchQuery.trim() ? ` untuk "${searchQuery.trim()}"` : ""}
+                    {lang === "en"
+                      ? `Showing ${filteredMenu.length} of ${catalogItems.length} products`
+                      : `Menampilkan ${filteredMenu.length} dari ${catalogItems.length} produk`}
+                    {searchQuery.trim() ? ` "${searchQuery.trim()}"` : ""}
                   </p>
                 </div>
                 <div className="catalog-controls">
-                  <select className="catalog-sort-select" aria-label="Urutkan produk" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                    <option value="default">Urutkan: Default</option>
-                    <option value="terlaris">Terlaris</option>
-                    <option value="termurah">Harga Termurah</option>
-                    <option value="termahal">Harga Termahal</option>
+                  <select className="catalog-sort-select" aria-label={t("sortDefault")} value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                    <option value="default">{t("sortDefault")}</option>
+                    <option value="terlaris">{t("sortPopular")}</option>
+                    <option value="termurah">{t("sortPriceAsc")}</option>
+                    <option value="termahal">{t("sortPriceDesc")}</option>
                   </select>
                   {activeCategory !== "Semua" && (
                     <button type="button" className="link-reset" onClick={() => setActiveCategory("Semua")}>
-                      Lihat Semua
+                      {t("seeAll")}
                     </button>
                   )}
                 </div>
@@ -1326,7 +1312,7 @@ export default function App() {
               <main className="menu-grid">
                 {filteredMenu.length === 0 ? (
                   <div className="empty-state">
-                    <p>Produk tidak ditemukan untuk kata kunci atau kategori tersebut.</p>
+                    <p>{t("emptySearch")}</p>
                   </div>
                 ) : (
                   filteredMenu.map((item) => (
@@ -1616,7 +1602,7 @@ export default function App() {
         <div className="modal-backdrop" onClick={() => setIsCartOpen(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>Checkout</h3>
+              <h3>{t("checkoutTitle")}</h3>
               <button type="button" className="btn-close" onClick={() => setIsCartOpen(false)}>
                 ×
               </button>
@@ -1647,12 +1633,12 @@ export default function App() {
             {serviceMode === "takeaway" ? (
               <>
                 <div className="option-group">
-                  <label>Metode Pengiriman / Pesan Antar</label>
+                  <label>{t("deliveryLabel")}</label>
                   <div className="option-row">
                     {[
-                      { id: "ojek", label: "🛵 Ojek Online" },
-                      { id: "kurir", label: "📦 Kurir Toko" },
-                      { id: "pickup", label: "🏪 Ambil Sendiri" },
+                      { id: "ojek", label: t("deliveryOjek") },
+                      { id: "kurir", label: t("deliveryKurir") },
+                      { id: "pickup", label: t("deliveryPickup") },
                     ].map((opt) => (
                       <button
                         type="button"
@@ -1669,12 +1655,12 @@ export default function App() {
                 {deliveryMethod !== "pickup" && (
                   <>
                     <div className="option-group">
-                      <label>Estimasi Waktu Pengantaran (Tergantung Jalur Tempuh)</label>
+                      <label>{t("etaLabel")}</label>
                       <div className="option-row">
                         {[
-                          { id: "dekat", label: "< 2 km (~10–15 mnt)" },
-                          { id: "sedang", label: "2–5 km (~20–30 mnt)" },
-                          { id: "jauh", label: "5–10 km (~35–50 mnt)" },
+                          { id: "dekat", label: t("etaNear") },
+                          { id: "sedang", label: t("etaMid") },
+                          { id: "jauh", label: t("etaFar") },
                         ].map((route) => (
                           <button
                             type="button"
@@ -1689,11 +1675,11 @@ export default function App() {
                     </div>
 
                     <div className="option-group">
-                      <label>Alamat Pengantaran</label>
+                      <label>{t("addressLabel")}</label>
                       <input
                         type="text"
                         className="text-input"
-                        placeholder="Contoh: Jl. Raya Cisauk No. 12 (Patokan gerbang hijau)"
+                        placeholder={t("addressPlaceholder")}
                         value={deliveryAddress}
                         onChange={(e) => setDeliveryAddress(e.target.value)}
                       />
@@ -1727,7 +1713,7 @@ export default function App() {
             )}
 
             <div className="option-group">
-              <label>Metode Pembayaran</label>
+              <label>{t("paymentLabel")}</label>
               <div className="option-row">
                 {["QRIS", "GoPay", "DANA", "OVO", "ShopeePay", "Transfer Bank"].map((method) => (
                   <button
@@ -1742,18 +1728,20 @@ export default function App() {
               </div>
               {paymentMethod !== "QRIS" && (
                 <small className="muted" style={{ display: "block", marginTop: "6px" }}>
-                  Nomor tujuan {paymentMethod}: <b>085730426710</b> (konfirmasi otomatis setelah dana masuk diverifikasi Seller).
+                  {lang === "en"
+                    ? `Destination ${paymentMethod} number: 085730426710 (auto-confirmed once Seller verifies transfer).`
+                    : `Nomor tujuan ${paymentMethod}: 085730426710 (konfirmasi otomatis setelah dana masuk diverifikasi Seller).`}
                 </small>
               )}
             </div>
 
             <div className="checkout-total-box">
-              <span>Total Harga Barang</span>
+              <span>{t("totalLabel")}</span>
               <strong>{formatRupiah(totalPrice)}</strong>
             </div>
 
             <button type="button" className="btn-primary full-width" onClick={handleCheckout} disabled={checkoutLoading}>
-              {checkoutLoading ? "Membuat pesanan..." : `Bayar via ${paymentMethod} • ${formatRupiah(totalPrice)}`}
+              {checkoutLoading ? t("creatingOrder") : `${t("payNowBtn")} ${paymentMethod} • ${formatRupiah(totalPrice)}`}
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, DEFAULT_SELLER_ID, getFollowerKey } from "../api/client";
+import { useLang } from "../i18n/translations";
 import TikTokLiveRoomModal from "./TikTokLiveRoomModal";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
@@ -90,6 +91,7 @@ const DUMMY_LIVE_SESSIONS = [
 ];
 
 export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveStudio }) {
+  const { t } = useLang();
   const [viewMode, setViewMode] = useState("all"); // "all" | "live"
   const [shortVideos, setShortVideos] = useState(DUMMY_SHORT_VIDEOS);
   const [liveSessions, setLiveSessions] = useState(DUMMY_LIVE_SESSIONS);
@@ -218,10 +220,10 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
       <section className="toco-section">
         <div className="toco-section-header">
           <div>
-            <div className="toco-eyebrow">TOCO MARKET SHORT • SLIDE VERTIKAL</div>
-            <h2 className="toco-section-title">Short Video & Daftar Live</h2>
+            <div className="toco-eyebrow">{t("shortEyebrow")}</div>
+            <h2 className="toco-section-title">{t("shortTitle")}</h2>
             <p className="toco-section-sub">
-              Geser atau scroll ke bawah untuk menonton video berikutnya, atau buka daftar siaran live.
+              {t("shortSub")}
             </p>
           </div>
 
@@ -238,7 +240,7 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
               className="toco-btn-live-list"
               onClick={handleShowLiveList}
             >
-              🔴 Lihat Daftar Live ({liveSessions.length})
+              {t("shortSeeLive")} ({liveSessions.length})
             </button>
           </div>
         </div>
@@ -346,11 +348,8 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
       <section id="short-live-list-section" className="toco-section">
         <div className="toco-section-header">
           <div>
-            <div className="toco-eyebrow">SIARAN LANGSUNG • DAFTAR LIVE</div>
-            <h2 className="toco-section-title">Daftar Live Streaming ({liveSessions.length})</h2>
-            <p className="toco-section-sub">
-              Pantau sesi live yang sedang berjalan atau terjadwal langsung dari halaman Short.
-            </p>
+            <div className="toco-eyebrow">LIVE STREAMING</div>
+            <h2 className="toco-section-title">{t("shortLiveListTitle")} ({liveSessions.length})</h2>
           </div>
           {onOpenLiveStudio && (
             <button type="button" className="toco-btn-dark" onClick={onOpenLiveStudio}>
@@ -387,7 +386,7 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
                       className="toco-btn-dark"
                       onClick={() => setActiveLiveRoom(session)}
                     >
-                      🎥 Tonton Live
+                      {t("shortWatchLive")}
                     </button>
                     {pinned && onSelectProduct && (
                       <button

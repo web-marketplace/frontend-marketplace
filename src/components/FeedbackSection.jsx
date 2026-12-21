@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { useLang } from "../i18n/translations";
 
 const FEEDBACK_CATEGORIES = [
   "Saran Fitur",
@@ -42,6 +43,7 @@ function readMyFeedbackIds() {
 }
 
 export default function FeedbackSection() {
+  const { t } = useLang();
   // User submission state
   const [senderName, setSenderName] = useState("");
   const [category, setCategory] = useState("Saran Fitur");
@@ -238,10 +240,10 @@ export default function FeedbackSection() {
     <section id="feedback-section" className="toco-section toco-feedback-shell">
       <div className="toco-section-header">
         <div>
-          <div className="toco-eyebrow">SESSION KHUSUS • KOTAK SARAN &amp; FEEDBACK</div>
-          <h2 className="toco-section-title">Kirim Saran untuk Toco Marketplace</h2>
+          <div className="toco-eyebrow">{t("fbEyebrow")}</div>
+          <h2 className="toco-section-title">{t("fbTitle")}</h2>
           <p className="toco-section-sub">
-            Masukkan saran atau masukanmu di bawah. Demi privasi, isi saran hanya dapat dilihat oleh Admin.
+            {t("fbSub")}
           </p>
         </div>
 
@@ -250,7 +252,7 @@ export default function FeedbackSection() {
           className={showAdminPanel ? "toco-btn-dark" : "toco-btn-outline"}
           onClick={() => setShowAdminPanel((v) => !v)}
         >
-          {showAdminPanel ? "🔒 Tutup Panel Admin" : "🛡️ Login Admin"}
+          {showAdminPanel ? t("fbCloseAdmin") : t("fbLoginAdmin")}
         </button>
       </div>
 
@@ -258,16 +260,16 @@ export default function FeedbackSection() {
       <form className="toco-ai-form toco-feedback-form" onSubmit={handleSubmitFeedback}>
         <div className="toco-field-row">
           <label className="toco-field">
-            <span>Nama (Opsional)</span>
+            <span>{t("fbNameLabel")}</span>
             <input
               type="text"
-              placeholder="Kosongkan untuk Anonim"
+              placeholder={t("fbNamePlaceholder")}
               value={senderName}
               onChange={(e) => setSenderName(e.target.value)}
             />
           </label>
           <label className="toco-field">
-            <span>Kategori Saran</span>
+            <span>{t("fbCatLabel")}</span>
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
               {FEEDBACK_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -279,7 +281,7 @@ export default function FeedbackSection() {
         </div>
 
         <label className="toco-field">
-          <span>Penilaian Pengalaman</span>
+          <span>{t("fbRatingLabel")}</span>
           <div className="toco-rating-row">
             {[1, 2, 3, 4, 5].map((star) => (
               <button
@@ -295,10 +297,10 @@ export default function FeedbackSection() {
         </label>
 
         <label className="toco-field">
-          <span>Saran / Masukan Anda</span>
+          <span>{t("fbMsgLabel")}</span>
           <textarea
             rows={3}
-            placeholder="Tulis saran fitur, kendala, atau masukan perbaikan (minimal 5 karakter)..."
+            placeholder={t("fbMsgPlaceholder")}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             minLength={5}
@@ -307,7 +309,7 @@ export default function FeedbackSection() {
         </label>
 
         <button type="submit" className="toco-btn-yellow" disabled={submitting}>
-          {submitting ? "Mengirim saran..." : "📩 Kirim Saran ke Admin"}
+          {submitting ? t("fbSubmitting") : t("fbSubmitBtn")}
         </button>
 
         {userNotice.text && (
