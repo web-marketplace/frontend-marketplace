@@ -49,9 +49,16 @@ async function request(path, options = {}) {
 export const api = {
   getSellers: () => request("/sellers"),
   createSeller: (body) => request("/sellers", { method: "POST", body: JSON.stringify(body) }),
-  // Products (CRUD)
+  // Products (CRUD + Reviews & Store Trust)
   getProducts: (sellerId = DEFAULT_SELLER_ID) =>
-    request(`/products?sellerId=${encodeURIComponent(sellerId)}`),
+    request(sellerId ? `/products?sellerId=${encodeURIComponent(sellerId)}` : "/products"),
+  getProductReviews: (productId) =>
+    request(`/products/${encodeURIComponent(productId)}/reviews`),
+  createProductReview: (productId, body) =>
+    request(`/products/${encodeURIComponent(productId)}/reviews`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   createProduct: (body) =>
     request("/products", { method: "POST", body: JSON.stringify(body) }),
   updateProduct: (id, body) =>

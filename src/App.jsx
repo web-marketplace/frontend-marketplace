@@ -12,6 +12,7 @@ import SellerStudioPage from "./components/SellerStudioPage";
 import SellerFeedbackSection from "./components/SellerFeedbackSection";
 import TocominLogo from "./components/TocominLogo";
 import { api, setActiveSellerId } from "./api/client";
+import { tr } from "./i18n/translations";
 import "./App.css";
 
 const formatRupiah = (num) => (typeof num === "number" && Number.isFinite(num) ? "Rp" + num.toLocaleString("id-ID") : "Harga tidak tertera");
@@ -109,6 +110,23 @@ export default function App() {
   const [productsRefreshKey, setProductsRefreshKey] = useState(0);
   const [catalogItems, setCatalogItems] = useState(MENU_ITEMS);
   const [showFlashSale, setShowFlashSale] = useState(true);
+  const [lang, setLang] = useState(() => {
+    try {
+      return localStorage.getItem("toco_lang") === "en" ? "en" : "id";
+    } catch {
+      return "id";
+    }
+  });
+  const t = (key) => tr(lang, key);
+  const toggleLang = () => {
+    const next = lang === "id" ? "en" : "id";
+    setLang(next);
+    try {
+      localStorage.setItem("toco_lang", next);
+    } catch {
+      // ignore
+    }
+  };
 
   const triggerSyncAll = (includeLive = true) => {
     setProductsRefreshKey((k) => k + 1);
@@ -145,6 +163,12 @@ export default function App() {
             thumbBg: "#fff3d1",
             thumbLabel: (p.title || "PROD").slice(0, 4).toUpperCase(),
             desc: p.description || "Produk pilihan dari seller marketplace.",
+            ratingAvg: p.ratingAvg || 0,
+            reviewCount: p.reviewCount || 0,
+            sellerRatingAvg: p.sellerRatingAvg || 0,
+            sellerReviewCount: p.sellerReviewCount || 0,
+            isTrustedStore: Boolean(p.isTrustedStore),
+            storeName: p.seller?.storeName || "toco market",
           }));
         setCatalogItems([...MENU_ITEMS, ...backendExtras]);
       })
@@ -323,12 +347,61 @@ export default function App() {
   const [activeCategory, setActiveCategory] = useState("Semua");
   const [sortBy, setSortBy] = useState("default");
 
-  // State Modal Kustomisasi Item
+  // State Modal Kustomisasi Item & Ulasan Produk
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [customSize, setCustomSize] = useState("Regular");
   const [customIce, setCustomIce] = useState("Less Ice");
   const [customSugar, setCustomSugar] = useState("Normal Sweet");
   const [itemNote, setItemNote] = useState("");
+  const [productReviewData, setProductReviewData] = useState(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewNotice, setReviewNotice] = useState("");
+
+  useEffect(() => {
+    if (!selectedProduct?.id) {
+      setProductReviewData(null);
+      setReviewNotice("");
+      return;
+    }
+    let active = true;
+    api
+      .getProductReviews(selectedProduct.id)
+      .then((data) => {
+        if (active) setProductReviewData(data);
+      })
+      .catch(() => {
+        if (active) setProductReviewData(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedProduct?.id]);
+
+  const handleSubmitProductReview = async (e) => {
+    e.preventDefault();
+    if (!selectedProduct?.id || !reviewComment.trim()) return;
+    setReviewSubmitting(true);
+    setReviewNotice("");
+    try {
+      await api.createProductReview(selectedProduct.id, {
+        reviewerName: authUser?.username || "Pembeli",
+        rating: Number(reviewRating),
+        comment: reviewComment.trim(),
+      });
+      const updated = await api.getProductReviews(selectedProduct.id);
+      setProductReviewData(updated);
+      setReviewComment("");
+      setReviewRating(5);
+      setReviewNotice(t("reviewSentSuccess"));
+      triggerSyncAll(false);
+    } catch (err) {
+      setReviewNotice(err?.message || "Gagal mengirim rating.");
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
 
   // State Keranjang
   const [cart, setCart] = useState([]);
@@ -1004,6 +1077,14 @@ export default function App() {
               <div className="top-bar-actions">
                 <button
                   type="button"
+                  className="btn-outline"
+                  onClick={toggleLang}
+                  title="Switch Language (Indonesia / English)"
+                >
+                  {lang === "id" ? "🇮🇩 ID" : "🇺🇸 EN"}
+                </button>
+                <button
+                  type="button"
                   className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`}
                   aria-label="Buka chat Tocomin"
                   aria-expanded={isAiChatOpen}
@@ -1014,7 +1095,7 @@ export default function App() {
                   <span>Tocomin</span>
                 </button>
                 <button type="button" className="btn-outline" onClick={() => navigateTo("home")}>
-                  ← Halaman Buyer
+                  {t("backHome")}
                 </button>
               </div>
             </div>
@@ -1050,7 +1131,7 @@ export default function App() {
                     <span className="toco-brand-badge">toco</span>
                     <span className="brand-title">toco market</span>
                   </div>
-                  <span className="brand-sub">Marketplace &amp; Seller Hub</span>
+                  <span className="brand-sub">{t("brandSub")}</span>
                 </div>
               </div>
 
@@ -1060,7 +1141,7 @@ export default function App() {
                     <input
                       type="text"
                       className="search-input"
-                      placeholder="Cari produk atau kategori..."
+                      placeholder={t("searchPlaceholder")}
                       value={searchQuery}
                       onFocus={() => setIsSearchFocused(true)}
                       onBlur={() => setTimeout(() => setIsSearchFocused(false), 180)}
@@ -1068,10 +1149,10 @@ export default function App() {
                     />
                     {searchQuery ? (
                       <button type="button" className="search-action-btn" onClick={() => setSearchQuery("")}>
-                        Hapus
+                        {t("clearBtn")}
                       </button>
                     ) : (
-                      <span className="search-tag">Cari</span>
+                      <span className="search-tag">{t("searchBtn")}</span>
                     )}
                   </div>
 
@@ -1091,6 +1172,14 @@ export default function App() {
               </div>
 
               <div className="top-bar-actions">
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={toggleLang}
+                  title="Switch Language (Indonesia / English)"
+                >
+                  {lang === "id" ? "🇮🇩 ID" : "🇺🇸 EN"}
+                </button>
                 <button type="button" className="studio-launch-btn" onClick={openSellerStudioWindow}>
                   Seller Studio
                 </button>
@@ -1157,24 +1246,24 @@ export default function App() {
           <>
             <section className="toco-hero toco-yellow-hero">
               <div className="hero-content">
-                <span className="hero-eyebrow">SI KUNING • BEBAS BIAYA ADMIN SELAMANYA</span>
-                <h1 className="hero-title">Belanja & Jualan Lebih Cepat dengan Live Streaming, Video Penjualan, Flash Sale & AI Seller</h1>
-                <p className="hero-sub">Marketplace terintegrasi • Area aktif: {currentOutletObj.area}</p>
+                <span className="hero-eyebrow">{t("heroEyebrow")}</span>
+                <h1 className="hero-title">{t("heroTitle")}</h1>
+                <p className="hero-sub">Marketplace • {currentOutletObj.area}</p>
                 <div className="hero-pillars">
                   <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("flash-sale")}>
-                    Promo Flash Sale
+                    {t("heroPromoBtn")}
                   </button>
                   <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("short")}>
-                    Tonton Short &amp; Live
+                    {t("heroShortBtn")}
                   </button>
                   <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("products")}>
-                    Kelola Produk &amp; Flash Sale
+                    {t("heroProductsBtn")}
                   </button>
                   <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("live-video")}>
-                    Mulai Live / Upload Video
+                    {t("heroLiveBtn")}
                   </button>
                   <button type="button" className="pillar-pill clickable" onClick={() => setIsAiChatOpen(true)}>
-                    Tanya Tocomin
+                    Tocomin AI
                   </button>
                 </div>
               </div>
@@ -1266,14 +1355,23 @@ export default function App() {
                         )}
 
                         <div className="official-row">
-                          <span className="official-badge">official</span>
-                          <span className="store-name">toco market • {currentOutletObj.area}</span>
+                          <span className="official-badge">
+                            {item.isTrustedStore ? t("trustedStore") : "official"}
+                          </span>
+                          <span className="store-name">
+                            {item.storeName || "toco market"}
+                            {item.sellerReviewCount > 0 ? ` • ★ ${item.sellerRatingAvg}` : ""}
+                          </span>
                         </div>
 
                         <div className="card-bottom-row">
-                          <span className="sold-text">{item.soldCount}</span>
+                          <span className="sold-text">
+                            {item.reviewCount > 0
+                              ? `★ ${item.ratingAvg} (${item.reviewCount}) • ${item.soldCount}`
+                              : item.soldCount}
+                          </span>
                           <button type="button" className="btn-add" onClick={() => openCustomModal(item)}>
-                            {item.price != null ? "+ Keranjang" : "Detail"}
+                            {item.price != null ? t("addBtn") : "Detail"}
                           </button>
                         </div>
                       </div>
@@ -1438,7 +1536,7 @@ export default function App() {
                 </div>
 
                 <button type="button" className="btn-primary full-width" onClick={handleAddToCart}>
-                  Tambah ke Keranjang • {formatRupiah(selectedProduct.price + (DRINK_CATEGORIES.has(selectedProduct.category) && customSize === "Large" ? 4000 : 0))}
+                  {t("addBtn")} • {formatRupiah(selectedProduct.price + (DRINK_CATEGORIES.has(selectedProduct.category) && customSize === "Large" ? 4000 : 0))}
                 </button>
               </>
             ) : (
@@ -1446,6 +1544,69 @@ export default function App() {
                 Harga produk ini belum tertera pada katalog. Silakan hubungi penjual atau tanyakan kepada <strong>Tocomin</strong> untuk informasi lebih lanjut.
               </div>
             )}
+
+            {/* Rating & Komentar Produk + Kepercayaan Toko */}
+            <div className="toco-product-reviews-box">
+              <div className="toco-reviews-head">
+                <div>
+                  <strong>{t("reviewsTitle")}</strong>
+                  {productReviewData && (
+                    <small className="muted" style={{ display: "block" }}>
+                      {productReviewData.storeName} •{" "}
+                      {productReviewData.isTrustedStore
+                        ? `${t("trustedStore")} (★ ${productReviewData.sellerRatingAvg})`
+                        : productReviewData.sellerReviewCount > 0
+                          ? `★ ${productReviewData.sellerRatingAvg}`
+                          : t("noRatingYet")}
+                      {" • "}Produk: ★ {productReviewData.ratingAvg} ({productReviewData.reviewCount})
+                    </small>
+                  )}
+                </div>
+              </div>
+
+              <form className="toco-review-form" onSubmit={handleSubmitProductReview}>
+                <strong style={{ fontSize: "13px" }}>{t("leaveReviewTitle")}</strong>
+                <div className="toco-rating-row">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      type="button"
+                      key={star}
+                      className={`toco-star-btn ${reviewRating >= star ? "active" : ""}`}
+                      onClick={() => setReviewRating(star)}
+                    >
+                      ★ {star}
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  rows={2}
+                  placeholder={t("commentPlaceholder")}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  required
+                />
+                <button type="submit" className="toco-btn-yellow" disabled={reviewSubmitting}>
+                  {reviewSubmitting ? "..." : t("submitReviewBtn")}
+                </button>
+                {reviewNotice && <small style={{ color: "#166534", fontWeight: 600 }}>{reviewNotice}</small>}
+              </form>
+
+              <div className="toco-review-list">
+                {!productReviewData?.reviews?.length ? (
+                  <small className="muted">{t("noReviewsYet")}</small>
+                ) : (
+                  productReviewData.reviews.slice(0, 5).map((rev) => (
+                    <div key={rev.id} className="toco-review-item">
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px" }}>
+                        <strong>{rev.reviewerName}</strong>
+                        <span style={{ color: "#b45309", fontWeight: 700 }}>{"★".repeat(rev.rating)}</span>
+                      </div>
+                      <p style={{ margin: "2px 0 0", fontSize: "12.5px", color: "#374151" }}>{rev.comment}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
