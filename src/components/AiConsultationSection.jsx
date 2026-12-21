@@ -3,12 +3,52 @@ import { api, DEFAULT_SELLER_ID } from "../api/client";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 
-const INITIAL_SUGGESTIONS = [
-  "Lihat ringkasan produk toko saya",
-  "Buatkan ide promo untuk produk saya",
-  "Produk apa yang cocok untuk Flash Sale?",
-  "Bandingkan harga dengan kompetitor",
-];
+const COPY = {
+  id: {
+    welcome: "Halo, saya Tocomin. Saya bantu urusan katalog, promosi, dan performa toko.",
+    subtitle: "Asisten toko Anda",
+    chatLabel: "Chat Tocomin",
+    closeChat: "Tutup chat Tocomin",
+    storefront: "ETALASE TOKO",
+    stockLabel: "Stok",
+    expand: "Perbesar",
+    collapse: "Perkecil",
+    apiError: "Gagal menghubungi layanan Tocomin.",
+    suggestionsLabel: "Pertanyaan yang mungkin membantu",
+    placeholder: "Tulis pertanyaan tentang toko Anda...",
+    send: "Kirim",
+    waiting: "Sedang menyiapkan jawaban...",
+    visitStore: "Lihat toko",
+    storeProducts: "Produk dari toko ini",
+    loadingProducts: "Memuat produk toko...",
+    emptyProducts: "Toko ini belum memiliki produk aktif.",
+    closePreview: "Tutup etalase toko",
+    assistantFallback: "Berikut hasil analisis dari Tocomin.",
+    suggestions: ["Lihat ringkasan produk toko saya", "Buatkan ide promo untuk produk saya", "Produk apa yang cocok untuk Flash Sale?", "Bandingkan harga dengan kompetitor"],
+  },
+  en: {
+    welcome: "Hi, I'm Tocomin. I can help with your catalog, promotions, and store performance.",
+    subtitle: "Your store assistant",
+    chatLabel: "Tocomin chat",
+    closeChat: "Close Tocomin chat",
+    storefront: "STORE FRONT",
+    stockLabel: "Stock",
+    expand: "Expand",
+    collapse: "Collapse",
+    apiError: "Couldn't reach Tocomin right now.",
+    suggestionsLabel: "Suggested questions",
+    placeholder: "Ask about your store...",
+    send: "Send",
+    waiting: "Preparing your answer...",
+    visitStore: "Visit store",
+    storeProducts: "Products from this store",
+    loadingProducts: "Loading store products...",
+    emptyProducts: "This store has no active products yet.",
+    closePreview: "Close store preview",
+    assistantFallback: "Here is Tocomin's analysis.",
+    suggestions: ["Show my store catalog summary", "Suggest a promotion for my products", "Which product is best for a flash sale?", "Compare prices with competitors"],
+  },
+};
 
 function renderAnswer(text) {
   const blocks = String(text || "").trim().split(/\n\s*\n/).filter(Boolean);
@@ -23,13 +63,17 @@ function renderAnswer(text) {
 }
 
 export default function AiConsultationSection({ isOpen = false, onClose, refreshKey = 0 }) {
+  const [language, setLanguage] = useState(() => {
+    try { return localStorage.getItem("toco_tocomin_language") === "en" ? "en" : "id"; } catch { return "id"; }
+  });
+  const copy = COPY[language];
   const [messages, setMessages] = useState([
     {
       id: "welcome",
       role: "assistant",
-      text: "Halo, saya Tocomin. Saya bantu urusan katalog, promosi, dan performa toko.",
+      text: COPY[language].welcome,
       cards: [],
-      suggestions: INITIAL_SUGGESTIONS,
+      suggestions: COPY[language].suggestions,
     },
   ]);
   const [inputText, setInputText] = useState("");
@@ -73,23 +117,24 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
       const data = await api.consultAi({
         sellerId: DEFAULT_SELLER_ID,
         message: trimmed,
+        language,
       });
 
       const assistantMsg = {
         id: `ai-${Date.now()}`,
         role: "assistant",
         provider: data.provider,
-        text: data.result?.answer || "Berikut hasil analisis dari AI toco market.",
+        text: data.result?.answer || COPY[language].assistantFallback,
         cards: Array.isArray(data.result?.cards) ? data.result.cards : [],
         suggestions:
           Array.isArray(data.result?.followUpSuggestions) && data.result.followUpSuggestions.length > 0
             ? data.result.followUpSuggestions
-            : INITIAL_SUGGESTIONS,
+            : COPY[language].suggestions,
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err) {
-      setErrorMsg(err?.message || "Gagal menghubungi AI Backend.");
+      setErrorMsg(err?.message || COPY[language].apiError);
     } finally {
       setLoading(false);
     }
@@ -98,6 +143,14 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
   const handleSubmit = (e) => {
     e.preventDefault();
     sendMessage(inputText);
+  };
+
+  const handleLanguageChange = (nextLanguage) => {
+    setLanguage(nextLanguage);
+    try { localStorage.setItem("toco_tocomin_language", nextLanguage); } catch {}
+    setMessages((current) => current.map((message) => message.role === "assistant"
+      ? { ...message, ...(message.id === "welcome" ? { text: COPY[nextLanguage].welcome } : {}), suggestions: COPY[nextLanguage].suggestions }
+      : message));
   };
 
   const openStorePreview = async (card) => {
@@ -109,7 +162,7 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
       const products = await api.getProducts(card.sellerId);
       setStoreProducts(Array.isArray(products) ? products : []);
     } catch (err) {
-      setStorePreviewError(err?.message || "Produk toko gagal dimuat.");
+      setStorePreviewError(err?.message || (language === "en" ? "Couldn't load store products." : "Produk toko gagal dimuat."));
     } finally {
       setStorePreviewLoading(false);
     }
@@ -118,37 +171,44 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
   const lastAssistantWithSuggestions = [...messages]
     .reverse()
     .find((m) => m.role === "assistant" && m.suggestions?.length > 0);
-  const activeSuggestions = lastAssistantWithSuggestions?.suggestions || INITIAL_SUGGESTIONS;
+  const activeSuggestions = lastAssistantWithSuggestions?.suggestions || copy.suggestions;
 
   return (
     <aside
       id="ai-consultation-section"
       className={`toco-ai-popover ${isExpanded ? "expanded" : ""}`}
-      aria-label="Chat Tocomin"
+      aria-label={copy.chatLabel}
     >
       <div className="toco-ai-popover-header">
         <div className="toco-ai-popover-title">
           <span className="ai-logo-mark" aria-hidden="true">T</span>
           <div>
             <strong>Tocomin</strong>
-            <small>Asisten toko Anda</small>
+            <small>{copy.subtitle}</small>
           </div>
         </div>
         <div className="toco-ai-header-actions">
           <button
             type="button"
             className="toco-ai-popover-resize"
-            aria-label={isExpanded ? "Perkecil" : "Perbesar"}
+            aria-label={isExpanded ? copy.collapse : copy.expand}
             aria-pressed={isExpanded}
-            title={isExpanded ? "Perkecil" : "Perbesar"}
+            title={isExpanded ? copy.collapse : copy.expand}
             onClick={() => setIsExpanded((expanded) => !expanded)}
           >
-            {isExpanded ? "Perkecil" : "Perbesar"}
+            {isExpanded ? copy.collapse : copy.expand}
           </button>
+          <label className="toco-ai-language-control">
+            <span className="sr-only">Bahasa chat</span>
+            <select value={language} onChange={(event) => handleLanguageChange(event.target.value)} aria-label={language === "en" ? "Chat language" : "Bahasa chat"}>
+              <option value="id">ID</option>
+              <option value="en">EN</option>
+            </select>
+          </label>
           <button
           type="button"
           className="toco-ai-popover-close"
-          aria-label="Tutup chat Tocomin"
+            aria-label={copy.closeChat}
           onClick={onClose}
         >
           ×
@@ -212,7 +272,7 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
                               vs {card.compareToTitle}: <strong>{diffLabel}</strong>
                             </div>
                           )}
-                          <span className="toco-comp-visit">Lihat toko <span aria-hidden="true">→</span></span>
+                          <span className="toco-comp-visit">{copy.visitStore} <span aria-hidden="true">→</span></span>
                         </article>
                       );
                     })}
@@ -226,7 +286,7 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
             <div className="toco-chat-row assistant">
               <div className="toco-chat-bubble assistant toco-ai-thinking">
                 <span className="toco-ai-thinking-dots" aria-hidden="true"><i /><i /><i /></span>
-                <span>Sedang menyiapkan jawaban...</span>
+                <span>{copy.waiting}</span>
               </div>
             </div>
           )}
@@ -234,7 +294,7 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
         </div>
 
         <div className="toco-chat-suggestions">
-            <small>Pertanyaan yang mungkin membantu</small>
+            <small>{copy.suggestionsLabel}</small>
           <div className="toco-suggestion-list">
             {activeSuggestions.map((sugg) => (
               <button
@@ -259,13 +319,13 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
         <form className="toco-chat-input-row" onSubmit={handleSubmit}>
           <input
             type="text"
-            placeholder="Tulis pertanyaan tentang toko Anda..."
+            placeholder={copy.placeholder}
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             disabled={loading}
           />
           <button type="submit" className="toco-btn-yellow" disabled={loading || !inputText.trim()}>
-            {loading ? "..." : "Kirim"}
+            {loading ? "..." : copy.send}
           </button>
         </form>
       </div>
@@ -280,18 +340,18 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
           >
             <header className="toco-store-preview-header">
               <div>
-                <small>ETALASE TOKO</small>
+                <small>{copy.storefront}</small>
                 <h3>{storePreview.storeName}</h3>
               </div>
-              <button type="button" className="toco-ai-popover-close" aria-label="Tutup etalase toko" onClick={() => setStorePreview(null)}>×</button>
+              <button type="button" className="toco-ai-popover-close" aria-label={copy.closePreview} onClick={() => setStorePreview(null)}>×</button>
             </header>
             <div className="toco-store-preview-body">
-              <p className="toco-store-preview-note">Produk dari toko ini</p>
-              {storePreviewLoading ? <p className="toco-store-preview-empty">Memuat produk toko...</p> : storePreviewError ? <p className="toco-store-preview-empty">{storePreviewError}</p> : storeProducts.length === 0 ? <p className="toco-store-preview-empty">Toko ini belum memiliki produk aktif.</p> : (
+              <p className="toco-store-preview-note">{copy.storeProducts}</p>
+              {storePreviewLoading ? <p className="toco-store-preview-empty">{copy.loadingProducts}</p> : storePreviewError ? <p className="toco-store-preview-empty">{storePreviewError}</p> : storeProducts.length === 0 ? <p className="toco-store-preview-empty">{copy.emptyProducts}</p> : (
                 <div className="toco-store-product-list">
                   {storeProducts.map((product) => (
                     <article className="toco-store-product" key={product.id}>
-                      <div><strong>{product.title}</strong><small>{product.category} · Stok {product.stock}</small></div>
+                      <div><strong>{product.title}</strong><small>{product.category} · {copy.stockLabel} {product.stock}</small></div>
                       <b>{formatRupiah(product.price)}</b>
                     </article>
                   ))}
