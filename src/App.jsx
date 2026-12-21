@@ -217,9 +217,6 @@ export default function App() {
   }, [authUser?.email]);
 
 
-  const createMyStore = async (rawName) => {
-    const name = String(rawName || "").trim();
-    if (!authUser || name.length < 2) return false;
   useEffect(() => {
     let active = true;
     fetch("https://www.emsifa.com/api-wilayah-indonesia/v2/provinces.json")
@@ -276,10 +273,15 @@ export default function App() {
     return () => { active = false; };
   }, [storeDistrict]);
 
-  const createMyStore = async (event) => {
-    event.preventDefault();
-    const name = storeNameInput.trim();
-    if (!authUser || name.length < 2 || !storeProvince || !storeCity || !storeDistrict || !storeVillage || !storeCategory || storePayments.length === 0 || storeCouriers.length === 0) return;
+  const createMyStore = async (rawNameOrEvent) => {
+    let name = "";
+    if (rawNameOrEvent && typeof rawNameOrEvent === "object" && typeof rawNameOrEvent.preventDefault === "function") {
+      rawNameOrEvent.preventDefault();
+      name = String(storeNameInput || "").trim();
+    } else {
+      name = String(rawNameOrEvent || "").trim();
+    }
+    if (!authUser || name.length < 2) return false;
     setStoreLoading(true);
     setStoreError("");
     setStoreSuccess("");
@@ -999,51 +1001,21 @@ export default function App() {
               </div>
 
               <div className="top-bar-actions">
-                <button type="button" className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`} aria-label="Buka Chat AI Seller" aria-expanded={isAiChatOpen} onClick={() => setIsAiChatOpen((prev) => !prev)} title="Asisten AI Seller">
+                <button
+                  type="button"
+                  className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`}
+                  aria-label="Buka chat Tocomin"
+                  aria-expanded={isAiChatOpen}
+                  onClick={() => setIsAiChatOpen((prev) => !prev)}
+                  title="Tocomin, asisten toko"
+                >
                   <span className="ai-logo-mark" aria-hidden="true">
-                    AI
+                    T
                   </span>
-                  <span>Tanya AI</span>
+                  <span>Tocomin</span>
                 </button>
                 <button type="button" className="btn-outline" onClick={() => navigateTo("home")}>
                   ← Halaman Buyer
-            <div className="top-bar-actions">
-              <select
-                className="outlet-select"
-                aria-label="Pilih outlet aktif"
-                value={selectedOutlet}
-                onChange={(e) => setSelectedOutlet(e.target.value)}
-              >
-                {OUTLETS.map((outlet) => (
-                  <option key={outlet.id} value={outlet.id}>
-                    {outlet.name}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`}
-                aria-label="Buka chat Tocomin"
-                aria-expanded={isAiChatOpen}
-                onClick={() => setIsAiChatOpen((prev) => !prev)}
-                title="Tocomin, asisten toko"
-              >
-                <span className="ai-logo-mark" aria-hidden="true">
-                  T
-                </span>
-                <span>Tocomin</span>
-              </button>
-              <button type="button" className="studio-launch-btn" onClick={() => openStudio("live")}>
-                Seller Studio
-              </button>
-              <div className="user-session-pill" title={`${authUser.username} (${authUser.email})`}>
-                <span className="user-session-avatar" aria-hidden="true">
-                  {(authUser.username || authUser.email || "U").slice(0, 1).toUpperCase()}
-                </span>
-                <span className="user-session-name">{authUser.username}</span>
-                <button type="button" className="user-logout-btn" onClick={requestLogout}>
-                  Keluar
->>>>>>> 0cb845cc928ca61efa4aefb322513d691f1cf553
                 </button>
               </div>
             </div>
@@ -1515,14 +1487,6 @@ export default function App() {
             </div>
 
             {serviceMode === "takeaway" ? (
-              <div className="option-group">
-                <label>Waktu Pengambilan (Skenario 1)</label>
-                <div className="option-row">
-                  {["Sekarang (~8 menit)", "15 Menit Lagi", "30 Menit Lagi"].map((time) => (
-                    <button type="button" key={time} className={`opt-btn ${pickupTime === time ? "selected" : ""}`} onClick={() => setPickupTime(time)}>
-                      {time}
-                    </button>
-                  ))}
               <>
                 <div className="option-group">
                   <label>Metode Pengiriman / Pesan Antar</label>
@@ -1542,7 +1506,6 @@ export default function App() {
                       </button>
                     ))}
                   </div>
->>>>>>> 0cb845cc928ca61efa4aefb322513d691f1cf553
                 </div>
 
                 {deliveryMethod !== "pickup" && (
