@@ -961,15 +961,15 @@ export default function App() {
               <button
                 type="button"
                 className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`}
-                aria-label="Buka Chat AI Seller"
+                aria-label="Buka chat Tocomin"
                 aria-expanded={isAiChatOpen}
                 onClick={() => setIsAiChatOpen((prev) => !prev)}
-                title="Asisten AI Seller"
+                title="Tocomin, asisten toko"
               >
                 <span className="ai-logo-mark" aria-hidden="true">
-                  AI
+                  T
                 </span>
-                <span>Tanya AI</span>
+                <span>Tocomin</span>
               </button>
               <button type="button" className="studio-launch-btn" onClick={() => openStudio("live")}>
                 Seller Studio

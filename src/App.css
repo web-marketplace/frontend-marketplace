@@ -2399,6 +2399,134 @@ textarea::placeholder {
   gap: 6px;
 }
 
+.toco-comp-card-clickable {
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.toco-comp-card-clickable:hover,
+.toco-comp-card-clickable:focus-visible {
+  border-color: #d49b08;
+  box-shadow: 0 5px 14px rgba(92, 71, 15, 0.12);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.toco-comp-visit {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 5px;
+  padding-top: 8px;
+  border-top: 1px solid #eee7d4;
+  color: #765200;
+  font-size: 0.76rem;
+  font-weight: 750;
+}
+
+.toco-store-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(24, 22, 18, 0.48);
+}
+
+.toco-store-preview {
+  width: min(560px, 100%);
+  max-height: min(80vh, 680px);
+  overflow: hidden;
+  border: 1px solid #e8dfc8;
+  border-radius: 18px;
+  background: #fffefa;
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.24);
+}
+
+.toco-store-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #eee7d4;
+  background: #fff8dd;
+}
+
+.toco-store-preview-header small {
+  color: #806018;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.toco-store-preview-header h3 {
+  margin: 4px 0 0;
+  color: #211f1b;
+  font-size: 1.16rem;
+}
+
+.toco-store-preview-body {
+  max-height: calc(min(80vh, 680px) - 82px);
+  overflow-y: auto;
+  padding: 16px 20px 20px;
+}
+
+.toco-store-preview-note {
+  margin: 0 0 12px;
+  color: #6b665b;
+  font-size: 0.84rem;
+}
+
+.toco-store-preview-empty {
+  margin: 0;
+  padding: 24px 12px;
+  border: 1px dashed #d9cfb5;
+  border-radius: 12px;
+  color: #6b665b;
+  text-align: center;
+}
+
+.toco-store-product-list {
+  display: grid;
+  gap: 8px;
+}
+
+.toco-store-product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid #ece6d8;
+  border-radius: 11px;
+  background: #ffffff;
+}
+
+.toco-store-product > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.toco-store-product strong {
+  color: #27251f;
+  font-size: 0.87rem;
+  line-height: 1.4;
+}
+
+.toco-store-product small {
+  color: #777164;
+  font-size: 0.74rem;
+}
+
+.toco-store-product b {
+  flex: none;
+  color: #765200;
+  font-size: 0.88rem;
+}
+
 .toco-comp-head {
   display: flex;
   justify-content: space-between;
@@ -2543,6 +2671,29 @@ textarea::placeholder {
   border-bottom: 1px solid #eab308;
 }
 
+.toco-ai-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toco-ai-popover-resize {
+  min-height: 30px;
+  padding: 0 9px;
+  border: 1px solid rgba(17, 24, 39, 0.18);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.42);
+  color: #111827;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toco-ai-popover-resize:hover {
+  background: #ffffff;
+}
+
 .toco-ai-popover-title {
   display: flex;
   align-items: center;
@@ -2580,6 +2731,22 @@ textarea::placeholder {
   background: rgba(17, 24, 39, 0.2);
 }
 
+.toco-ai-popover.expanded {
+  width: min(680px, calc(100vw - 36px));
+  height: min(780px, calc(100vh - 36px));
+}
+
+.toco-ai-popover.expanded .toco-chatbox-compact {
+  flex: 1;
+  min-height: 0;
+}
+
+.toco-ai-popover.expanded .toco-chat-messages-compact {
+  flex: 1;
+  max-height: none;
+  min-height: 0;
+}
+
 .toco-chatbox-compact {
   margin-top: 0;
   border: none;
@@ -2587,15 +2754,91 @@ textarea::placeholder {
 }
 
 .toco-chat-messages-compact {
-  max-height: 270px;
-  padding: 12px;
-  gap: 8px;
+  max-height: min(42vh, 390px);
+  min-height: 220px;
+  padding: 16px 14px;
+  gap: 12px;
+  background: #faf9f6;
 }
 
 .toco-chat-messages-compact .toco-chat-bubble {
-  max-width: 92%;
-  padding: 9px 11px;
-  font-size: 0.83rem;
+  max-width: 94%;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.toco-ai-answer {
+  color: #292825;
+  overflow-wrap: anywhere;
+}
+
+.toco-ai-answer .toco-chat-text {
+  margin: 0 0 12px;
+  line-height: 1.7;
+  white-space: normal;
+}
+
+.toco-ai-answer .toco-chat-text:last-child {
+  margin-bottom: 0;
+}
+
+.toco-ai-answer-list {
+  margin: 4px 0 14px;
+  padding-left: 21px;
+  display: grid;
+  gap: 8px;
+  line-height: 1.6;
+}
+
+.toco-ai-answer-list:last-child {
+  margin-bottom: 0;
+}
+
+.toco-chat-row.assistant .toco-chat-bubble {
+  box-shadow: 0 2px 5px rgba(31, 29, 24, 0.04);
+}
+
+.toco-ai-thinking {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #615b4e;
+}
+
+.toco-ai-thinking-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.toco-ai-thinking-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #a16207;
+  animation: toco-ai-dot 1s infinite ease-in-out;
+}
+
+.toco-ai-thinking-dots i:nth-child(2) { animation-delay: 0.15s; }
+.toco-ai-thinking-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes toco-ai-dot {
+  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toco-ai-thinking-dots i { animation: none; }
+}
+
+@media (max-width: 480px) {
+  .toco-ai-popover.expanded {
+    right: 8px;
+    bottom: 8px;
+    width: calc(100vw - 16px);
+    height: calc(100vh - 16px);
+    max-width: none;
+  }
 }
 
 .toco-comp-grid-compact {
