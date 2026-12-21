@@ -17,6 +17,19 @@ const STATUS_META = {
 
 const ADMIN_TOKEN_STORAGE_KEY = "toco_admin_token";
 const MY_FEEDBACK_IDS_KEY = "toco_my_feedback_ids";
+const BUYER_FEEDBACK_STORE_KEY = "toco_buyer_feedbacks";
+
+function saveBuyerFeedbackLocal(entry) {
+  try {
+    const raw = localStorage.getItem(BUYER_FEEDBACK_STORE_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const safeList = Array.isArray(list) ? list : [];
+    const next = [entry, ...safeList.filter((item) => item.id !== entry.id)].slice(0, 50);
+    localStorage.setItem(BUYER_FEEDBACK_STORE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function readMyFeedbackIds() {
   try {
@@ -117,6 +130,16 @@ export default function FeedbackSection() {
       const nextIds = [res.id, ...myFeedbackIds.filter((id) => id !== res.id)].slice(0, 10);
       localStorage.setItem(MY_FEEDBACK_IDS_KEY, JSON.stringify(nextIds));
       setMyFeedbackIds(nextIds);
+
+      saveBuyerFeedbackLocal({
+        id: res.id,
+        senderName: senderName.trim() || "Anonim",
+        category,
+        rating: Number(rating),
+        message: message.trim(),
+        status: "NEW",
+        createdAt: new Date().toISOString(),
+      });
 
       setUserNotice({
         type: "success",

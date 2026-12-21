@@ -8,15 +8,49 @@ import ProductFlashSaleManager from "./components/ProductFlashSaleManager";
 import ShortPage from "./components/ShortPage";
 import FeedbackSection from "./components/FeedbackSection";
 import AuthPage from "./components/AuthPage";
+import SellerStudioPage from "./components/SellerStudioPage";
+import SellerFeedbackSection from "./components/SellerFeedbackSection";
 import { api, setActiveSellerId } from "./api/client";
 import "./App.css";
 
 const formatRupiah = (num) => (typeof num === "number" && Number.isFinite(num) ? "Rp" + num.toLocaleString("id-ID") : "Harga tidak tertera");
 
 const DRINK_CATEGORIES = new Set(["Signature Coffee", "Non-Coffee", "Paket Bundle"]);
+const SELLER_PAGES = new Set(["seller-studio", "products", "live-video", "seller-feedback"]);
 
 const AUTH_SESSION_KEY = "tocoffee_auth_session";
-const VALID_PAGES = ["home", "flash-sale", "products", "live-video", "short", "feedback"];
+const STORE_NAME_OVERRIDES_KEY = "tocoffee_store_name_overrides";
+const VALID_PAGES = ["home", "flash-sale", "products", "live-video", "short", "feedback", "seller-studio", "seller-feedback"];
+
+function getStoreProfileOverride(email) {
+  if (!email) return null;
+  try {
+    const raw = localStorage.getItem(STORE_NAME_OVERRIDES_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw);
+    const val = map?.[email.toLowerCase()];
+    if (!val) return null;
+    if (typeof val === "string") return { storeName: val, address: "" };
+    return { storeName: val.storeName || "", address: val.address || "" };
+  } catch {
+    return null;
+  }
+}
+
+function saveStoreProfileOverride(email, profile) {
+  if (!email) return;
+  try {
+    const raw = localStorage.getItem(STORE_NAME_OVERRIDES_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    map[email.toLowerCase()] = {
+      storeName: profile.storeName || "",
+      address: profile.address || "",
+    };
+    localStorage.setItem(STORE_NAME_OVERRIDES_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function getSavedAuthUser() {
   try {
@@ -58,10 +92,14 @@ export default function App() {
   const [storePayments, setStorePayments] = useState([]);
   const [storeCouriers, setStoreCouriers] = useState([]);
   const [storeLoading, setStoreLoading] = useState(false);
+  const [storeError, setStoreError] = useState("");
+  const [storeSuccess, setStoreSuccess] = useState("");
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
 
   // Navigasi Multi-Page & Modal
   const [activePage, setActivePage] = useState(getPageFromHash);
+  const [isUserDrawerOpen, setIsUserDrawerOpen] = useState(false);
+  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
   const [isStudioOpen, setIsStudioOpen] = useState(false);
   const [studioTab, setStudioTab] = useState("live");
@@ -86,9 +124,7 @@ export default function App() {
       .getProducts("")
       .then((prods) => {
         if (!active || !Array.isArray(prods) || prods.length === 0) return;
-        const existingKeys = new Set(
-          MENU_ITEMS.flatMap((m) => [m.id, m.name.trim().toLowerCase()])
-        );
+        const existingKeys = new Set(MENU_ITEMS.flatMap((m) => [m.id, m.name.trim().toLowerCase()]));
         const backendExtras = prods
           .filter((p) => {
             const titleKey = (p.title || "").trim().toLowerCase();
@@ -144,16 +180,42 @@ export default function App() {
   }, [authUser, activePage]);
 
   useEffect(() => {
-    if (!authUser?.email) { setSellerStore(null); setSellerLookupDone(true); return; }
+    if (!authUser?.email) {
+      setSellerStore(null);
+      setSellerLookupDone(true);
+      return;
+    }
     let active = true;
     setSellerLookupDone(false);
     setSellerStore(null);
-    api.getSellers().then((sellers) => {
-      const found = sellers.find((seller) => seller.email?.toLowerCase() === authUser.email.toLowerCase());
-      if (active && found) { setSellerStore(found); setActiveSellerId(found.id); }
-    }).catch(() => { if (active) setSellerStore(null); }).finally(() => { if (active) setSellerLookupDone(true); });
-    return () => { active = false; };
+    api
+      .getSellers()
+      .then((sellers) => {
+        const found = sellers.find((seller) => seller.email?.toLowerCase() === authUser.email.toLowerCase());
+        if (active && found) {
+          const override = getStoreProfileOverride(authUser.email);
+          const resolvedStore = override
+            ? {
+                ...found,
+                storeName: override.storeName || found.storeName,
+                address: override.address || found.address || "",
+              }
+            : found;
+          setSellerStore(resolvedStore);
+          setActiveSellerId(found.id);
+        }
+      })
+      .catch(() => {
+        if (active) setSellerStore(null);
+      })
+      .finally(() => {
+        if (active) setSellerLookupDone(true);
+      });
+    return () => {
+      active = false;
+    };
   }, [authUser?.email]);
+
 
   useEffect(() => {
     let active = true;
@@ -211,19 +273,44 @@ export default function App() {
     return () => { active = false; };
   }, [storeDistrict]);
 
-  const createMyStore = async (event) => {
-    event.preventDefault();
-    const name = storeNameInput.trim();
-    if (!authUser || name.length < 2 || !storeProvince || !storeCity || !storeDistrict || !storeVillage || !storeCategory || storePayments.length === 0 || storeCouriers.length === 0) return;
+  const createMyStore = async (rawNameOrEvent) => {
+    let name = "";
+    if (rawNameOrEvent && typeof rawNameOrEvent === "object" && typeof rawNameOrEvent.preventDefault === "function") {
+      rawNameOrEvent.preventDefault();
+      name = String(storeNameInput || "").trim();
+    } else {
+      name = String(rawNameOrEvent || "").trim();
+    }
+    if (!authUser || name.length < 2) return false;
     setStoreLoading(true);
+    setStoreError("");
+    setStoreSuccess("");
     try {
       const store = await api.createSeller({ name: authUser.username, storeName: name, email: authUser.email });
+      saveStoreProfileOverride(authUser.email, { storeName: store.storeName || name, address: "" });
       try { localStorage.setItem(`toco_store_setup_${authUser.email.toLowerCase()}`, JSON.stringify({ province: storeProvinces.find((item) => item.id === storeProvince)?.name, city: storeCities.find((item) => item.id === storeCity)?.name, district: storeDistricts.find((item) => item.id === storeDistrict)?.name, village: storeVillages.find((item) => item.id === storeVillage)?.name, postalCode: storeVillages.find((item) => item.id === storeVillage)?.postal_code || storePostalCode, category: storeCategory, paymentMethods: storePayments, couriers: storeCouriers })); } catch {}
       setSellerStore(store);
       setActiveSellerId(store.id);
+      setStoreSuccess(`Toko "${store.storeName || name}" berhasil dibuat dan aktif!`);
+      triggerSyncAll(true);
+      return true;
     } catch (error) {
-      window.alert(error.message || "Toko belum berhasil dibuat. Coba lagi.");
-    } finally { setStoreLoading(false); }
+      setStoreError(error.message || "Toko belum berhasil dibuat. Coba lagi.");
+      return false;
+    } finally {
+      setStoreLoading(false);
+    }
+  };
+
+  const updateMyStoreName = (rawName, rawAddress = "") => {
+    const name = String(rawName || "").trim();
+    const address = String(rawAddress || "").trim();
+    if (!sellerStore || name.length < 2) return false;
+    setStoreError("");
+    saveStoreProfileOverride(authUser?.email, { storeName: name, address });
+    setSellerStore((prev) => (prev ? { ...prev, storeName: name, address } : prev));
+    setStoreSuccess(`Informasi toko "${name}" berhasil diperbarui.`);
+    return true;
   };
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -310,6 +397,14 @@ export default function App() {
     setIsStudioOpen(true);
   };
 
+  const openSellerStudioWindow = () => {
+    const url = `${window.location.origin}${window.location.pathname}#/seller-studio`;
+    const newWin = window.open(url, "_blank", "noopener,noreferrer");
+    if (!newWin) {
+      navigateTo("seller-studio");
+    }
+  };
+
   const handleAuthSuccess = (user) => {
     setAuthUser(user);
     try {
@@ -356,11 +451,7 @@ export default function App() {
     .filter((item) => {
       const matchCategory = activeCategory === "Semua" || item.category === activeCategory;
       const keyword = searchQuery.trim().toLowerCase();
-      const matchSearch =
-        !keyword ||
-        item.name.toLowerCase().includes(keyword) ||
-        item.desc.toLowerCase().includes(keyword) ||
-        item.category.toLowerCase().includes(keyword);
+      const matchSearch = !keyword || item.name.toLowerCase().includes(keyword) || item.desc.toLowerCase().includes(keyword) || item.category.toLowerCase().includes(keyword);
       return matchCategory && matchSearch;
     })
     .sort((a, b) => {
@@ -400,9 +491,7 @@ export default function App() {
       id: selectedProduct.id,
       name: selectedProduct.name,
       unitPrice: selectedProduct.price + extraPrice,
-      originalUnitPrice: selectedProduct.originalPrice
-        ? selectedProduct.originalPrice + extraPrice
-        : selectedProduct.price + extraPrice,
+      originalUnitPrice: selectedProduct.originalPrice ? selectedProduct.originalPrice + extraPrice : selectedProduct.price + extraPrice,
       qty: 1,
       options: isDrink ? `${customSize}, ${customIce}, ${customSugar}` : selectedProduct.category || "Produk Standar",
       note: itemNote.trim(),
@@ -414,9 +503,7 @@ export default function App() {
 
   const updateQty = (uid, delta) => {
     setCart((prev) => {
-      const next = prev
-        .map((item) => (item.uid === uid ? { ...item, qty: item.qty + delta } : item))
-        .filter((item) => item.qty > 0);
+      const next = prev.map((item) => (item.uid === uid ? { ...item, qty: item.qty + delta } : item)).filter((item) => item.qty > 0);
       if (next.length === 0) {
         setIsCartOpen(false);
       }
@@ -455,6 +542,19 @@ export default function App() {
     }, 0);
     const discountAmount = Math.max(0, grossTotal - totalPrice);
 
+    const orderSummary = {
+      code: serviceMode === "takeaway" ? "#TC-042" : "#WFC-019",
+      mode: serviceMode,
+      outletId: currentOutletObj.id,
+      outletName: currentOutletObj.name,
+      outletArea: currentOutletObj.area,
+      items: [...cart],
+      grossTotal,
+      discountAmount,
+      total: totalPrice,
+      payment: paymentMethod,
+      detailInfo: serviceMode === "takeaway" ? `Ambil: ${pickupTime}` : `${tableNumber} • ${wfcNeeds.length > 0 ? wfcNeeds.join(", ") : "Area Reguler"}`,
+    };
     let detailInfo = "";
     if (serviceMode === "takeaway") {
       if (deliveryMethod === "pickup") {
@@ -765,21 +865,13 @@ export default function App() {
 
         {isPaymentSuccessOpen && (
           <div className="modal-backdrop" onClick={handleClosePaymentSuccess}>
-            <div
-              className="modal-box payment-success-modal"
-              role="alertdialog"
-              aria-modal="true"
-              aria-labelledby="payment-success-title"
-              aria-describedby="payment-success-desc"
-              onClick={(e) => e.stopPropagation()}
-            >
+            <div className="modal-box payment-success-modal" role="alertdialog" aria-modal="true" aria-labelledby="payment-success-title" aria-describedby="payment-success-desc" onClick={(e) => e.stopPropagation()}>
               <div className="payment-success-icon" aria-hidden="true">
                 ✓
               </div>
               <h3 id="payment-success-title">Pembayaran berhasil</h3>
               <p id="payment-success-desc">
-                Transaksi sebesar <strong>{formatRupiah(pendingPayment.total)}</strong> untuk pesanan{" "}
-                <strong>{pendingPayment.code}</strong> telah terkonfirmasi.
+                Transaksi sebesar <strong>{formatRupiah(pendingPayment.total)}</strong> untuk pesanan <strong>{pendingPayment.code}</strong> telah terkonfirmasi.
               </p>
               <button type="button" className="btn-primary full-width" onClick={handleClosePaymentSuccess}>
                 OK
@@ -818,9 +910,7 @@ export default function App() {
         <div className="page-container">
           <main className="tracking-container">
             <div className="tracking-card">
-              <span className="mode-pill">
-                {activeOrder.mode === "takeaway" ? "Skenario 1: Take Away Cepat" : "Skenario 2: Nongkrong / WFC"}
-              </span>
+              <span className="mode-pill">{activeOrder.mode === "takeaway" ? "Skenario 1: Take Away Cepat" : "Skenario 2: Nongkrong / WFC"}</span>
               <p className="outlet-label">
                 {activeOrder.outletName} • {activeOrder.outletArea}
               </p>
@@ -846,11 +936,7 @@ export default function App() {
                   <div className="step-dot">3</div>
                   <div>
                     <strong>{activeOrder.mode === "takeaway" ? "Siap Diambil di Konter" : "Diantar ke Meja Anda"}</strong>
-                    <p>
-                      {activeOrder.mode === "takeaway"
-                        ? "Tunjukkan kode di atas tanpa perlu antre"
-                        : "Selamat berbelanja atau berjualan di toco market"}
-                    </p>
+                    <p>{activeOrder.mode === "takeaway" ? "Tunjukkan kode di atas tanpa perlu antre" : "Selamat berbelanja atau berjualan di toco market"}</p>
                   </div>
                 </div>
               </div>
@@ -893,162 +979,179 @@ export default function App() {
     );
   }
 
+  const isSellerWindow = SELLER_PAGES.has(activePage);
+
   return (
     <div className="app-shell">
       {/* Header Penuh Ujung ke Ujung Atas */}
-      <header className="top-bar">
-        <div className="top-bar-inner">
-          <div className="top-bar-row">
-            <div className="header-left">
-              <div className="brand">
-                <div className="brand-logo-row">
-                  <span className="toco-brand-badge">toco</span>
-                  <span className="brand-title">toco market</span>
-                </div>
-                <span className="brand-sub">Marketplace &amp; Seller Hub • 0% Admin</span>
-              </div>
-            </div>
-
-            <div className="top-bar-search-slot">
-              <div className="search-wrapper">
-                <div className="search-box">
-                  <input
-                    type="text"
-                    className="search-input"
-                    placeholder="Cari produk atau kategori (Rinso, Kahf, Buku, Diversey)..."
-                    value={searchQuery}
-                    onFocus={() => setIsSearchFocused(true)}
-                    onBlur={() => setTimeout(() => setIsSearchFocused(false), 180)}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                  {searchQuery ? (
-                    <button type="button" className="search-action-btn" onClick={() => setSearchQuery("")}>
-                      Hapus
-                    </button>
-                  ) : (
-                    <span className="search-tag">Cari</span>
-                  )}
-                </div>
-
-                {isSearchFocused && !searchQuery && (
-                  <div className="search-suggestions">
-                    <span className="suggestion-title">Pencarian Populer:</span>
-                    <div className="suggestion-chips">
-                      {quickKeywords.map((kw) => (
-                        <button type="button" key={kw} className="suggestion-chip" onMouseDown={() => setSearchQuery(kw)}>
-                          {kw}
-                        </button>
-                      ))}
-                    </div>
+      {isSellerWindow ? (
+        <header className="top-bar seller-window-header">
+          <div className="top-bar-inner">
+            <div className="top-bar-row">
+              <div className="header-left">
+                <button type="button" className="hamburger-btn" aria-label="Buka menu akun user" onClick={() => setIsUserDrawerOpen(true)}>
+                  ☰
+                </button>
+                <div className="brand">
+                  <div className="brand-logo-row">
+                    <span className="toco-brand-badge">toco</span>
+                    <span className="brand-title">Seller Studio</span>
                   </div>
-                )}
+                </div>
               </div>
-            </div>
 
-            <div className="top-bar-actions">
-              <select
-                className="outlet-select"
-                aria-label="Pilih outlet aktif"
-                value={selectedOutlet}
-                onChange={(e) => setSelectedOutlet(e.target.value)}
-              >
-                {OUTLETS.map((outlet) => (
-                  <option key={outlet.id} value={outlet.id}>
-                    {outlet.name}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`}
-                aria-label="Buka chat Tocomin"
-                aria-expanded={isAiChatOpen}
-                onClick={() => setIsAiChatOpen((prev) => !prev)}
-                title="Tocomin, asisten toko"
-              >
-                <span className="ai-logo-mark" aria-hidden="true">
-                  T
-                </span>
-                <span>Tocomin</span>
-              </button>
-              <button type="button" className="studio-launch-btn" onClick={() => openStudio("live")}>
-                Seller Studio
-              </button>
-              <div className="user-session-pill" title={`${authUser.username} (${authUser.email})`}>
-                <span className="user-session-avatar" aria-hidden="true">
-                  {(authUser.username || authUser.email || "U").slice(0, 1).toUpperCase()}
-                </span>
-                <span className="user-session-name">{authUser.username}</span>
-                <button type="button" className="user-logout-btn" onClick={requestLogout}>
-                  Keluar
+              <div className="top-bar-actions">
+                <button
+                  type="button"
+                  className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`}
+                  aria-label="Buka chat Tocomin"
+                  aria-expanded={isAiChatOpen}
+                  onClick={() => setIsAiChatOpen((prev) => !prev)}
+                  title="Tocomin, asisten toko"
+                >
+                  <span className="ai-logo-mark" aria-hidden="true">
+                    T
+                  </span>
+                  <span>Tocomin</span>
+                </button>
+                <button type="button" className="btn-outline" onClick={() => navigateTo("home")}>
+                  ← Halaman Buyer
                 </button>
               </div>
             </div>
+
+            <nav className="toco-quick-nav" aria-label="Navigasi Seller Studio">
+              <div className="toco-quick-nav-links">
+                <button type="button" className={activePage === "seller-studio" ? "active" : ""} onClick={() => navigateTo("seller-studio")}>
+                  Toko Saya
+                </button>
+                <button type="button" className={activePage === "products" ? "active" : ""} onClick={() => navigateTo("products")}>
+                  Produk &amp; Flash Sale
+                </button>
+                <button type="button" className={activePage === "live-video" ? "active" : ""} onClick={() => navigateTo("live-video")}>
+                  Studio Live &amp; Video
+                </button>
+                <button type="button" className={activePage === "seller-feedback" ? "active" : ""} onClick={() => navigateTo("seller-feedback")}>
+                  Saran &amp; Feedback
+                </button>
+              </div>
+            </nav>
           </div>
+        </header>
+      ) : (
+        <header className="top-bar">
+          <div className="top-bar-inner">
+            <div className="top-bar-row">
+              <div className="header-left">
+                <button type="button" className="hamburger-btn" aria-label="Buka menu akun user" onClick={() => setIsUserDrawerOpen(true)}>
+                  ☰
+                </button>
+                <div className="brand">
+                  <div className="brand-logo-row">
+                    <span className="toco-brand-badge">toco</span>
+                    <span className="brand-title">toco market</span>
+                  </div>
+                  <span className="brand-sub">Marketplace &amp; Seller Hub</span>
+                </div>
+              </div>
 
-          <nav className="toco-quick-nav" aria-label="Navigasi Marketplace">
-            <span className="toco-nav-group-label">Buyer</span>
-            <button type="button" className={activePage === "home" ? "active" : ""} onClick={() => navigateTo("home")}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 10.5 12 3l9 7.5" />
-                <path d="M5 9.5V20h14V9.5" />
-              </svg>
-              Belanja
-            </button>
-            <button type="button" className={activePage === "flash-sale" ? "active" : ""} onClick={() => navigateTo("flash-sale")}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-              </svg>
-              Flash Sale
-            </button>
-            <button type="button" className={activePage === "short" ? "active" : ""} onClick={() => navigateTo("short")}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="6" y="2" width="12" height="20" rx="3" />
-                <polygon points="10 9 15 12 10 15 10 9" />
-              </svg>
-              Short &amp; Live
-            </button>
+              <div className="top-bar-search-slot">
+                <div className="search-wrapper">
+                  <div className="search-box">
+                    <input
+                      type="text"
+                      className="search-input"
+                      placeholder="Cari produk atau kategori..."
+                      value={searchQuery}
+                      onFocus={() => setIsSearchFocused(true)}
+                      onBlur={() => setTimeout(() => setIsSearchFocused(false), 180)}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                    {searchQuery ? (
+                      <button type="button" className="search-action-btn" onClick={() => setSearchQuery("")}>
+                        Hapus
+                      </button>
+                    ) : (
+                      <span className="search-tag">Cari</span>
+                    )}
+                  </div>
 
-            <span className="toco-nav-divider" aria-hidden="true" />
-            <span className="toco-nav-group-label">Seller</span>
-            <button type="button" className={activePage === "products" ? "active" : ""} onClick={() => navigateTo("products")}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <path d="M16 10a4 4 0 0 1-8 0" />
-              </svg>
-              Produk &amp; Flash Sale
-            </button>
-            <button type="button" className={activePage === "live-video" ? "active" : ""} onClick={() => navigateTo("live-video")}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="2" y="6" width="14" height="12" rx="2" />
-                <path d="m16 10 6-3v10l-6-3Z" />
-              </svg>
-              Studio Live &amp; Video
-            </button>
-            <button type="button" className={activePage === "feedback" ? "active" : ""} onClick={() => navigateTo("feedback")}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-              </svg>
-              Saran &amp; Feedback
-            </button>
-          </nav>
-        </div>
-      </header>
+                  {isSearchFocused && !searchQuery && (
+                    <div className="search-suggestions">
+                      <span className="suggestion-title">Pencarian Populer:</span>
+                      <div className="suggestion-chips">
+                        {quickKeywords.map((kw) => (
+                          <button type="button" key={kw} className="suggestion-chip" onMouseDown={() => setSearchQuery(kw)}>
+                            {kw}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="top-bar-actions">
+                <button type="button" className="studio-launch-btn" onClick={openSellerStudioWindow}>
+                  Seller Studio
+                </button>
+              </div>
+            </div>
+
+            <nav className="toco-quick-nav" aria-label="Navigasi Marketplace">
+              <div className="toco-quick-nav-links">
+                <button type="button" className={activePage === "home" ? "active" : ""} onClick={() => navigateTo("home")}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 10.5 12 3l9 7.5" />
+                    <path d="M5 9.5V20h14V9.5" />
+                  </svg>
+                  Belanja
+                </button>
+                <button type="button" className={activePage === "flash-sale" ? "active" : ""} onClick={() => navigateTo("flash-sale")}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                  </svg>
+                  Flash Sale
+                </button>
+                <button type="button" className={activePage === "short" ? "active" : ""} onClick={() => navigateTo("short")}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="6" y="2" width="12" height="20" rx="3" />
+                    <polygon points="10 9 15 12 10 15 10 9" />
+                  </svg>
+                  Short &amp; Live
+                </button>
+                <button type="button" className={activePage === "feedback" ? "active" : ""} onClick={() => navigateTo("feedback")}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                  Saran &amp; Feedback
+                </button>
+              </div>
+
+              <div className="toco-quick-nav-right">
+                <button type="button" className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`} aria-label="Buka Chat AI Seller" aria-expanded={isAiChatOpen} onClick={() => setIsAiChatOpen((prev) => !prev)} title="Asisten AI Seller">
+                  <span className="ai-logo-mark" aria-hidden="true">
+                    AI
+                  </span>
+                  <span>Tanya AI</span>
+                </button>
+              </div>
+            </nav>
+          </div>
+        </header>
+      )}
 
       {/* Konten Utama per Page di Bawah Navbar */}
       <div className="page-container">
-        {activePage !== "home" && (
+        {!isSellerWindow && activePage !== "home" && (
           <div className="toco-page-bar">
             <button type="button" className="toco-btn-outline" onClick={() => navigateTo("home")}>
               ← Kembali ke Beranda
             </button>
             <span className="toco-page-crumb">
               {activePage === "flash-sale" && "Promo Flash Sale Aktif"}
-              {activePage === "products" && "Halaman Barang Jualan & Flash Sale"}
-              {activePage === "live-video" && "Halaman Live Streaming & Upload Video (Kamera)"}
               {activePage === "short" && "Halaman Short Video & Daftar Live"}
-              {activePage === "feedback" && "Session Kotak Saran & Feedback (Admin-Only View)"}
+              {activePage === "feedback" && "Session Kotak Saran & Feedback"}
             </span>
           </div>
         )}
@@ -1058,9 +1161,7 @@ export default function App() {
             <section className="toco-hero toco-yellow-hero">
               <div className="hero-content">
                 <span className="hero-eyebrow">SI KUNING • BEBAS BIAYA ADMIN SELAMANYA</span>
-                <h1 className="hero-title">
-                  Belanja & Jualan Lebih Cepat dengan Live Streaming, Video Penjualan, Flash Sale & AI Seller
-                </h1>
+                <h1 className="hero-title">Belanja & Jualan Lebih Cepat dengan Live Streaming, Video Penjualan, Flash Sale & AI Seller</h1>
                 <p className="hero-sub">Marketplace terintegrasi • Area aktif: {currentOutletObj.area}</p>
                 <div className="hero-pillars">
                   <button type="button" className="pillar-pill clickable" onClick={() => navigateTo("flash-sale")}>
@@ -1082,38 +1183,33 @@ export default function App() {
               </div>
             </section>
 
-            {showFlashSale && (
-              <FlashSaleSection
-                outlet={currentOutletObj}
-                refreshKey={flashSaleRefreshKey}
-                onSelectFlashItem={(flashItem) => openCustomModal(flashItem)}
-                onBackToAll={() => setShowFlashSale(false)}
-              />
-            )}
+            {showFlashSale && <FlashSaleSection outlet={currentOutletObj} refreshKey={flashSaleRefreshKey} onSelectFlashItem={(flashItem) => openCustomModal(flashItem)} onBackToAll={() => setShowFlashSale(false)} />}
 
-            <section className="category-section">
-              <div className="section-head">
-                <h2>Kategori Pilihan</h2>
-                <span className="catalog-count-pill">{CATEGORY_CARDS.length - 1} Kategori • {catalogItems.length} Produk</span>
-              </div>
-              <div className="category-grid">
-                {CATEGORY_CARDS.map((cat) => {
-                  const count = cat.id === "Semua" ? catalogItems.length : categoryCounts[cat.id] || 0;
-                  return (
-                    <button
-                      type="button"
-                      key={cat.id}
-                      className={`cat-card ${activeCategory === cat.id ? "active" : ""}`}
-                      onClick={() => setActiveCategory(cat.id)}
-                    >
-                      <span className="cat-icon-box" style={{ backgroundColor: cat.bg, color: cat.accent }}>
-                        {cat.code}
-                      </span>
-                      <span className="cat-label">{cat.label}</span>
-                      <span className="cat-count">{count} produk</span>
-                    </button>
-                  );
-                })}
+            <section className="category-section category-dropdown-section">
+              <div className="category-dropdown-bar">
+                <div className="category-dropdown-head">
+                  <h2>Kategori Pilihan</h2>
+                  <span className="catalog-count-pill">
+                    {CATEGORY_CARDS.length - 1} Kategori • {catalogItems.length} Produk
+                  </span>
+                </div>
+                <div className="category-dropdown-control">
+                  <select
+                    className="category-dropdown-select"
+                    aria-label="Pilih kategori produk"
+                    value={activeCategory}
+                    onChange={(e) => setActiveCategory(e.target.value)}
+                  >
+                    {CATEGORY_CARDS.map((cat) => {
+                      const count = cat.id === "Semua" ? catalogItems.length : categoryCounts[cat.id] || 0;
+                      return (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.label} ({count} produk)
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
               </div>
             </section>
 
@@ -1127,12 +1223,7 @@ export default function App() {
                   </p>
                 </div>
                 <div className="catalog-controls">
-                  <select
-                    className="catalog-sort-select"
-                    aria-label="Urutkan produk"
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                  >
+                  <select className="catalog-sort-select" aria-label="Urutkan produk" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
                     <option value="default">Urutkan: Default</option>
                     <option value="terlaris">Terlaris</option>
                     <option value="termurah">Harga Termurah</option>
@@ -1161,13 +1252,13 @@ export default function App() {
                       </div>
 
                       <div className="product-body">
-                        <h3 className="menu-name" title={item.name}>{item.name}</h3>
+                        <h3 className="menu-name" title={item.name}>
+                          {item.name}
+                        </h3>
                         <p className="menu-desc">{item.desc}</p>
 
                         <div className="price-row">
-                          <span className={`menu-price ${item.price == null ? "menu-price-unlisted" : ""}`}>
-                            {item.price != null ? formatRupiah(item.price) : "Harga tidak tertera"}
-                          </span>
+                          <span className={`menu-price ${item.price == null ? "menu-price-unlisted" : ""}`}>{item.price != null ? formatRupiah(item.price) : "Harga tidak tertera"}</span>
                         </div>
 
                         {item.originalPrice && (
@@ -1179,9 +1270,7 @@ export default function App() {
 
                         <div className="official-row">
                           <span className="official-badge">official</span>
-                          <span className="store-name">
-                            toco market • {currentOutletObj.area}
-                          </span>
+                          <span className="store-name">toco market • {currentOutletObj.area}</span>
                         </div>
 
                         <div className="card-bottom-row">
@@ -1199,14 +1288,7 @@ export default function App() {
           </>
         )}
 
-        {activePage === "flash-sale" && (
-          <FlashSaleSection
-            outlet={currentOutletObj}
-            refreshKey={flashSaleRefreshKey}
-            onSelectFlashItem={(flashItem) => openCustomModal(flashItem)}
-            onBackToAll={() => navigateTo("home")}
-          />
-        )}
+        {activePage === "flash-sale" && <FlashSaleSection outlet={currentOutletObj} refreshKey={flashSaleRefreshKey} onSelectFlashItem={(flashItem) => openCustomModal(flashItem)} onBackToAll={() => navigateTo("home")} />}
 
         {activePage === "products" && (
           <ProductFlashSaleManager
@@ -1252,13 +1334,27 @@ export default function App() {
         )}
 
         {activePage === "feedback" && <FeedbackSection />}
+
+        {activePage === "seller-feedback" && <SellerFeedbackSection />}
+
+        {activePage === "seller-studio" && (
+          <SellerStudioPage
+            authUser={authUser}
+            sellerStore={sellerStore}
+            sellerLookupDone={sellerLookupDone}
+            storeLoading={storeLoading}
+            storeError={storeError}
+            storeSuccess={storeSuccess}
+            onCreateStore={createMyStore}
+            onUpdateStoreName={updateMyStoreName}
+            onNavigate={navigateTo}
+            onOpenQuickStudio={() => openStudio("live")}
+            onOpenAiChat={() => setIsAiChatOpen(true)}
+          />
+        )}
       </div>
 
-      <AiConsultationSection
-        isOpen={isAiChatOpen}
-        onClose={() => setIsAiChatOpen(false)}
-        refreshKey={productsRefreshKey}
-      />
+      <AiConsultationSection isOpen={isAiChatOpen} onClose={() => setIsAiChatOpen(false)} refreshKey={productsRefreshKey} />
 
       {/* Floating Cart Bar */}
       {totalItems > 0 && (
@@ -1306,12 +1402,7 @@ export default function App() {
                   <label>Ukuran Cup</label>
                   <div className="option-row">
                     {["Regular", "Large"].map((size) => (
-                      <button
-                        type="button"
-                        key={size}
-                        className={`opt-btn ${customSize === size ? "selected" : ""}`}
-                        onClick={() => setCustomSize(size)}
-                      >
+                      <button type="button" key={size} className={`opt-btn ${customSize === size ? "selected" : ""}`} onClick={() => setCustomSize(size)}>
                         {size} {size === "Large" ? "(+Rp4.000)" : ""}
                       </button>
                     ))}
@@ -1322,12 +1413,7 @@ export default function App() {
                   <label>Level Es</label>
                   <div className="option-row">
                     {["Normal Ice", "Less Ice", "No Ice"].map((ice) => (
-                      <button
-                        type="button"
-                        key={ice}
-                        className={`opt-btn ${customIce === ice ? "selected" : ""}`}
-                        onClick={() => setCustomIce(ice)}
-                      >
+                      <button type="button" key={ice} className={`opt-btn ${customIce === ice ? "selected" : ""}`} onClick={() => setCustomIce(ice)}>
                         {ice}
                       </button>
                     ))}
@@ -1338,12 +1424,7 @@ export default function App() {
                   <label>Level Gula</label>
                   <div className="option-row">
                     {["Normal Sweet", "Less Sweet", "No Sugar"].map((sugar) => (
-                      <button
-                        type="button"
-                        key={sugar}
-                        className={`opt-btn ${customSugar === sugar ? "selected" : ""}`}
-                        onClick={() => setCustomSugar(sugar)}
-                      >
+                      <button type="button" key={sugar} className={`opt-btn ${customSugar === sugar ? "selected" : ""}`} onClick={() => setCustomSugar(sugar)}>
                         {sugar}
                       </button>
                     ))}
@@ -1356,20 +1437,11 @@ export default function App() {
               <>
                 <div className="option-group">
                   <label>Catatan untuk Penjual (Opsional)</label>
-                  <input
-                    type="text"
-                    className="text-input"
-                    placeholder="Contoh: Tambah bubble wrap / kirim hari ini"
-                    value={itemNote}
-                    onChange={(e) => setItemNote(e.target.value)}
-                  />
+                  <input type="text" className="text-input" placeholder="Contoh: Tambah bubble wrap / kirim hari ini" value={itemNote} onChange={(e) => setItemNote(e.target.value)} />
                 </div>
 
                 <button type="button" className="btn-primary full-width" onClick={handleAddToCart}>
-                  Tambah ke Keranjang •{" "}
-                  {formatRupiah(
-                    selectedProduct.price + (DRINK_CATEGORIES.has(selectedProduct.category) && customSize === "Large" ? 4000 : 0)
-                  )}
+                  Tambah ke Keranjang • {formatRupiah(selectedProduct.price + (DRINK_CATEGORIES.has(selectedProduct.category) && customSize === "Large" ? 4000 : 0))}
                 </button>
               </>
             ) : (
@@ -1487,12 +1559,7 @@ export default function App() {
                   <label>Preferensi WFC / Nongkrong</label>
                   <div className="option-row">
                     {["Dekat Stopkontak", "Wi-Fi Kencang", "Area Tenang"].map((need) => (
-                      <button
-                        type="button"
-                        key={need}
-                        className={`opt-btn ${wfcNeeds.includes(need) ? "selected" : ""}`}
-                        onClick={() => toggleWfcNeed(need)}
-                      >
+                      <button type="button" key={need} className={`opt-btn ${wfcNeeds.includes(need) ? "selected" : ""}`} onClick={() => toggleWfcNeed(need)}>
                         {need}
                       </button>
                     ))}
@@ -1534,25 +1601,103 @@ export default function App() {
         </div>
       )}
 
+      {/* Navigasi Garis 3 Kiri (Akun User) */}
+      {isUserDrawerOpen && (
+        <div className="drawer-backdrop" onClick={() => setIsUserDrawerOpen(false)}>
+          <aside className="drawer-panel user-drawer-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="drawer-header">
+              <strong>Menu Akun</strong>
+              <button type="button" className="btn-close" aria-label="Tutup menu akun" onClick={() => setIsUserDrawerOpen(false)}>
+                ×
+              </button>
+            </div>
+
+            <div className="user-drawer-profile">
+              <span className="user-drawer-avatar" aria-hidden="true">
+                {(authUser.username || authUser.email || "U").slice(0, 1).toUpperCase()}
+              </span>
+              <div className="user-drawer-meta">
+                <strong>{authUser.username}</strong>
+                <small>{authUser.email}</small>
+              </div>
+            </div>
+
+            <div className="drawer-section">
+              <button
+                type="button"
+                className="drawer-item"
+                onClick={() => {
+                  setIsUserDrawerOpen(false);
+                  setIsAccountModalOpen(true);
+                }}
+              >
+                Akun User ({authUser.username})
+              </button>
+              <button
+                type="button"
+                className="drawer-item user-drawer-logout"
+                onClick={() => {
+                  setIsUserDrawerOpen(false);
+                  requestLogout();
+                }}
+              >
+                Keluar (Logout)
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Modal Detail Akun User */}
+      {isAccountModalOpen && (
+        <div className="modal-backdrop" onClick={() => setIsAccountModalOpen(false)}>
+          <div className="modal-box logout-confirm-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Akun User</h3>
+              <button type="button" className="btn-close" aria-label="Tutup info akun" onClick={() => setIsAccountModalOpen(false)}>
+                ×
+              </button>
+            </div>
+            <div className="account-info-list">
+              <div>
+                <span>Username</span>
+                <strong>{authUser.username}</strong>
+              </div>
+              <div>
+                <span>Alamat E-mail</span>
+                <strong>{authUser.email}</strong>
+              </div>
+              <div>
+                <span>Status Toko</span>
+                <strong>{sellerStore ? sellerStore.storeName || sellerStore.name : "Belum membuat toko"}</strong>
+              </div>
+            </div>
+            <div className="logout-confirm-actions">
+              <button type="button" className="btn-outline" onClick={() => setIsAccountModalOpen(false)}>
+                Tutup
+              </button>
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={() => {
+                  setIsAccountModalOpen(false);
+                  requestLogout();
+                }}
+              >
+                Keluar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal Konfirmasi Logout */}
       {isLogoutConfirmOpen && (
         <div className="modal-backdrop" onClick={() => setIsLogoutConfirmOpen(false)}>
-          <div
-            className="modal-box logout-confirm-modal"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="logout-confirm-title"
-            aria-describedby="logout-confirm-desc"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="modal-box logout-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="logout-confirm-title" aria-describedby="logout-confirm-desc" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3 id="logout-confirm-title">Konfirmasi Logout</h3>
-              <button
-                type="button"
-                className="btn-close"
-                aria-label="Tutup konfirmasi logout"
-                onClick={() => setIsLogoutConfirmOpen(false)}
-              >
+              <button type="button" className="btn-close" aria-label="Tutup konfirmasi logout" onClick={() => setIsLogoutConfirmOpen(false)}>
                 ×
               </button>
             </div>
@@ -1571,13 +1716,7 @@ export default function App() {
         </div>
       )}
 
-      <SellerStudioModal
-        isOpen={isStudioOpen}
-        initialTab={studioTab}
-        onClose={() => setIsStudioOpen(false)}
-        onFlashSaleChanged={() => setFlashSaleRefreshKey((k) => k + 1)}
-        onLiveVideoChanged={() => setLiveVideoRefreshKey((k) => k + 1)}
-      />
+      <SellerStudioModal isOpen={isStudioOpen} initialTab={studioTab} onClose={() => setIsStudioOpen(false)} onFlashSaleChanged={() => setFlashSaleRefreshKey((k) => k + 1)} onLiveVideoChanged={() => setLiveVideoRefreshKey((k) => k + 1)} />
     </div>
   );
 }
