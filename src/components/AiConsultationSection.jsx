@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, DEFAULT_SELLER_ID } from "../api/client";
+import TocominLogo from "./TocominLogo";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 
@@ -181,7 +182,7 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
     >
       <div className="toco-ai-popover-header">
         <div className="toco-ai-popover-title">
-          <span className="ai-logo-mark" aria-hidden="true">T</span>
+          <span className="ai-logo-mark"><TocominLogo /></span>
           <div>
             <strong>Tocomin</strong>
             <small>{copy.subtitle}</small>

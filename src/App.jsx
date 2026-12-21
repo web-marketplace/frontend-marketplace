@@ -10,6 +10,7 @@ import FeedbackSection from "./components/FeedbackSection";
 import AuthPage from "./components/AuthPage";
 import SellerStudioPage from "./components/SellerStudioPage";
 import SellerFeedbackSection from "./components/SellerFeedbackSection";
+import TocominLogo from "./components/TocominLogo";
 import { api, setActiveSellerId } from "./api/client";
 import "./App.css";
 
@@ -1009,9 +1010,7 @@ export default function App() {
                   onClick={() => setIsAiChatOpen((prev) => !prev)}
                   title="Tocomin, asisten toko"
                 >
-                  <span className="ai-logo-mark" aria-hidden="true">
-                    T
-                  </span>
+                  <span className="ai-logo-mark"><TocominLogo /></span>
                   <span>Tocomin</span>
                 </button>
                 <button type="button" className="btn-outline" onClick={() => navigateTo("home")}>
@@ -1129,11 +1128,9 @@ export default function App() {
               </div>
 
               <div className="toco-quick-nav-right">
-                <button type="button" className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`} aria-label="Buka Chat AI Seller" aria-expanded={isAiChatOpen} onClick={() => setIsAiChatOpen((prev) => !prev)} title="Asisten AI Seller">
-                  <span className="ai-logo-mark" aria-hidden="true">
-                    AI
-                  </span>
-                  <span>Tanya AI</span>
+                <button type="button" className={`ai-nav-logo-btn ${isAiChatOpen ? "active" : ""}`} aria-label="Buka chat Tocomin" aria-expanded={isAiChatOpen} onClick={() => setIsAiChatOpen((prev) => !prev)} title="Tocomin, asisten toko">
+                  <span className="ai-logo-mark"><TocominLogo /></span>
+                  <span>Tocomin</span>
                 </button>
               </div>
             </nav>
@@ -1177,7 +1174,7 @@ export default function App() {
                     Mulai Live / Upload Video
                   </button>
                   <button type="button" className="pillar-pill clickable" onClick={() => setIsAiChatOpen(true)}>
-                    Tanya AI Seller
+                    Tanya Tocomin
                   </button>
                 </div>
               </div>
@@ -1446,7 +1443,7 @@ export default function App() {
               </>
             ) : (
               <div className="auth-alert auth-alert-info" role="status">
-                Harga produk ini belum tertera pada katalog. Silakan hubungi penjual atau gunakan fitur <strong>Tanya AI</strong> untuk informasi lebih lanjut.
+                Harga produk ini belum tertera pada katalog. Silakan hubungi penjual atau tanyakan kepada <strong>Tocomin</strong> untuk informasi lebih lanjut.
               </div>
             )}
           </div>

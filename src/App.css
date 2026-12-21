@@ -2145,14 +2145,18 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  background: #111827;
-  color: #ffd400;
-  font-size: 0.72rem;
-  font-weight: 900;
-  letter-spacing: 0.02em;
+  width: 32px;
+  height: 32px;
+  overflow: visible;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.tocomin-mark {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: none;
 }
 
 /* Fix input, select, textarea text visibility across light/dark OS themes */
