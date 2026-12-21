@@ -110,6 +110,31 @@ export default function App() {
   const [productsRefreshKey, setProductsRefreshKey] = useState(0);
   const [catalogItems, setCatalogItems] = useState(MENU_ITEMS);
   const [showFlashSale, setShowFlashSale] = useState(true);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("toco_theme") === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      localStorage.setItem("toco_theme", theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+  const renderThemeToggle = () => (
+    <button
+      type="button"
+      className="btn-outline"
+      onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+      title={theme === "dark" ? "Mode Terang" : "Mode Gelap"}
+    >
+      {theme === "dark" ? "☀️" : "🌙"}
+    </button>
+  );
   const { lang, toggleLang, t } = useLang();
 
   const triggerSyncAll = (includeLive = true) => {
@@ -619,19 +644,6 @@ export default function App() {
     }, 0);
     const discountAmount = Math.max(0, grossTotal - totalPrice);
 
-    const orderSummary = {
-      code: serviceMode === "takeaway" ? "#TC-042" : "#WFC-019",
-      mode: serviceMode,
-      outletId: currentOutletObj.id,
-      outletName: currentOutletObj.name,
-      outletArea: currentOutletObj.area,
-      items: [...cart],
-      grossTotal,
-      discountAmount,
-      total: totalPrice,
-      payment: paymentMethod,
-      detailInfo: serviceMode === "takeaway" ? `Ambil: ${pickupTime}` : `${tableNumber} • ${wfcNeeds.length > 0 ? wfcNeeds.join(", ") : "Area Reguler"}`,
-    };
     let detailInfo = "";
     if (serviceMode === "takeaway") {
       if (deliveryMethod === "pickup") {
