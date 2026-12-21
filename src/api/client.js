@@ -201,4 +201,21 @@ export const api = {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     }),
+
+  // 6. Orders & Transfer Payment Verification
+  createOrder: (body) =>
+    request("/orders", { method: "POST", body: JSON.stringify(body) }),
+  getOrderStatus: (id) =>
+    request(`/orders/${encodeURIComponent(id)}/status`),
+  submitTransferProof: (id, transferRef) =>
+    request(`/orders/${encodeURIComponent(id)}/transfer-proof`, {
+      method: "PATCH",
+      body: JSON.stringify({ transferRef }),
+    }),
+  getOrders: (sellerId = "") =>
+    request(sellerId ? `/orders?sellerId=${encodeURIComponent(sellerId)}` : "/orders"),
+  confirmOrderPayment: (id) =>
+    request(`/orders/${encodeURIComponent(id)}/confirm-payment`, { method: "PATCH" }),
+  cancelOrder: (id) =>
+    request(`/orders/${encodeURIComponent(id)}/cancel`, { method: "PATCH" }),
 };

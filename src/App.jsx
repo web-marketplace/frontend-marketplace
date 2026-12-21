@@ -246,18 +246,49 @@ export default function App() {
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  // Detail Khusus Skenario 1 (Take Away)
-  const [pickupTime, setPickupTime] = useState("Sekarang (~8 menit)");
+  // Detail Pengiriman / Pesan Antar
+  const [deliveryMethod, setDeliveryMethod] = useState("ojek"); // "ojek" | "kurir" | "pickup"
+  const [deliveryRoute, setDeliveryRoute] = useState("dekat"); // "dekat" | "sedang" | "jauh"
+  const [deliveryAddress, setDeliveryAddress] = useState("");
 
   // Detail Khusus Skenario 2 (Nongkrong / WFC)
   const [tableNumber, setTableNumber] = useState("Meja 04 (Bar Window - Colokan)");
   const [wfcNeeds, setWfcNeeds] = useState(["Dekat Stopkontak", "Wi-Fi Kencang"]);
 
   // Payment & Tracking Status
-  const paymentMethod = "QRIS";
+  const [paymentMethod, setPaymentMethod] = useState("QRIS");
+  const [copiedNumber, setCopiedNumber] = useState(false);
   const [pendingPayment, setPendingPayment] = useState(null);
+  const [transferRefInput, setTransferRefInput] = useState("");
+  const [transferNotice, setTransferNotice] = useState("");
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [isPaymentSuccessOpen, setIsPaymentSuccessOpen] = useState(false);
   const [activeOrder, setActiveOrder] = useState(null);
+
+  // Auto-poll status pembayaran dari backend (hanya jadi PAID jika Seller sudah konfirmasi transfer masuk)
+  useEffect(() => {
+    if (!pendingPayment?.id || isPaymentSuccessOpen) return undefined;
+    let active = true;
+    const checkStatus = async () => {
+      try {
+        const res = await api.getOrderStatus(pendingPayment.id);
+        if (!active) return;
+        if (res.status === "PAID") {
+          setIsPaymentSuccessOpen(true);
+        } else if (res.status === "CANCELLED") {
+          setPendingPayment(null);
+          setTransferNotice("");
+        }
+      } catch {
+        // Ignore transient network errors while waiting
+      }
+    };
+    const timer = setInterval(checkStatus, 2500);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [pendingPayment?.id, isPaymentSuccessOpen]);
 
   useEffect(() => {
     const onHashChange = () => setActivePage(getPageFromHash());
@@ -400,8 +431,23 @@ export default function App() {
   const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
   const totalPrice = cart.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
 
-  const handleCheckout = () => {
-    if (cart.length === 0) return;
+  const DELIVERY_METHOD_LABELS = {
+    ojek: "Diantar Ojek Online (Gojek / Grab)",
+    kurir: "Kurir Toko / Express",
+    pickup: "Ambil Sendiri di Toko",
+  };
+  const DELIVERY_ROUTE_ETA = {
+    dekat: { label: "Jalur Dekat (< 2 km)", eta: "Estimasi ~10–15 menit" },
+    sedang: { label: "Jalur Menengah (2–5 km)", eta: "Estimasi ~20–30 menit" },
+    jauh: { label: "Jalur Jauh / Padat (5–10 km)", eta: "Estimasi ~35–50 menit" },
+  };
+
+  const handleCheckout = async () => {
+    if (cart.length === 0 || checkoutLoading) return;
+    if (serviceMode === "takeaway" && deliveryMethod !== "pickup" && !deliveryAddress.trim()) {
+      window.alert("Mohon isi alamat pengantaran terlebih dahulu.");
+      return;
+    }
 
     const grossTotal = cart.reduce((sum, item) => {
       const base = item.originalUnitPrice || item.unitPrice;
@@ -409,30 +455,83 @@ export default function App() {
     }, 0);
     const discountAmount = Math.max(0, grossTotal - totalPrice);
 
-    const orderSummary = {
-      code: serviceMode === "takeaway" ? "#TC-042" : "#WFC-019",
-      mode: serviceMode,
-      outletId: currentOutletObj.id,
-      outletName: currentOutletObj.name,
-      outletArea: currentOutletObj.area,
-      items: [...cart],
-      grossTotal,
-      discountAmount,
-      total: totalPrice,
-      payment: paymentMethod,
-      detailInfo:
-        serviceMode === "takeaway"
-          ? `Ambil: ${pickupTime}`
-          : `${tableNumber} • ${wfcNeeds.length > 0 ? wfcNeeds.join(", ") : "Area Reguler"}`,
-    };
+    let detailInfo = "";
+    if (serviceMode === "takeaway") {
+      if (deliveryMethod === "pickup") {
+        detailInfo = DELIVERY_METHOD_LABELS.pickup;
+      } else {
+        const routeInfo = DELIVERY_ROUTE_ETA[deliveryRoute] || DELIVERY_ROUTE_ETA.dekat;
+        detailInfo = `${DELIVERY_METHOD_LABELS[deliveryMethod]} • ${routeInfo.label} (${routeInfo.eta}) • Tujuan: ${deliveryAddress.trim()}`;
+      }
+    } else {
+      detailInfo = `${tableNumber} • ${wfcNeeds.length > 0 ? wfcNeeds.join(", ") : "Area Reguler"}`;
+    }
 
-    setPendingPayment(orderSummary);
-    setIsCartOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setIsPaymentSuccessOpen(false);
+    setActiveOrder(null);
+    setCheckoutLoading(true);
+    try {
+      const created = await api.createOrder({
+        sellerId: sellerStore?.id || "seller-demo-1",
+        buyerName: authUser?.username || "Pembeli",
+        buyerEmail: authUser?.email || null,
+        outletName: currentOutletObj.name,
+        outletArea: currentOutletObj.area,
+        detailInfo,
+        paymentMethod,
+        totalAmount: totalPrice,
+        items: [...cart],
+      });
+
+      setPendingPayment({
+        id: created.id,
+        code: created.orderCode,
+        mode: serviceMode,
+        outletId: currentOutletObj.id,
+        outletName: currentOutletObj.name,
+        outletArea: currentOutletObj.area,
+        items: [...cart],
+        grossTotal,
+        discountAmount,
+        total: totalPrice,
+        payment: paymentMethod,
+        detailInfo,
+        transferRef: null,
+      });
+      setTransferRefInput("");
+      setTransferNotice("");
+      setCopiedNumber(false);
+      setIsCartOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      window.alert(err?.message || "Gagal membuat pesanan pembayaran.");
+    } finally {
+      setCheckoutLoading(false);
+    }
   };
 
-  const handleConfirmQrPayment = () => {
-    setIsPaymentSuccessOpen(true);
+  const handleSubmitTransferProof = async (e) => {
+    e.preventDefault();
+    if (!pendingPayment?.id || !transferRefInput.trim()) return;
+    try {
+      const updated = await api.submitTransferProof(pendingPayment.id, transferRefInput.trim());
+      setPendingPayment((prev) => (prev ? { ...prev, transferRef: updated.transferRef } : prev));
+      setTransferNotice(
+        "Info transfer terkirim! Pembayaran akan otomatis berhasil setelah dana masuk dikonfirmasi oleh Seller."
+      );
+      setTransferRefInput("");
+    } catch (err) {
+      window.alert(err?.message || "Gagal mengirim info transfer.");
+    }
+  };
+
+  const handleCancelPendingPayment = async () => {
+    if (pendingPayment?.id) {
+      await api.cancelOrder(pendingPayment.id).catch(() => {});
+    }
+    setPendingPayment(null);
+    setTransferNotice("");
+    setIsPaymentSuccessOpen(false);
   };
 
   const handleClosePaymentSuccess = () => {
@@ -485,17 +584,14 @@ export default function App() {
                     <span className="toco-brand-badge">toco</span>
                     <span className="brand-title">toco market</span>
                   </div>
-                  <span className="brand-sub">Pembayaran QRIS</span>
+                  <span className="brand-sub">Pembayaran {pendingPayment.payment}</span>
                 </div>
               </div>
 
               <button
                 type="button"
                 className="btn-outline"
-                onClick={() => {
-                  setPendingPayment(null);
-                  setIsPaymentSuccessOpen(false);
-                }}
+                onClick={handleCancelPendingPayment}
               >
                 ← Kembali
               </button>
@@ -506,14 +602,18 @@ export default function App() {
         <div className="page-container">
           <main className="tracking-container">
             <div className="tracking-card qr-payment-card">
-              <span className="mode-pill">Pembayaran QRIS</span>
+              <span className="mode-pill">Pembayaran {pendingPayment.payment}</span>
               <p className="outlet-label">
                 {pendingPayment.outletName} • {pendingPayment.outletArea}
+              </p>
+              <p className="muted" style={{ fontSize: "12.5px", marginTop: "4px" }}>
+                {pendingPayment.detailInfo}
               </p>
               <h1 className="qr-payment-amount">{formatRupiah(pendingPayment.total)}</h1>
               <p className="qr-payment-code">Kode Pesanan: {pendingPayment.code}</p>
 
-              <div className="qr-code-frame" aria-label="Kode QR pembayaran QRIS">
+              {pendingPayment.payment === "QRIS" ? (
+                <div className="qr-code-frame" aria-label="Kode QR pembayaran QRIS">
                 <svg className="qr-code-svg" viewBox="0 0 29 29" role="img" aria-label="QR Code QRIS toco market">
                   <rect width="29" height="29" fill="#ffffff" />
                   {/* Top-left finder */}
@@ -567,6 +667,41 @@ export default function App() {
                 </svg>
                 <span className="qr-code-caption">Scan QRIS menggunakan e-wallet atau mobile banking</span>
               </div>
+              ) : (
+                <div
+                  className="qr-code-frame"
+                  style={{ padding: "16px", background: "#fffbeb", border: "1.5px solid #facc15", borderRadius: "14px" }}
+                >
+                  <strong style={{ fontSize: "14px", color: "#111827" }}>
+                    Transfer ke {pendingPayment.payment} Tujuan
+                  </strong>
+                  <div
+                    style={{
+                      fontSize: "22px",
+                      fontWeight: 800,
+                      letterSpacing: "1px",
+                      color: "#111827",
+                      margin: "6px 0",
+                    }}
+                  >
+                    085730426710
+                  </div>
+                  <small style={{ color: "#4b5563", marginBottom: "8px" }}>
+                    a.n. {pendingPayment.outletName} • Nominal pas: {formatRupiah(pendingPayment.total)}
+                  </small>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => {
+                      navigator.clipboard?.writeText("085730426710");
+                      setCopiedNumber(true);
+                      setTimeout(() => setCopiedNumber(false), 2000);
+                    }}
+                  >
+                    {copiedNumber ? "✓ Nomor Disalin" : "📋 Salin Nomor 085730426710"}
+                  </button>
+                </div>
+              )}
 
               <div className="order-receipt">
                 <h3>Ringkasan Item ({pendingPayment.items.reduce((s, i) => s + i.qty, 0)} item)</h3>
@@ -584,16 +719,42 @@ export default function App() {
               </div>
 
               <div className="qr-payment-actions">
-                <button type="button" className="btn-primary full-width" onClick={handleConfirmQrPayment}>
-                  Saya Sudah Bayar
-                </button>
+                <div className="studio-alert" style={{ background: "#fffbeb", color: "#92400e", border: "1px solid #fde68a", textAlign: "left" }}>
+                  <strong>⏳ Menunggu Transfer &amp; Verifikasi Dana Masuk</strong>
+                  <p style={{ fontSize: "12.5px", margin: "4px 0 0" }}>
+                    Kode Pesanan: <code>{pendingPayment.code}</code> • Pembayaran akan otomatis berhasil setelah transfer Anda masuk dan dikonfirmasi oleh Seller.
+                  </p>
+                  {pendingPayment.transferRef && (
+                    <p style={{ fontSize: "12px", margin: "4px 0 0" }}>
+                      Bukti/Ref terkirim: <b>{pendingPayment.transferRef}</b>
+                    </p>
+                  )}
+                </div>
+
+                <form onSubmit={handleSubmitTransferProof} style={{ display: "flex", gap: "8px", width: "100%" }}>
+                  <input
+                    type="text"
+                    placeholder="Isi nama pengirim / no. ref transfer setelah bayar..."
+                    value={transferRefInput}
+                    onChange={(e) => setTransferRefInput(e.target.value)}
+                    required
+                    style={{ flex: 1, padding: "9px 12px", borderRadius: "10px", border: "1px solid #d1d5db", fontSize: "13px" }}
+                  />
+                  <button type="submit" className="btn-primary" style={{ whiteSpace: "nowrap" }}>
+                    Kirim Bukti
+                  </button>
+                </form>
+
+                {transferNotice && (
+                  <div className="studio-alert success" style={{ width: "100%" }}>
+                    {transferNotice}
+                  </div>
+                )}
+
                 <button
                   type="button"
                   className="btn-outline full-width"
-                  onClick={() => {
-                    setPendingPayment(null);
-                    setIsPaymentSuccessOpen(false);
-                  }}
+                  onClick={handleCancelPendingPayment}
                 >
                   Batalkan Pembayaran
                 </button>
@@ -1254,21 +1415,62 @@ export default function App() {
             </div>
 
             {serviceMode === "takeaway" ? (
-              <div className="option-group">
-                <label>Waktu Pengambilan (Skenario 1)</label>
-                <div className="option-row">
-                  {["Sekarang (~8 menit)", "15 Menit Lagi", "30 Menit Lagi"].map((time) => (
-                    <button
-                      type="button"
-                      key={time}
-                      className={`opt-btn ${pickupTime === time ? "selected" : ""}`}
-                      onClick={() => setPickupTime(time)}
-                    >
-                      {time}
-                    </button>
-                  ))}
+              <>
+                <div className="option-group">
+                  <label>Metode Pengiriman / Pesan Antar</label>
+                  <div className="option-row">
+                    {[
+                      { id: "ojek", label: "🛵 Ojek Online" },
+                      { id: "kurir", label: "📦 Kurir Toko" },
+                      { id: "pickup", label: "🏪 Ambil Sendiri" },
+                    ].map((opt) => (
+                      <button
+                        type="button"
+                        key={opt.id}
+                        className={`opt-btn ${deliveryMethod === opt.id ? "selected" : ""}`}
+                        onClick={() => setDeliveryMethod(opt.id)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+
+                {deliveryMethod !== "pickup" && (
+                  <>
+                    <div className="option-group">
+                      <label>Estimasi Waktu Pengantaran (Tergantung Jalur Tempuh)</label>
+                      <div className="option-row">
+                        {[
+                          { id: "dekat", label: "< 2 km (~10–15 mnt)" },
+                          { id: "sedang", label: "2–5 km (~20–30 mnt)" },
+                          { id: "jauh", label: "5–10 km (~35–50 mnt)" },
+                        ].map((route) => (
+                          <button
+                            type="button"
+                            key={route.id}
+                            className={`opt-btn ${deliveryRoute === route.id ? "selected" : ""}`}
+                            onClick={() => setDeliveryRoute(route.id)}
+                          >
+                            {route.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="option-group">
+                      <label>Alamat Pengantaran</label>
+                      <input
+                        type="text"
+                        className="text-input"
+                        placeholder="Contoh: Jl. Raya Cisauk No. 12 (Patokan gerbang hijau)"
+                        value={deliveryAddress}
+                        onChange={(e) => setDeliveryAddress(e.target.value)}
+                      />
+                    </div>
+                  </>
+                )}
+              </>
             ) : (
               <>
                 <div className="option-group">
@@ -1299,13 +1501,34 @@ export default function App() {
               </>
             )}
 
+            <div className="option-group">
+              <label>Metode Pembayaran</label>
+              <div className="option-row">
+                {["QRIS", "GoPay", "DANA", "OVO", "ShopeePay", "Transfer Bank"].map((method) => (
+                  <button
+                    type="button"
+                    key={method}
+                    className={`opt-btn ${paymentMethod === method ? "selected" : ""}`}
+                    onClick={() => setPaymentMethod(method)}
+                  >
+                    {method}
+                  </button>
+                ))}
+              </div>
+              {paymentMethod !== "QRIS" && (
+                <small className="muted" style={{ display: "block", marginTop: "6px" }}>
+                  Nomor tujuan {paymentMethod}: <b>085730426710</b> (konfirmasi otomatis setelah dana masuk diverifikasi Seller).
+                </small>
+              )}
+            </div>
+
             <div className="checkout-total-box">
               <span>Total Harga Barang</span>
               <strong>{formatRupiah(totalPrice)}</strong>
             </div>
 
-            <button type="button" className="btn-primary full-width" onClick={handleCheckout}>
-              Bayar & Proses Pesanan
+            <button type="button" className="btn-primary full-width" onClick={handleCheckout} disabled={checkoutLoading}>
+              {checkoutLoading ? "Membuat pesanan..." : `Bayar via ${paymentMethod} • ${formatRupiah(totalPrice)}`}
             </button>
           </div>
         </div>
