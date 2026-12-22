@@ -6184,3 +6184,263 @@ fieldset.auth-field {
 :root[data-theme="dark"] button:focus-visible {
   outline-color: #facc15 !important;
 }
+
+/* 6. Audit Fix: Search Bar, Flash Sale Sessions & Cards, Categories, Studio Actions, Fields, Live/Short Cards */
+.toco-fb-message {
+  font-size: 13.5px;
+  color: #111827;
+  margin: 0;
+}
+
+.order-status-text.paid {
+  color: #166534;
+}
+.order-status-text.cancelled {
+  color: #b91c1c;
+}
+.order-status-text.pending {
+  color: #b45309;
+}
+.order-transfer-ref {
+  display: block;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+:root[data-theme="dark"] .toco-fb-message {
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .order-status-text.paid {
+  color: #4ade80 !important;
+}
+:root[data-theme="dark"] .order-status-text.cancelled {
+  color: #f87171 !important;
+}
+:root[data-theme="dark"] .order-status-text.pending {
+  color: #fbbf24 !important;
+}
+:root[data-theme="dark"] .order-transfer-ref {
+  color: #93c5fd !important;
+}
+
+/* Search Bar & Suggestions */
+:root[data-theme="dark"] .search-box,
+:root[data-theme="dark"] .search-box:focus-within {
+  background: #0f141e !important;
+  border-color: #334155 !important;
+}
+
+:root[data-theme="dark"] .search-box:focus-within {
+  border-color: #facc15 !important;
+}
+
+:root[data-theme="dark"] .search-input {
+  background: transparent !important;
+  color: #f9fafb !important;
+  border: none !important;
+}
+
+:root[data-theme="dark"] .search-action-btn {
+  background: #1e2433 !important;
+  color: #e5e7eb !important;
+}
+
+:root[data-theme="dark"] .search-suggestions {
+  background: #141923 !important;
+  border-color: #283144 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .outlet-select {
+  background: #1e2433 !important;
+  border-color: #334155 !important;
+  color: #f9fafb !important;
+}
+
+:root[data-theme="dark"] .toco-nav-group-label {
+  color: #fde047 !important;
+}
+
+:root[data-theme="dark"] .toco-nav-divider {
+  background: #2e374d !important;
+}
+
+/* Featured Categories & Section Shadows */
+:root[data-theme="dark"] .toco-section,
+:root[data-theme="dark"] .mode-banner,
+:root[data-theme="dark"] .category-section,
+:root[data-theme="dark"] .category-dropdown-section,
+:root[data-theme="dark"] .catalog-section,
+:root[data-theme="dark"] .toco-page-bar {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38) !important;
+}
+
+:root[data-theme="dark"] .category-dropdown-head h2 {
+  color: #f9fafb !important;
+}
+
+:root[data-theme="dark"] .cat-card,
+:root[data-theme="dark"] .toco-live-card,
+:root[data-theme="dark"] .toco-short-card {
+  background: #1b2130 !important;
+  border-color: #2e374d !important;
+  color: #f3f4f6 !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32) !important;
+}
+
+:root[data-theme="dark"] .cat-card h3,
+:root[data-theme="dark"] .toco-live-card h3,
+:root[data-theme="dark"] .toco-short-card h3 {
+  color: #f9fafb !important;
+}
+
+:root[data-theme="dark"] .cat-card.active {
+  background: rgba(250, 204, 21, 0.16) !important;
+  border-color: #facc15 !important;
+  color: #fef08a !important;
+}
+
+/* Flash Sale Session Bar & Flash Sale Cards */
+:root[data-theme="dark"] .flash-sessions-grid {
+  background: #14120c !important;
+  border-bottom-color: #3d331a !important;
+}
+
+:root[data-theme="dark"] .flash-session-btn {
+  background: #231f16 !important;
+  border-color: #42371e !important;
+  color: #e5e7eb !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme="dark"] .flash-session-btn strong {
+  color: #f9fafb !important;
+}
+
+:root[data-theme="dark"] .flash-session-btn span {
+  color: #cbd5e1 !important;
+}
+
+:root[data-theme="dark"] .flash-session-btn.active {
+  background: linear-gradient(135deg, #ffd400 0%, #fbbf24 100%) !important;
+  border-color: #eab308 !important;
+}
+
+:root[data-theme="dark"] .flash-session-btn.active strong,
+:root[data-theme="dark"] .flash-session-btn.active span {
+  color: #111827 !important;
+}
+
+:root[data-theme="dark"] .flash-card {
+  background: #1e1a12 !important;
+  border-color: #3d331a !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36) !important;
+}
+
+:root[data-theme="dark"] .flash-final-price {
+  color: #facc15 !important;
+}
+
+:root[data-theme="dark"] .flash-pct-badge {
+  background: rgba(250, 204, 21, 0.18) !important;
+  border-color: rgba(250, 204, 21, 0.45) !important;
+  color: #fde047 !important;
+}
+
+:root[data-theme="dark"] .flash-empty {
+  background: #1f1a10 !important;
+  border-color: #52421c !important;
+  color: #fde68a !important;
+}
+
+/* Studio Actions, Tabs, Alerts, Form Labels & Option Buttons */
+:root[data-theme="dark"] .studio-actions button {
+  background: #252c3d !important;
+  border-color: #3f4b63 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .studio-actions button:hover {
+  background: #303952 !important;
+  border-color: #facc15 !important;
+}
+
+:root[data-theme="dark"] .studio-actions button.toco-btn-yellow {
+  background: #facc15 !important;
+  border-color: #eab308 !important;
+  color: #111827 !important;
+}
+
+:root[data-theme="dark"] .studio-actions button.danger {
+  background: rgba(220, 38, 38, 0.16) !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+  color: #fca5a5 !important;
+}
+
+:root[data-theme="dark"] .studio-tabs {
+  border-bottom-color: #2a3142 !important;
+}
+
+:root[data-theme="dark"] .studio-tab {
+  background: #1e2433 !important;
+  border-color: #334155 !important;
+  color: #cbd5e1 !important;
+}
+
+:root[data-theme="dark"] .studio-tab.active {
+  background: #facc15 !important;
+  border-color: #eab308 !important;
+  color: #111827 !important;
+}
+
+:root[data-theme="dark"] .studio-alert.error {
+  background: rgba(220, 38, 38, 0.16) !important;
+  border: 1px solid rgba(248, 113, 113, 0.4) !important;
+  color: #fca5a5 !important;
+}
+
+:root[data-theme="dark"] .studio-alert.success {
+  background: rgba(22, 163, 74, 0.18) !important;
+  border: 1px solid rgba(74, 222, 128, 0.4) !important;
+  color: #86efac !important;
+}
+
+:root[data-theme="dark"] .toco-field span,
+:root[data-theme="dark"] .toco-field strong,
+:root[data-theme="dark"] .modal-box p,
+:root[data-theme="dark"] .drawer-panel p,
+:root[data-theme="dark"] .drawer-panel strong,
+:root[data-theme="dark"] .tracking-card p {
+  color: #e5e7eb !important;
+}
+
+:root[data-theme="dark"] .opt-btn {
+  background: #1b2130 !important;
+  border-color: #334155 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .opt-btn.active {
+  background: rgba(250, 204, 21, 0.18) !important;
+  border-color: #facc15 !important;
+  color: #fef08a !important;
+}
+
+:root[data-theme="dark"] .btn-close {
+  background: #252c3d !important;
+  border-color: #3f4b63 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .btn-add {
+  background: #252c3d !important;
+  border-color: #3f4b63 !important;
+  color: #f9fafb !important;
+}
+
+:root[data-theme="dark"] .btn-add:hover {
+  background: #facc15 !important;
+  border-color: #eab308 !important;
+  color: #111827 !important;
+}

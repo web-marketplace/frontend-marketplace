@@ -558,12 +558,12 @@ export default function ProductFlashSaleManager({
                     </strong>
                     <small className="muted" style={{ display: "block" }}>
                       {ord.detailInfo || ord.outletName} • {new Date(ord.createdAt).toLocaleString("id-ID")} • Status:{" "}
-                      <b style={{ color: ord.status === "PAID" ? "#166534" : ord.status === "CANCELLED" ? "#b91c1c" : "#b45309" }}>
+                      <b className={`order-status-text ${ord.status === "PAID" ? "paid" : ord.status === "CANCELLED" ? "cancelled" : "pending"}`}>
                         {ord.status === "PENDING_PAYMENT" ? "⏳ Menunggu Transfer" : ord.status === "PAID" ? "✅ Lunas (Terverifikasi)" : "❌ Dibatalkan"}
                       </b>
                     </small>
                     {ord.transferRef && (
-                      <small style={{ display: "block", color: "#1d4ed8", fontWeight: 600 }}>
+                      <small className="order-transfer-ref">
                         Bukti/Ref Transfer: {ord.transferRef}
                       </small>
                     )}

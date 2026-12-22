@@ -450,7 +450,7 @@ export default function FeedbackSection() {
                           </button>
                         </div>
                       </div>
-                      <p style={{ fontSize: "13.5px", color: "#111827", margin: 0 }}>{fb.message}</p>
+                      <p className="toco-fb-message">{fb.message}</p>
                     </div>
                   ))}
                 </div>
