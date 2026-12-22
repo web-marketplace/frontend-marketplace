@@ -6020,3 +6020,167 @@ fieldset.auth-field {
   border-color: rgba(74, 222, 128, 0.4) !important;
   color: #86efac !important;
 }
+
+/* 5. Global Base, Headers, Cards, Modals, Drawers, Auth, Seller Studio, Reviews & Inputs (Merata ke Semua Sessions) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="dark"] body {
+  background-color: #0b0e14 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .app-shell,
+:root[data-theme="dark"] .page-container,
+:root[data-theme="dark"] .auth-shell,
+:root[data-theme="dark"] .seller-studio-page {
+  background-color: #0b0e14 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .top-bar,
+:root[data-theme="dark"] .toco-page-bar,
+:root[data-theme="dark"] .seller-window-header {
+  background: #131722 !important;
+  border-color: #262e40 !important;
+  color: #f3f4f6 !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45) !important;
+}
+
+:root[data-theme="dark"] .toco-page-crumb,
+:root[data-theme="dark"] .toco-eyebrow,
+:root[data-theme="dark"] .brand-title,
+:root[data-theme="dark"] .toco-section-title,
+:root[data-theme="dark"] .section-head h2,
+:root[data-theme="dark"] .product-body h3,
+:root[data-theme="dark"] .auth-card h2,
+:root[data-theme="dark"] .auth-card-head h2,
+:root[data-theme="dark"] .modal-box h2,
+:root[data-theme="dark"] .modal-box h3,
+:root[data-theme="dark"] .modal-box h4,
+:root[data-theme="dark"] .drawer-panel h2,
+:root[data-theme="dark"] .drawer-panel h3,
+:root[data-theme="dark"] .tracking-card h2,
+:root[data-theme="dark"] .tracking-card h3,
+:root[data-theme="dark"] .order-receipt h3,
+:root[data-theme="dark"] .qr-payment-card h3 {
+  color: #f9fafb !important;
+}
+
+:root[data-theme="dark"] .muted,
+:root[data-theme="dark"] .toco-section-sub,
+:root[data-theme="dark"] .auth-card-head p,
+:root[data-theme="dark"] .seller-studio-desc,
+:root[data-theme="dark"] .seller-studio-footnote,
+:root[data-theme="dark"] .tiktok-etalase-item small {
+  color: #94a3b8 !important;
+}
+
+:root[data-theme="dark"] .toco-section,
+:root[data-theme="dark"] .category-section,
+:root[data-theme="dark"] .category-dropdown-section,
+:root[data-theme="dark"] .catalog-section,
+:root[data-theme="dark"] .toco-feedback-shell,
+:root[data-theme="dark"] .toco-my-feedback-box,
+:root[data-theme="dark"] .toco-admin-box,
+:root[data-theme="dark"] .auth-card,
+:root[data-theme="dark"] .seller-studio-card,
+:root[data-theme="dark"] .modal-box,
+:root[data-theme="dark"] .drawer-panel,
+:root[data-theme="dark"] .tracking-card,
+:root[data-theme="dark"] .order-receipt,
+:root[data-theme="dark"] .qr-payment-card,
+:root[data-theme="dark"] .floating-cart,
+:root[data-theme="dark"] .tiktok-etalase-drawer {
+  background: #141923 !important;
+  border-color: #283144 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .menu-card,
+:root[data-theme="dark"] .product-body,
+:root[data-theme="dark"] .tiktok-etalase-item,
+:root[data-theme="dark"] .toco-review-item {
+  background: #1b2130 !important;
+  border-color: #2e374d !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .toco-review-item p,
+:root[data-theme="dark"] .studio-item-card p,
+:root[data-theme="dark"] .auth-field label,
+:root[data-theme="dark"] .auth-field legend,
+:root[data-theme="dark"] .toco-field label {
+  color: #e5e7eb !important;
+}
+
+:root[data-theme="dark"] .toco-product-reviews-box {
+  border-top-color: #2e374d !important;
+}
+
+:root[data-theme="dark"] .toco-review-form {
+  background: #1b2130 !important;
+  border-color: #3a3420 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .toco-review-form small {
+  color: #86efac !important;
+}
+
+:root[data-theme="dark"] .hamburger-btn,
+:root[data-theme="dark"] .btn-outline,
+:root[data-theme="dark"] .toco-btn-outline,
+:root[data-theme="dark"] .toco-lang-toggle,
+:root[data-theme="dark"] .toco-theme-toggle,
+:root[data-theme="dark"] .toco-quick-nav button,
+:root[data-theme="dark"] .tiktok-etalase-head button {
+  background: #1e2433 !important;
+  border-color: #334155 !important;
+  color: #f3f4f6 !important;
+}
+
+:root[data-theme="dark"] .toco-quick-nav button.active,
+:root[data-theme="dark"] .toco-btn-yellow,
+:root[data-theme="dark"] .btn-primary {
+  background: #facc15 !important;
+  border-color: #eab308 !important;
+  color: #111827 !important;
+}
+
+:root[data-theme="dark"] .floating-cart strong,
+:root[data-theme="dark"] .floating-cart span,
+:root[data-theme="dark"] .menu-price,
+:root[data-theme="dark"] .receipt-row,
+:root[data-theme="dark"] .receipt-total {
+  color: #f9fafb !important;
+}
+
+/* Global Form Controls in Dark Mode (overrides light-mode !important at line 2171) */
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] .text-input,
+:root[data-theme="dark"] .auth-textarea,
+:root[data-theme="dark"] .category-dropdown-select,
+:root[data-theme="dark"] .catalog-sort-select,
+:root[data-theme="dark"] .auth-field input,
+:root[data-theme="dark"] .auth-field select {
+  background-color: #0f141e !important;
+  color: #f9fafb !important;
+  border-color: #334155 !important;
+}
+
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: #94a3b8 !important;
+  opacity: 1 !important;
+}
+
+:root[data-theme="dark"] input:focus-visible,
+:root[data-theme="dark"] select:focus-visible,
+:root[data-theme="dark"] textarea:focus-visible,
+:root[data-theme="dark"] button:focus-visible {
+  outline-color: #facc15 !important;
+}
