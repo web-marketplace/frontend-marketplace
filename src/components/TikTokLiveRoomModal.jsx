@@ -25,6 +25,7 @@ export default function TikTokLiveRoomModal({
   // Follow Store / Seller state
   const sellerId = localSession?.sellerId || localSession?.seller?.id || DEFAULT_SELLER_ID;
   const storeName = localSession?.seller?.storeName || "toco market - Cisauk";
+  const storeAddress = localSession?.seller?.storeAddress || "";
   const [followerCount, setFollowerCount] = useState(
     localSession?.seller?.followerCount || 0
   );
@@ -305,7 +306,9 @@ export default function TikTokLiveRoomModal({
             <div className="tiktok-host-avatar">T</div>
             <div className="tiktok-host-meta">
               <strong>{storeName}</strong>
-              <small>{followerCount} Pengikut</small>
+              <small>
+                {followerCount} Pengikut{storeAddress ? ` • 📍 ${storeAddress}` : ""}
+              </small>
             </div>
             <button
               type="button"

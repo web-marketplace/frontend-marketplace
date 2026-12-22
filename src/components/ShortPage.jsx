@@ -306,7 +306,8 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
                   <div className="toco-short-slide-overlay">
                     <div className="toco-short-seller-row">
                       <span className="toco-short-seller-name">
-                        🏪 toco market - Cisauk ({followState.followerCount} Pengikut)
+                        🏪 {video.seller?.storeName || "toco market - Cisauk"} ({followState.followerCount} Pengikut)
+                        {video.seller?.storeAddress ? ` • 📍 ${video.seller.storeAddress}` : ""}
                       </span>
                       <button
                         type="button"
@@ -373,6 +374,12 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
 
                 <div className="toco-card-body">
                   <h4 className="toco-card-title">{session.title}</h4>
+                  {session.seller?.storeName && (
+                    <p className="toco-card-meta">
+                      🏪 {session.seller.storeName}
+                      {session.seller.storeAddress ? ` • 📍 ${session.seller.storeAddress}` : ""}
+                    </p>
+                  )}
                   {session.description && <p className="toco-card-desc">{session.description}</p>}
                   {pinned && (
                     <div className="toco-pinned-product">

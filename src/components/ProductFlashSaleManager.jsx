@@ -343,6 +343,7 @@ export default function ProductFlashSaleManager({
                       {p.category} • {formatRupiah(p.price)} • Stok: {p.stock}
                       {p.reviewCount > 0 ? ` • ★ ${p.ratingAvg} (${p.reviewCount} ulasan)` : " • Belum ada rating"}
                       {p.isTrustedStore ? " • ✓ Toko Terpercaya" : ""}
+                      {p.seller?.storeAddress ? ` • 📍 ${p.seller.storeAddress}` : ""}
                     </small>
                   </div>
                   <div className="studio-actions">

@@ -717,6 +717,9 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
                       <div className="toco-card-body">
                         <h4 className="toco-card-title">{session.title}</h4>
                         <p className="toco-card-meta">Toko: {session.seller?.storeName || session.seller?.name || "Penjual"}{isMySession ? " (Toko Anda)" : " (Kompetitor)"}</p>
+                        {session.seller?.storeAddress && (
+                          <p className="toco-card-meta">📍 {session.seller.storeAddress}</p>
+                        )}
                         <p className="toco-card-meta">
                           {isMySession ? <>Stream Key: <code>{session.streamKey}</code></> : ""}
                         </p>
@@ -930,6 +933,12 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
 
                     <div className="toco-card-body">
                       <h4 className="toco-card-title">{video.title}</h4>
+                      {video.seller?.storeName && (
+                        <p className="toco-card-meta">
+                          🏪 {video.seller.storeName}
+                          {video.seller.storeAddress ? ` • 📍 ${video.seller.storeAddress}` : ""}
+                        </p>
+                      )}
                       {video.caption && <p className="toco-card-desc">{video.caption}</p>}
                       <div className="toco-card-footer">
                         <button

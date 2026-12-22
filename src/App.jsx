@@ -229,13 +229,28 @@ export default function App() {
         const found = sellers.find((seller) => seller.email?.toLowerCase() === authUser.email.toLowerCase());
         if (active && found) {
           const override = getStoreProfileOverride(authUser.email);
-          const resolvedStore = override
-            ? {
-                ...found,
-                storeName: override.storeName || found.storeName,
-                address: override.address || found.address || "",
-              }
-            : found;
+          let setupAddress = "";
+          try {
+            const rawSetup = localStorage.getItem(`toco_store_setup_${authUser.email.toLowerCase()}`);
+            if (rawSetup) {
+              const s = JSON.parse(rawSetup);
+              setupAddress = [s.village, s.district, s.city, s.province, s.postalCode]
+                .filter(Boolean)
+                .join(", ");
+            }
+          } catch {
+            // ignore
+          }
+          const finalAddress = found.storeAddress || override?.address || setupAddress || "";
+          if (!found.storeAddress && finalAddress) {
+            api.updateSeller(found.id, { storeAddress: finalAddress }).catch(() => {});
+          }
+          const resolvedStore = {
+            ...found,
+            storeName: override?.storeName || found.storeName,
+            storeAddress: finalAddress,
+            address: finalAddress,
+          };
           setSellerStore(resolvedStore);
           setActiveSellerId(found.id);
         }
