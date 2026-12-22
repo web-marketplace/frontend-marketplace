@@ -130,9 +130,10 @@ export default function App() {
       type="button"
       className="btn-outline"
       onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
-      title={theme === "dark" ? "Mode Terang" : "Mode Gelap"}
+      title={theme === "dark" ? (lang === "en" ? "Light Mode" : "Mode Terang") : (lang === "en" ? "Dark Mode" : "Mode Gelap")}
+      aria-label={theme === "dark" ? "Light Mode" : "Dark Mode"}
     >
-      {theme === "dark" ? "☀️" : "🌙"}
+      {theme === "dark" ? (lang === "en" ? "☀️ Light" : "☀️ Terang") : (lang === "en" ? "🌙 Dark" : "🌙 Gelap")}
     </button>
   );
   const { lang, toggleLang, t } = useLang();
@@ -750,7 +751,13 @@ export default function App() {
   // Jika user belum login, tampilkan halaman Login / Register terlebih dahulu
   if (!authUser) {
     const initialAuthMode = window.location.hash === "#/register" ? "register" : "login";
-    return <AuthPage onAuthSuccess={handleAuthSuccess} initialMode={initialAuthMode} />;
+    return (
+      <AuthPage
+        onAuthSuccess={handleAuthSuccess}
+        initialMode={initialAuthMode}
+        themeToggle={renderThemeToggle()}
+      />
+    );
   }
 
   if (!sellerStore) {
@@ -792,13 +799,16 @@ export default function App() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={handleCancelPendingPayment}
-              >
-                ← Kembali
-              </button>
+              <div className="top-bar-actions">
+                {renderThemeToggle()}
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={handleCancelPendingPayment}
+                >
+                  ← Kembali
+                </button>
+              </div>
             </div>
           </div>
         </header>
@@ -1108,6 +1118,7 @@ export default function App() {
               </div>
 
               <div className="top-bar-actions">
+                {renderThemeToggle()}
                 <button
                   type="button"
                   className="btn-outline"
@@ -1205,6 +1216,7 @@ export default function App() {
               </div>
 
               <div className="top-bar-actions">
+                {renderThemeToggle()}
                 <button
                   type="button"
                   className="btn-outline"

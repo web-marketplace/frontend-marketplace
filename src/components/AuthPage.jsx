@@ -22,7 +22,7 @@ function saveRegisteredUsers(users) {
   }
 }
 
-export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
+export default function AuthPage({ onAuthSuccess, initialMode = "login", themeToggle = null }) {
   const [mode, setMode] = useState(initialMode);
 
   // Login form state
@@ -188,6 +188,7 @@ export default function AuthPage({ onAuthSuccess, initialMode = "login" }) {
 
   return (
     <div className="auth-shell">
+      {themeToggle && <div className="auth-theme-float">{themeToggle}</div>}
       <div className="auth-layout">
         <section className="auth-hero-panel" aria-label="Tentang toco market">
           <div className="auth-brand-row">
