@@ -203,3 +203,28 @@ Catatan pekerjaan harian yang telah dikerjakan setelah prompt / perubahan kode.
   - Memperbarui teks deskripsi pada panel hero dan header form Login agar hanya merujuk pada autentikasi **Email & Password**.
 - **Verifikasi:**
   - Pemeriksaan langsung struktur JSX, state, dan handler di `src/components/AuthPage.jsx` memastikan seluruh elemen Google terhapus bersih tanpa error sintaks maupun referensi tak terpakai _(catatan: eksekusi `npm.cmd run build` di lingkungan sandbox terkendala `Access is denied`, sehingga verifikasi build lokal dapat dijalankan ulang di terminal)_.
+
+---
+
+## 2026-12-21 (`Fadhli`)
+
+### 1. Integrasi Katalog Google Sheets, Alur Checkout + QRIS, Jendela Baru Seller Studio, Polish Tata Letak & Dark Mode Menyeluruh (`fdliiialffajri` / Fadhli)
+
+- **File ditambah/diubah:**
+  - `src/components/SellerStudioPage.jsx` _(baru)_
+  - `src/components/SellerFeedbackSection.jsx` _(baru)_
+  - `src/data/menuData.js`
+  - `src/components/FeedbackSection.jsx`
+  - `src/components/AuthPage.jsx`
+  - `src/App.jsx`
+  - `src/App.css`
+- **Ringkasan:**
+  - **Katalog Spreadsheet Buyer (`menuData.js`, `App.jsx`, `App.css`):** Menampilkan seluruh **8 kategori** dan **32 produk** dari Google Sheets (nama produk, harga, jumlah terjual) di beranda buyer, digabungkan (merge) dengan produk dinamis `/api/products`, dilengkapi dropdown **Kategori Pilihan**, urutkan produk (*Default*, *Terlaris*, *Termurah*, *Termahal*), serta penanganan aman untuk produk dengan harga `Tidak tertera`.
+  - **Alur Checkout, Pembayaran QRIS & Status Pesanan (`App.jsx`, `App.css`):** Menghapus teks `(Take Away)` di judul Checkout, menampilkan kotak **Total Harga Barang**, menutup modal Checkout otomatis saat keranjang kosong, menambahkan halaman **Pembayaran QRIS** dengan QR Code + alert **`Pembayaran berhasil`**, serta tombol **`Selesai`** di bagian bawah Status Pesanan.
+  - **Jendela Baru Seller Studio & Saran Buyer (`SellerStudioPage.jsx`, `SellerFeedbackSection.jsx`, `FeedbackSection.jsx`, `App.jsx`):** Memindahkan alur buat toko ke halaman **`Seller Studio`** yang dibuka pada jendela/tab baru (`#/seller-studio`) lengkap dengan dialog **Ubah Nama Toko** + textarea alamat user/toko, navigasi khusus Seller (`Toko Saya`, `Produk & Flash Sale`, `Studio Live & Video`, `Saran & Feedback` berisi masukan buyer tersinkronisasi antar tab), menu garis 3 kiri (**Menu Akun**), penataan ulang posisi **Tanya AI / Tocomin**, penghapusan label `BUYER`/`SELLER`/`0% Admin` & dropdown outlet, penyelarasan lebar navbar, serta pelebaran jarak antar kolom/kartu.
+  - **Resolusi Merge Conflict & Parse Error (`App.jsx`):** Menghapus sisa marker conflict `>>>>>>> 0cb845c` pada header Seller Studio dan modal Checkout serta memperbaiki blok `createMyStore` yang belum tertutup.
+  - **Dark Mode Menyeluruh (`App.jsx`, `AuthPage.jsx`, `App.css`):** Menambahkan toggle **Dark / Light Mode** (persisten di `localStorage` & sinkron antar tab) pada seluruh layar aplikasi dengan palet warna gelap yang disesuaikan dengan tema tiap halaman (Obsidian & Gold untuk Beranda/Flash Sale, Indigo-Charcoal untuk Tocomin/AI, Dark Slate untuk Seller Studio, dan latar QR tetap putih).
+- **Verifikasi:**
+  - Pemindaian marker konflik pada seluruh folder `src/` menghasilkan 0 marker tersisa.
+  - Pemeriksaan keseimbangan kurung kurawal pada `src/App.jsx` bernilai `0` (`Final brace depth: 0, Min depth: 0`) tanpa error parse/JSX.
+  - Pemeriksaan langsung struktur komponen dan aturan CSS `:root[data-theme="dark"]` mencakup seluruh 12 komponen halaman.
