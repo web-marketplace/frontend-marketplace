@@ -10,6 +10,7 @@
     sans-serif;
 }
 
+
 ::selection {
   background: #fde047;
   color: #111827;
@@ -6675,4 +6676,22 @@ fieldset.auth-field {
     padding: 16px;
     border-radius: 17px;
   }
+}
+
+/* Marketplace dark-mode contrast fixes for the home header and hero. */
+:root[data-theme="dark"] .toco-yellow-hero .hero-title {
+  color: #f9fafb !important;
+}
+
+:root[data-theme="dark"] .toco-yellow-hero .hero-sub {
+  color: #cbd5e1 !important;
+}
+
+:root[data-theme="dark"] .toco-quick-nav button:not(.active),
+:root[data-theme="dark"] .toco-quick-nav-right button {
+  color: #e5e7eb !important;
+}
+
+:root[data-theme="dark"] .brand-title {
+  color: #f9fafb !important;
 }
