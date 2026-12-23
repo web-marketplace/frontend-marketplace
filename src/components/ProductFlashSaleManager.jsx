@@ -30,11 +30,17 @@ export default function ProductFlashSaleManager({
   const [fsTitle, setFsTitle] = useState("");
   const [fsDurationHours, setFsDurationHours] = useState("3");
   const [fsStatus, setFsStatus] = useState("ACTIVE");
+  const [realtimeNow, setRealtimeNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setRealtimeNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Add Product to Flash Sale form
   const [targetCampaignId, setTargetCampaignId] = useState("");
   const [targetProductId, setTargetProductId] = useState("");
-  const [promoPrice, setPromoPrice] = useState("15000");
+  const [promoPrice, setPromoPrice] = useState("15.000");
   const [promoQuota, setPromoQuota] = useState("10");
   const [maxPerBuyer, setMaxPerBuyer] = useState("2");
 
@@ -191,7 +197,7 @@ export default function ProductFlashSaleManager({
     try {
       await api.addFlashSaleItem(targetCampaignId, {
         productId: targetProductId,
-        promoPrice: Number(promoPrice),
+        promoPrice: Number(String(promoPrice).replace(/\D/g, "")),
         quota: Number(promoQuota),
         maxPerBuyer: Number(maxPerBuyer),
       });
@@ -399,14 +405,19 @@ export default function ProductFlashSaleManager({
             <div className="toco-field-row">
               <label className="toco-field">
                 <span>{isEn ? "Duration (Hours)" : "Durasi (Jam)"}</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={72}
-                  value={fsDurationHours}
-                  onChange={(e) => setFsDurationHours(e.target.value)}
-                  required
-                />
+                <select value={fsDurationHours} onChange={(e) => setFsDurationHours(e.target.value)} required>
+                  {[1, 2, 3, 4, 6, 8, 12, 24].map((hours) => (
+                    <option key={hours} value={hours}>{hours} {isEn ? (hours === 1 ? "hour" : "hours") : "jam"}</option>
+                  ))}
+                </select>
+                <small>
+                  {isEn ? "Starts now:" : "Mulai sekarang:"} {new Intl.DateTimeFormat(isEn ? "en-GB" : "id-ID", {
+                    timeZone: "Asia/Jakarta",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                  }).format(realtimeNow)} WIB
+                </small>
               </label>
               <label className="toco-field">
                 <span>{isEn ? "Initial Status" : "Status Awal"}</span>
@@ -456,10 +467,11 @@ export default function ProductFlashSaleManager({
               <label className="toco-field">
                 <span>{isEn ? "Promo Price (Rp)" : "Harga Promo (Rp)"}</span>
                 <input
-                  type="number"
-                  min={500}
+                  type="text"
+                  inputMode="numeric"
                   value={promoPrice}
-                  onChange={(e) => setPromoPrice(e.target.value)}
+                  onChange={(e) => setPromoPrice(formatPriceInput(e.target.value))}
+                  placeholder="15.000"
                   required
                 />
               </label>

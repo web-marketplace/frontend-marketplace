@@ -4,8 +4,6 @@ import { useLang } from "../i18n/translations";
 
 const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
 
-const FLASH_SUBCATEGORIES = ["All", "Signature Coffee", "Non-Coffee", "Snack", "Paket Bundle"];
-
 function mapCampaignToUiItems(campaign) {
   if (!campaign?.items?.length) return [];
   return campaign.items.map((item) => {
@@ -39,16 +37,14 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
   const [campaigns, setCampaigns] = useState([]);
   const [selectedSession, setSelectedSession] = useState("");
   const [selectedSubCat, setSelectedSubCat] = useState("All");
-  const [secondsLeft, setSecondsLeft] = useState(2 * 3600 + 18 * 60 + 45);
+  const [now, setNow] = useState(() => Date.now());
 
   const loadFlashSales = async () => {
     try {
       const data = await api.getFlashSales();
       if (Array.isArray(data) && data.length > 0) {
         setCampaigns(data);
-        setSelectedSession((prev) =>
-          data.some((c) => c.id === prev) ? prev : data[0].id
-        );
+        setSelectedSession((prev) => data.some((c) => c.id === prev) ? prev : "");
       } else {
         setCampaigns([]);
       }
@@ -62,24 +58,49 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
   }, [refreshKey]);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 2 * 3600 + 18 * 60 + 45));
-    }, 1000);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
+  const currentCampaign = campaigns.find((campaign) => {
+    const start = new Date(campaign.startAt).getTime();
+    const end = new Date(campaign.endAt).getTime();
+    return campaign.status === "ACTIVE" && start <= now && end > now;
+  });
+  const nextCampaign = campaigns
+    .filter((campaign) => new Date(campaign.startAt).getTime() > now)
+    .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())[0];
+  const activeCampaign = campaigns.find((campaign) => campaign.id === selectedSession)
+    || currentCampaign
+    || nextCampaign
+    || campaigns[0];
+  const countdownTarget = activeCampaign
+    ? new Date(new Date(activeCampaign.startAt).getTime() > now ? activeCampaign.startAt : activeCampaign.endAt).getTime()
+    : now;
+  const secondsLeft = Math.max(0, Math.floor((countdownTarget - now) / 1000));
   const hours = String(Math.floor(secondsLeft / 3600)).padStart(2, "0");
   const mins = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, "0");
   const secs = String(secondsLeft % 60).padStart(2, "0");
 
-  const activeCampaign = campaigns.find((c) => c.id === selectedSession) || campaigns[0];
-  const sessionTabs = campaigns.map((campaign) => ({
-    id: campaign.id,
-    timeLabel: campaign.title,
-    statusText: campaign.status === "ACTIVE" ? "Sedang Berjalan" : campaign.status,
-  }));
+  const sessionTabs = campaigns.map((campaign) => {
+    const start = new Date(campaign.startAt).getTime();
+    const end = new Date(campaign.endAt).getTime();
+    const statusText = end <= now
+      ? "Berakhir"
+      : start > now
+        ? `Mulai ${new Date(start).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`
+        : campaign.status === "ACTIVE" ? "Sedang Berjalan" : campaign.status;
+    return { id: campaign.id, timeLabel: campaign.title, statusText };
+  });
 
   const rawItems = mapCampaignToUiItems(activeCampaign);
+  const flashSubcategories = [
+    "All",
+    ...new Set(rawItems.map((item) => item.subCategory).filter(Boolean)),
+  ];
+  useEffect(() => {
+    if (!flashSubcategories.includes(selectedSubCat)) setSelectedSubCat("All");
+  }, [selectedSubCat, activeCampaign?.id]);
   const visibleItems = rawItems.filter(
     (item) => selectedSubCat === "All" || item.subCategory === selectedSubCat
   );
@@ -107,7 +128,7 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
             FLASH SALE
           </span>
           <span className="flash-ends-label">
-            "PROMO" • {t("fsEndsIn")}
+            {activeCampaign && new Date(activeCampaign.startAt).getTime() > now ? "MULAI DALAM" : t("fsEndsIn")}
           </span>
           <div className="flash-countdown">
             <span>{hours}</span>
@@ -125,7 +146,7 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
 
       <div className="flash-sessions-grid">
         {sessionTabs.map((sess) => {
-          const isCurrent = selectedSession === sess.id;
+          const isCurrent = (selectedSession || activeCampaign?.id) === sess.id;
           return (
             <button
               type="button"
@@ -141,7 +162,7 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
       </div>
 
       <div className="flash-subcat-bar">
-        {FLASH_SUBCATEGORIES.map((sub) => (
+        {flashSubcategories.map((sub) => (
           <button
             type="button"
             key={sub}

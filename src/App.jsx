@@ -19,6 +19,16 @@ const formatRupiah = (num) => (typeof num === "number" && Number.isFinite(num) ?
 
 const DRINK_CATEGORIES = new Set(["Signature Coffee", "Non-Coffee", "Paket Bundle"]);
 const SELLER_PAGES = new Set(["seller-studio", "products", "live-video", "seller-feedback"]);
+const COURIER_RATES = {
+  JNE: { local: 12000, intercity: 25000 },
+  "J&T Express": { local: 11000, intercity: 24000 },
+  SiCepat: { local: 10000, intercity: 23000 },
+  Anteraja: { local: 9000, intercity: 22000 },
+  "Pos Indonesia": { local: 8000, intercity: 20000 },
+  "Kurir toko": { local: 7000, intercity: 18000 },
+  "Ojek online": { local: 15000, intercity: 30000 },
+};
+const WILAYAH_API = "https://www.emsifa.com/api-wilayah-indonesia/api";
 
 const AUTH_SESSION_KEY = "tocoffee_auth_session";
 const STORE_NAME_OVERRIDES_KEY = "tocoffee_store_name_overrides";
@@ -446,8 +456,47 @@ export default function App() {
 
   // Detail Pengiriman / Pesan Antar
   const [deliveryMethod, setDeliveryMethod] = useState("ojek"); // "ojek" | "kurir" | "pickup"
-  const [deliveryRoute, setDeliveryRoute] = useState("dekat"); // "dekat" | "sedang" | "jauh"
   const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [shippingProvinces, setShippingProvinces] = useState([]);
+  const [shippingCities, setShippingCities] = useState([]);
+  const [shippingProvince, setShippingProvince] = useState("");
+  const [shippingCity, setShippingCity] = useState("");
+  const [shippingCourier, setShippingCourier] = useState("JNE");
+  const [shippingLocationLoading, setShippingLocationLoading] = useState(false);
+  const [shippingLocationError, setShippingLocationError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${WILAYAH_API}/provinces.json`)
+      .then((response) => {
+        if (!response.ok) throw new Error("Daftar wilayah gagal dimuat.");
+        return response.json();
+      })
+      .then((data) => { if (active) setShippingProvinces(Array.isArray(data) ? data : []); })
+      .catch(() => { if (active) setShippingLocationError("Daftar provinsi gagal dimuat. Coba muat ulang halaman."); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!shippingProvince) {
+      setShippingCities([]);
+      setShippingCity("");
+      return undefined;
+    }
+    let active = true;
+    setShippingLocationLoading(true);
+    setShippingLocationError("");
+    setShippingCity("");
+    fetch(`${WILAYAH_API}/regencies/${shippingProvince}.json`)
+      .then((response) => {
+        if (!response.ok) throw new Error("Daftar kota/kabupaten gagal dimuat.");
+        return response.json();
+      })
+      .then((data) => { if (active) setShippingCities(Array.isArray(data) ? data : []); })
+      .catch(() => { if (active) setShippingLocationError("Daftar kota/kabupaten gagal dimuat."); })
+      .finally(() => { if (active) setShippingLocationLoading(false); });
+    return () => { active = false; };
+  }, [shippingProvince]);
 
   // Detail Khusus Skenario 2 (Nongkrong / WFC)
   const [tableNumber, setTableNumber] = useState("Meja 04 (Bar Window - Colokan)");
@@ -627,7 +676,12 @@ export default function App() {
   };
 
   const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
-  const totalPrice = cart.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
+  const cartSubtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
+  const shippingZone = shippingProvince === "36" ? "local" : "intercity";
+  const shippingFee = serviceMode === "takeaway" && deliveryMethod !== "pickup" && shippingCity
+    ? COURIER_RATES[deliveryMethod === "ojek" ? "Ojek online" : shippingCourier][shippingZone]
+    : 0;
+  const totalPrice = cartSubtotal + shippingFee;
 
   const DELIVERY_METHOD_LABELS = {
     ojek: "Diantar Ojek Online (Gojek / Grab)",
@@ -646,20 +700,26 @@ export default function App() {
       window.alert("Mohon isi alamat pengantaran terlebih dahulu.");
       return;
     }
+    if (serviceMode === "takeaway" && deliveryMethod !== "pickup" && (!shippingProvince || !shippingCity)) {
+      window.alert("Pilih provinsi dan kota/kabupaten tujuan untuk menghitung ongkir.");
+      return;
+    }
 
     const grossTotal = cart.reduce((sum, item) => {
       const base = item.originalUnitPrice || item.unitPrice;
       return sum + base * item.qty;
     }, 0);
-    const discountAmount = Math.max(0, grossTotal - totalPrice);
+    const discountAmount = Math.max(0, grossTotal - cartSubtotal);
 
     let detailInfo = "";
     if (serviceMode === "takeaway") {
       if (deliveryMethod === "pickup") {
         detailInfo = DELIVERY_METHOD_LABELS.pickup;
       } else {
-        const routeInfo = DELIVERY_ROUTE_ETA[deliveryRoute] || DELIVERY_ROUTE_ETA.dekat;
-        detailInfo = `${DELIVERY_METHOD_LABELS[deliveryMethod]} • ${routeInfo.label} (${routeInfo.eta}) • Tujuan: ${deliveryAddress.trim()}`;
+        const provinceName = shippingProvinces.find((item) => item.id === shippingProvince)?.name;
+        const cityName = shippingCities.find((item) => item.id === shippingCity)?.name;
+        const courierName = deliveryMethod === "ojek" ? "Ojek online" : shippingCourier;
+        detailInfo = `${DELIVERY_METHOD_LABELS[deliveryMethod]} • ${courierName} • Ongkir ${formatRupiah(shippingFee)} • ${cityName}, ${provinceName} • Tujuan: ${deliveryAddress.trim()}`;
       }
     } else {
       detailInfo = `${tableNumber} • ${wfcNeeds.length > 0 ? wfcNeeds.join(", ") : "Area Reguler"}`;
@@ -1721,24 +1781,27 @@ export default function App() {
 
                 {deliveryMethod !== "pickup" && (
                   <>
-                    <div className="option-group">
-                      <label>{t("etaLabel")}</label>
-                      <div className="option-row">
-                        {[
-                          { id: "dekat", label: t("etaNear") },
-                          { id: "sedang", label: t("etaMid") },
-                          { id: "jauh", label: t("etaFar") },
-                        ].map((route) => (
-                          <button
-                            type="button"
-                            key={route.id}
-                            className={`opt-btn ${deliveryRoute === route.id ? "selected" : ""}`}
-                            onClick={() => setDeliveryRoute(route.id)}
-                          >
-                            {route.label}
-                          </button>
-                        ))}
+                    {deliveryMethod === "kurir" && (
+                      <div className="option-group">
+                        <label htmlFor="shipping-courier">Kurir</label>
+                        <select id="shipping-courier" className="text-input" value={shippingCourier} onChange={(event) => setShippingCourier(event.target.value)}>
+                          {Object.keys(COURIER_RATES).filter((courier) => courier !== "Ojek online").map((courier) => <option key={courier} value={courier}>{courier}</option>)}
+                        </select>
                       </div>
+                    )}
+
+                    <div className="option-group">
+                      <label htmlFor="shipping-province">Provinsi tujuan</label>
+                      <select id="shipping-province" className="text-input" value={shippingProvince} onChange={(event) => setShippingProvince(event.target.value)} required>
+                        <option value="">{shippingProvinces.length ? "Pilih provinsi" : "Memuat provinsi..."}</option>
+                        {shippingProvinces.map((province) => <option key={province.id} value={province.id}>{province.name}</option>)}
+                      </select>
+                      <label htmlFor="shipping-city" style={{ display: "block", marginTop: 10 }}>Kota/kabupaten tujuan</label>
+                      <select id="shipping-city" className="text-input" value={shippingCity} onChange={(event) => setShippingCity(event.target.value)} disabled={!shippingProvince || shippingLocationLoading} required>
+                        <option value="">{shippingLocationLoading ? "Memuat kota/kabupaten..." : "Pilih kota/kabupaten"}</option>
+                        {shippingCities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}
+                      </select>
+                      {shippingLocationError && <small role="alert">{shippingLocationError}</small>}
                     </div>
 
                     <div className="option-group">
@@ -1750,6 +1813,10 @@ export default function App() {
                         value={deliveryAddress}
                         onChange={(e) => setDeliveryAddress(e.target.value)}
                       />
+                    </div>
+                    <div className="option-group">
+                      <strong>Ongkir: {formatRupiah(shippingFee)}</strong>
+                      <small>Estimasi tarif {shippingZone === "local" ? "wilayah Banten" : "antarprovinsi"}; ongkir diperbarui sesuai kurir.</small>
                     </div>
                   </>
                 )}
@@ -1802,6 +1869,16 @@ export default function App() {
               )}
             </div>
 
+            <div className="checkout-total-box">
+              <span>Subtotal produk</span>
+              <strong>{formatRupiah(cartSubtotal)}</strong>
+            </div>
+            {deliveryMethod !== "pickup" && (
+              <div className="checkout-total-box">
+                <span>Ongkir {deliveryMethod === "ojek" ? "Ojek online" : shippingCourier}</span>
+                <strong>{formatRupiah(shippingFee)}</strong>
+              </div>
+            )}
             <div className="checkout-total-box">
               <span>{t("totalLabel")}</span>
               <strong>{formatRupiah(totalPrice)}</strong>
