@@ -24,5 +24,5 @@ export const SAMPLE_PRODUCTS = [
   { id: "sample-office-01", name: "Paket Alat Tulis", category: "Office & Stationery", price: 32000, priceLabel: "Rp32.000", soldCount: "Contoh produk", stockNote: "Stok contoh", thumbBg: "#f3f4f6", thumbLabel: "OFFC", desc: "Perlengkapan alat tulis untuk sekolah dan kantor." },
   { id: "sample-audio-01", name: "Earphone Kabel", category: "Audio & Kamera", price: 59000, priceLabel: "Rp59.000", soldCount: "Contoh produk", stockNote: "Stok contoh", thumbBg: "#fce7f3", thumbLabel: "AUDIO", desc: "Earphone kabel dengan mikrofon bawaan." },
   { id: "sample-hobby-01", name: "Set Balok Konstruksi", category: "Mainan & Hobi", price: 68000, priceLabel: "Rp68.000", soldCount: "Contoh produk", stockNote: "Stok contoh", thumbBg: "#fef9c3", thumbLabel: "HOBI", desc: "Balok konstruksi untuk aktivitas kreatif." },
-];
+].map((product) => ({ ...product, isSample: true, storeName: "Toko Contoh" }));
 

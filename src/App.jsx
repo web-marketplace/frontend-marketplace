@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { OUTLETS, CATEGORY_CARDS, SAMPLE_PRODUCTS } from "./data/menuData";
 import FlashSaleSection from "./components/FlashSaleSection";
 import SellerStudioModal from "./components/SellerStudioModal";
@@ -127,7 +127,7 @@ export default function App() {
       return "light";
     }
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     try {
       localStorage.setItem("toco_theme", theme);
@@ -140,6 +140,7 @@ export default function App() {
       type="button"
       className="btn-outline"
       onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+      aria-pressed={theme === "dark"}
       title={theme === "dark" ? (lang === "en" ? "Light Mode" : "Mode Terang") : (lang === "en" ? "Dark Mode" : "Mode Gelap")}
       aria-label={theme === "dark" ? "Light Mode" : "Dark Mode"}
     >
@@ -414,6 +415,11 @@ export default function App() {
       setReviewNotice("");
       return;
     }
+    if (selectedProduct.isSample) {
+      setProductReviewData(null);
+      setReviewNotice("");
+      return;
+    }
     let active = true;
     api
       .getProductReviews(selectedProduct.id)
@@ -430,7 +436,7 @@ export default function App() {
 
   const handleSubmitProductReview = async (e) => {
     e.preventDefault();
-    if (!selectedProduct?.id || !reviewComment.trim()) return;
+    if (!selectedProduct?.id || selectedProduct.isSample || !reviewComment.trim()) return;
     setReviewSubmitting(true);
     setReviewNotice("");
     try {
@@ -1551,7 +1557,8 @@ export default function App() {
                     <article key={item.id} className="menu-card">
                       <div className="product-thumb" style={{ backgroundColor: item.thumbBg }}>
                         <span className="thumb-code">{item.thumbLabel}</span>
-                        {item.stockNote && <span className="stock-tag">{item.stockNote}</span>}
+                        {item.stockNote && !item.isSample && <span className="stock-tag">{item.stockNote}</span>}
+                        {item.isSample && <span className="sample-product-tag">Produk contoh</span>}
                         <span className="thumb-cat">{item.category}</span>
                       </div>
 
@@ -1573,9 +1580,9 @@ export default function App() {
                         )}
 
                         <div className="official-row">
-                          <span className="official-badge">
-                            {item.isTrustedStore ? t("trustedStore") : "official"}
-                          </span>
+                          {item.isSample
+                            ? <span className="official-badge sample-store-badge">Contoh</span>
+                            : item.isTrustedStore && <span className="official-badge">{t("trustedStore")}</span>}
                           <span className="store-name">
                             {item.storeName || "toco market"}
                             {item.sellerReviewCount > 0 ? ` • ★ ${item.sellerRatingAvg}` : ""}
@@ -1691,14 +1698,15 @@ export default function App() {
       {/* Modal Kustomisasi Menu */}
       {selectedProduct && (
         <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-box product-detail-modal" role="dialog" aria-modal="true" aria-labelledby="product-detail-title" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>{selectedProduct.name}</h3>
+              <h3 id="product-detail-title">{selectedProduct.name}</h3>
               <button type="button" className="btn-close" onClick={() => setSelectedProduct(null)}>
                 ×
               </button>
             </div>
             <p className="modal-desc">{selectedProduct.desc}</p>
+            {selectedProduct.isSample && <p className="sample-product-note">Produk contoh untuk pratinjau kategori marketplace.</p>}
 
             <div className="product-meta-summary">
               <div>
@@ -1796,7 +1804,9 @@ export default function App() {
                 </div>
               </div>
 
-              <form className="toco-review-form" onSubmit={handleSubmitProductReview}>
+              {selectedProduct.isSample ? (
+                <p className="sample-product-note">Ulasan tersedia untuk produk yang terdaftar di toko.</p>
+              ) : <form className="toco-review-form" onSubmit={handleSubmitProductReview}>
                 <strong style={{ fontSize: "13px" }}>{t("leaveReviewTitle")}</strong>
                 <div className="toco-rating-row">
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -1821,7 +1831,7 @@ export default function App() {
                   {reviewSubmitting ? "..." : t("submitReviewBtn")}
                 </button>
                 {reviewNotice && <small style={{ color: "#166534", fontWeight: 600 }}>{reviewNotice}</small>}
-              </form>
+              </form>}
 
               <div className="toco-review-list">
                 {!productReviewData?.reviews?.length ? (
@@ -1846,9 +1856,9 @@ export default function App() {
       {/* Modal Checkout Keranjang */}
       {isCartOpen && cart.length > 0 && (
         <div className="modal-backdrop" onClick={() => setIsCartOpen(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-box cart-checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>{t("checkoutTitle")}</h3>
+              <h3 id="checkout-modal-title">{t("checkoutTitle")}</h3>
               <button type="button" className="btn-close" onClick={() => setIsCartOpen(false)}>
                 ×
               </button>

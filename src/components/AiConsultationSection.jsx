@@ -63,6 +63,32 @@ function renderAnswer(text) {
   });
 }
 
+function filterCardsForQuery(query, cards) {
+  const ignoredWords = new Set([
+    "bandingkan", "perbandingan", "kompetitor", "pesaing", "harga", "murah", "mahal",
+    "produk", "barang", "toko", "seller", "cari", "carikan", "tampilkan", "tolong",
+    "dong", "yang", "untuk", "dari", "dengan", "saya", "lebih", "siapa", "jual",
+  ]);
+  const tokens = String(query || "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token.length >= 3 && !ignoredWords.has(token));
+  if (tokens.length === 0) return [];
+
+  return cards.filter((card) => {
+    const targetTokens = String(card.compareToTitle || card.title || "")
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .split(/[^a-z0-9]+/)
+      .filter((token) => token.length >= 2);
+    const matchCount = tokens.filter((token) => targetTokens.includes(token)).length;
+    return matchCount >= Math.min(2, tokens.length);
+  });
+}
+
 export default function AiConsultationSection({ isOpen = false, onClose, refreshKey = 0 }) {
   const [language, setLanguage] = useState(() => {
     try { return localStorage.getItem("toco_tocomin_language") === "en" ? "en" : "id"; } catch { return "id"; }
@@ -126,7 +152,8 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
         role: "assistant",
         provider: data.provider,
         text: data.result?.answer || COPY[language].assistantFallback,
-        cards: Array.isArray(data.result?.cards) ? data.result.cards : [],
+        cards: filterCardsForQuery(trimmed, Array.isArray(data.result?.cards) ? data.result.cards : []),
+        searchTarget: data.result?.cards?.[0]?.compareToTitle || "",
         suggestions:
           Array.isArray(data.result?.followUpSuggestions) && data.result.followUpSuggestions.length > 0
             ? data.result.followUpSuggestions
@@ -230,6 +257,8 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
                 <div className="toco-ai-answer">{renderAnswer(msg.text)}</div>
 
                 {msg.cards && msg.cards.length > 0 && (
+                  <>
+                  {msg.searchTarget && <p className="toco-ai-search-context">{language === "en" ? "Results for" : "Hasil untuk"}: <strong>{msg.searchTarget}</strong></p>}
                   <div className="toco-comp-grid toco-comp-grid-compact">
                     {msg.cards.map((card) => {
                       const diff = card.priceDiff;
@@ -278,6 +307,7 @@ export default function AiConsultationSection({ isOpen = false, onClose, refresh
                       );
                     })}
                   </div>
+                  </>
                 )}
               </div>
             </div>
