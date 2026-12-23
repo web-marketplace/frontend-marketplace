@@ -91,6 +91,15 @@
   - Menyederhanakan halaman Login & Register (`src/components/AuthPage.jsx`) dengan menghapus opsi **Masuk dengan Google** dan **Daftar dengan Google** beserta ikon `GoogleIcon`, divider, state & modal dialog Google, handler terkait, serta memperbarui teks deskripsi agar autentikasi berfokus pada **Email & Password**.
   - Memverifikasi struktur JSX, state, dan alur form Login/Register di `src/components/AuthPage.jsx` bersih tanpa error sintaks maupun referensi tak terpakai.
 
+### Senin, 21 Desember 2026
+
+- **Frontend (`frontend-marketplace`) — Fadhli (`fdliiialffajri`):**
+  - **Integrasi Katalog Google Sheets:** Menampilkan seluruh **8 kategori** dan **32 produk** dari spreadsheet (nama produk, harga, jumlah terjual) di beranda buyer (`src/data/menuData.js`, `src/App.jsx`, `src/App.css`), digabungkan dengan produk backend `/api/products`, dilengkapi dropdown **Kategori Pilihan**, filter pengurutan (*Terlaris*, *Harga Termurah*, *Harga Termahal*), dan penanganan aman harga `Tidak tertera`.
+  - **Pembaruan Alur Checkout & Pembayaran QRIS:** Menyederhanakan judul **Checkout**, mengganti tampilan total ke kotak **Total Harga Barang**, menutup modal otomatis saat keranjang kosong, menambahkan halaman **Pembayaran QRIS** dengan QR Code & alert **`Pembayaran berhasil`**, serta tombol **`Selesai`** di halaman Status Pesanan.
+  - **Halaman Jendela Baru Seller Studio & Penataan Tata Letak:** Membuat `src/components/SellerStudioPage.jsx` (terbuka di jendela/tab baru dari tombol `Seller Studio`) lengkap dengan dialog **Ubah Nama Toko** + textarea alamat, membuat `src/components/SellerFeedbackSection.jsx` di navigasi Seller untuk menampilkan masukan buyer secara otomatis antar tab (`FeedbackSection.jsx`), menambahkan drawer kiri garis 3 (**Menu Akun**), memindahkan **Saran & Feedback** ke navigasi utama dan **Tanya AI / Tocomin** ke kanan bawah search, menyelaraskan lebar navbar antar tab, serta merapikan jarak antar kolom dan kartu.
+  - **Resolusi Merge Conflict & Parse Error:** Membersihkan sisa marker konflik di `src/App.jsx` (header Seller Studio & modal Checkout) serta memperbaiki `createMyStore` yang belum tertutup (`Final brace depth: 0`).
+  - **Dark Mode Menyeluruh:** Menambahkan fitur **Dark / Light Mode** (`localStorage` + sinkronisasi antar tab) yang tersedia di seluruh layar (`AuthPage.jsx`, Buyer, Seller Studio, QR Payment, Status Pesanan, Persiapan Toko, dan drawer akun) dengan palet gelap yang disesuaikan dengan tema warna tiap halaman di `src/App.css`.
+
 ---
 
 ## 2. Task Management Tim Minggu Ini (Pembagian Tugas per Orang)
@@ -111,6 +120,7 @@
 | Kamis, 17 Des 2026 | **Fadhli** (`fdliiialffajri`) | Frontend (`frontend-marketplace`) | Membuat halaman Login & Register (`AuthPage.jsx`) dengan validasi, redirect otomatis ke Register jika belum terdaftar, opsi Masuk/Daftar dengan Google (tanpa daftar akun bawaan demi privasi), integrasi sesi di `App.jsx` & `App.css`, serta dialog konfirmasi logout di beranda | Done |
 | Jumat, 18 Des 2026 | **Fachri** (`Fachri Alfarizky`) | Backend & Frontend | Memindahkan signaling WebRTC ke tabel `LiveSignal` Supabase, polling realtime komentar/like live, fix kamera penonton hitam (autoplay muted + stabilisasi host WebRTC), serta auto-sync katalog dinamis `/api/products` & antar-halaman tanpa refresh manual | Done |
 | Jumat, 18 Des 2026 | **Fadhli** (`fdliiialffajri`) | Frontend (`frontend-marketplace`) | Menghapus opsi **Masuk dengan Google** dan **Daftar dengan Google** beserta ikon, modal, dan handler terkait pada halaman Login & Register di `src/components/AuthPage.jsx` agar autentikasi berfokus pada Email & Password | Done |
+| Senin, 21 Des 2026 | **Fadhli** (`fdliiialffajri`) | Frontend (`frontend-marketplace`) | Integrasi 8 kategori & 32 produk Google Sheets (`menuData.js`), dropdown kategori, alur Checkout + halaman Pembayaran QRIS + tombol Selesai, jendela baru Seller Studio (`SellerStudioPage.jsx`) dengan edit nama & alamat toko, tab Saran & Feedback buyer di Seller (`SellerFeedbackSection.jsx`), drawer Menu Akun & polish tata letak, fix merge conflict/parse error `App.jsx`, serta fitur **Dark Mode** menyeluruh sesuai tema tiap halaman | Done |
 
 ---
 
@@ -164,6 +174,14 @@
    - **Penyebab:** Signaling WebRTC masih di memori proses (`Map` yang hilang di serverless Vercel), autoplay `<video>` penonton tidak `muted` sehingga diblokir browser, dependency `useEffect` host memutus koneksi saat `liveSessions` di-refresh, serta katalog beranda masih memakai array statis `MENU_ITEMS`.
    - **Solusi:** Memindahkan `LiveSignal` ke Supabase, menambahkan polling realtime di `TikTokLiveRoomModal.jsx` + autoplay `muted` dengan tombol suara, menstabilkan dependency WebRTC host di `LiveVideoSection.jsx`, serta menambahkan auto-sync dan katalog dinamis `/api/products` di `App.jsx`.
 
+### Senin, 21 Desember 2026
+
+1. **Blocker:** Sisa merge conflict (`>>>>>>> 0cb845c`) dan error parse Vite `[PARSE_ERROR] Expected } but found EOF` pada `src/App.jsx` setelah proses `git pull`/merge.
+   - **Penyebab:** Blok duplikat pada header Seller Studio, modal Checkout, serta fungsi `createMyStore` yang terpotong tanpa kurung penutup `}`.
+   - **Solusi:** Menghapus seluruh marker konflik dan blok duplikat pada `src/App.jsx`, menyatukan dukungan parameter `createMyStore` (string nama toko maupun event form), serta memverifikasi keseimbangan kurung kurawal (`Final brace depth: 0`).
+2. **Blocker:** Lebar navbar Seller Studio sempat menyempit pada tab *Toko Saya* dan *Saran & Feedback* dibanding tab *Produk & Flash Sale*.
+   - **Solusi:** Menetapkan `width: 100%` pada `.app-shell`, `.top-bar-inner`, dan `.page-container` (`max-width: 1120px`) di `src/App.css` sehingga lebar navbar konsisten di seluruh tab.
+
 ---
 
 ## 4. Key Takeaways yang Bisa Dipelajari Minggu Ini
@@ -204,3 +222,8 @@
 ### Jumat, 18 Desember 2026
 
 - **Penyederhanaan Alur Autentikasi:** Menghapus opsi login/daftar pihak ketiga (Google) yang belum terintegrasi penuh dengan OAuth produksi menjaga konsistensi autentikasi Email & Password dengan backend sekaligus membersihkan kode UI dan state yang tidak diperlukan.
+
+### Senin, 21 Desember 2026
+
+- **Pemisahan Jendela Buyer & Seller + Sinkronisasi Antar Tab:** Membuka **Seller Studio** di tab baru sambil menyinkronkan sesi, nama/alamat toko, feedback buyer, dan tema **Dark Mode** melalui `localStorage` + event `storage` memberikan pengalaman kerja terpisah yang tetap terhubung secara realtime.
+- **Dark Mode Berbasis Atribut Tema (`data-theme`):** Mengelola Dark Mode lewat `:root[data-theme="dark"]` memungkinkan penyesuaian palet warna spesifik tiap modul (Flash Sale, AI Chat, Seller Studio, QR Payment) tanpa merusak keterbacaan elemen kritis seperti kode QR.
