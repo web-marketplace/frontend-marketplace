@@ -1618,9 +1618,6 @@ body {
   white-space: pre-wrap;
 }
 
-/* =========================================
-   TOCO ("SI KUNING") THEME & NEW SECTIONS
-   ========================================= */
 .toco-brand-badge {
   display: inline-flex;
   align-items: center;
@@ -3282,10 +3279,6 @@ textarea::placeholder {
   box-shadow: 0 4px 10px rgba(245, 158, 11, 0.25);
 }
 
-/* =========================================================
-   FULL YELLOW MARKETPLACE THEME OVERHAUL ("SI KUNING")
-   Sunlit Cream (#fffdf4) + Radiant Yellow (#ffd400 -> #f59e0b) + Crisp Ink (#111827)
-   ========================================================= */
 body {
   background-color: #fffdf4;
   color: #111827;
@@ -3680,10 +3673,6 @@ body {
   box-shadow: 0 18px 40px rgba(92, 84, 66, 0.2);
 }
 
-/* =========================================================
-   ATMOSPHERE: YELLOW PAPER MENAGERIE
-   Buttercream Washi (#fcf9ec) + Saffron Paper (#f6c915 -> #eab308) + Charcoal Ink (#1f1d18)
-   ========================================================= */
 body {
   background-color: #fcf9ec;
   background-image:
@@ -4180,9 +4169,6 @@ body {
   border: 1px solid #86efac;
 }
 
-/* =========================================================
-   Auth Page (Login & Register + Google OAuth Picker)
-   ========================================================= */
 .auth-shell {
   min-height: 100vh;
   background: radial-gradient(circle at top left, #fef9c3 0%, #f4f5f7 45%, #eef2f7 100%);
@@ -5883,19 +5869,7 @@ fieldset.auth-field {
 }
 
 :root[data-theme="dark"] .toco-chat-input-row input,
-:root[data-theme="dark"] .toco-ai-form input,
-:root[data-theme="dark"] .toco-ai-form textarea,
-:root[data-theme="dark"] .toco-ai-form select {
-  background: #11151e !important;
-  border-color: #334155 !important;
-  color: #f9fafb !important;
-}
-
-/* 3. Produk & Flash Sale Manager + Seller Studio Modal (Dark Slate) */
-:root[data-theme="dark"] .studio-modal,
-:root[data-theme="dark"] .studio-section,
-:root[data-theme="dark"] .toco-subblock,
-:root[data-theme="dark"] .toco-crud-split > div,
+:root[data-theme="dark"] .toco-ai-form input, div,
 :root[data-theme="dark"] .toco-camera-studio,
 :root[data-theme="dark"] .toco-recorded-box {
   background: #171b24 !important;

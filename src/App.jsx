@@ -814,26 +814,143 @@ export default function App() {
   }
 
   if (!sellerStore) {
-    if (!sellerLookupDone) return <main className="auth-shell"><div className="auth-theme-float">{renderThemeToggle()}</div><section className="auth-card" style={{ maxWidth: 560, margin: "10vh auto" }}><p>Memuat toko akun...</p></section></main>;
-    return <main className="auth-shell"><div className="auth-theme-float">{renderThemeToggle()}</div><section className="auth-card" style={{ maxWidth: 560, margin: "10vh auto" }}>
-      <span className="auth-eyebrow">PERSIAPAN TOKO</span>
-      <h2>Buat toko Anda terlebih dahulu</h2>
-      <p>Dengan toko sendiri, produk dan sesi live Anda tercatat sebagai milik akun ini. AI juga dapat membandingkannya dengan toko lain.</p>
-      <form className="auth-form" onSubmit={createMyStore}>
-        <div className="auth-field"><label htmlFor="store-name">Nama toko</label><input id="store-name" value={storeNameInput} onChange={(e) => setStoreNameInput(e.target.value)} placeholder="Contoh: Serba Ada Store" minLength={2} required /></div>
-        <div className="auth-field"><label htmlFor="store-province">Provinsi</label><select id="store-province" value={storeProvince} onChange={(e) => setStoreProvince(e.target.value)} required><option value="">{provinceLoadFailed ? "Daftar provinsi gagal dimuat" : storeProvinces.length ? "Pilih provinsi" : "Memuat daftar provinsi..."}</option>{storeProvinces.map((province) => <option key={province.id} value={province.id}>{province.name}</option>)}</select></div>
-        <div className="auth-field"><label htmlFor="store-city">Kota/Kabupaten</label><select id="store-city" value={storeCity} onChange={(e) => setStoreCity(e.target.value)} disabled={!storeProvince || locationLoading} required><option value="">{locationLoading ? "Memuat kota/kabupaten..." : cityLoadFailed ? "Daftar kota/kabupaten gagal dimuat" : "Pilih kota/kabupaten"}</option>{storeCities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}</select></div>
-        <div className="auth-field"><label htmlFor="store-district">Kecamatan</label><select id="store-district" value={storeDistrict} onChange={(e) => setStoreDistrict(e.target.value)} disabled={!storeCity || locationLoading} required><option value="">{locationLoading && storeCity ? "Memuat kecamatan..." : districtLoadFailed ? "Daftar kecamatan gagal dimuat" : "Pilih kecamatan"}</option>{storeDistricts.map((district) => <option key={district.id} value={district.id}>{district.name}</option>)}</select></div>
-        <div className="auth-field"><label htmlFor="store-village">Kelurahan/Desa</label><select id="store-village" value={storeVillage} onChange={(e) => { setStoreVillage(e.target.value); setStorePostalCode(""); }} disabled={!storeDistrict || locationLoading} required><option value="">{locationLoading && storeDistrict ? "Memuat kelurahan/desa..." : villageLoadFailed ? "Daftar kelurahan/desa gagal dimuat" : "Pilih kelurahan/desa"}</option>{storeVillages.map((village) => <option key={village.id} value={village.id}>{village.name}</option>)}</select></div>
-        <div className="auth-field"><label htmlFor="store-postal-code">Kode pos</label><input id="store-postal-code" inputMode="numeric" maxLength={5} value={storeVillages.find((village) => village.id === storeVillage)?.postal_code || storePostalCode} onChange={(e) => setStorePostalCode(e.target.value.replace(/\D/g, "").slice(0, 5))} placeholder="Terisi otomatis setelah kelurahan dipilih" required /></div>
-        <div className="auth-field"><label htmlFor="store-category">Apa yang ingin dijual?</label><select id="store-category" value={storeCategory} onChange={(e) => setStoreCategory(e.target.value)} required><option value="">Pilih kategori</option>{[...CATEGORY_CARDS.filter((category) => category.id !== "Semua").map((category) => category.label), "Pakaian & Aksesori", "Elektronik & Gadget", "Olahraga & Outdoor", "Kendaraan & Aksesori"].map((category) => <option key={category} value={category}>{category}</option>)}<option value="Lainnya">Lainnya</option></select></div>
-        <fieldset className="auth-field"><legend>Metode pembayaran yang diterima</legend><div className="option-row">{["Transfer Bank", "QRIS", "E-Wallet", "COD"].map((method) => <label key={method} className="opt-btn"><input type="checkbox" checked={storePayments.includes(method)} onChange={(e) => setStorePayments((current) => e.target.checked ? [...current, method] : current.filter((item) => item !== method))} /> {method}</label>)}</div></fieldset>
-        <fieldset className="auth-field"><legend>Kurir yang digunakan</legend><div className="option-row">{["JNE", "J&T Express", "SiCepat", "Anteraja", "Pos Indonesia", "Kurir toko"].map((courier) => <label key={courier} className="opt-btn"><input type="checkbox" checked={storeCouriers.includes(courier)} onChange={(e) => setStoreCouriers((current) => e.target.checked ? [...current, courier] : current.filter((item) => item !== courier))} /> {courier}</label>)}</div></fieldset>
-        <button className="auth-submit-btn" disabled={storeLoading}>{storeLoading ? "Membuat toko..." : "Buat toko dan lanjutkan"}</button>
+    if (!sellerLookupDone) {
+      return ( 
+        <main className="auth-shell">
+          <section className="auth-card" style={{ maxWidth: 560, margin: "10vh auto" }}>
+            <p>Memuat toko akun...</p>
+          </section>
+        </main>
+      );
+    }
+
+    return (
+      <main className="auth-shell">
+        <section className="auth-card" style={{ maxWidth: 560, margin: "10vh auto" }}>
+          <span className="auth-eyebrow">PERSIAPAN TOKO</span>
+          <h2>Buat toko Anda terlebih dahulu</h2>
+          <p>Dengan toko sendiri, produk dan sesi live Anda tercatat sebagai milik akun ini. AI juga dapat membandingkannya dengan toko lain.</p>
+          {storeError && (
+            <div className="auth-alert auth-alert-error" role="alert">
+              {storeError}
+            </div>
+          )}
+          <form className="auth-form" onSubmit={createMyStore}>
+            <div className="auth-field">
+              <label htmlFor="store-name">Nama toko</label>
+              <input id="store-name" value={storeNameInput} onChange={(e) => setStoreNameInput(e.target.value)} placeholder="Contoh: Serba Ada Store" minLength={2} required />
+            </div>
+            <div className="auth-field">
+            <label htmlFor="store-province">Provinsi</label>
+            <select
+              id="store-province" 
+              value={storeProvince} 
+              onChange={(e) => setStoreProvince(e.target.value)} required>
+              <option value="">
+                {provinceLoadFailed ? "Daftar provinsi gagal dimuat" : storeProvinces.length ? "Pilih provinsi" : "Memuat daftar provinsi..."}
+              </option>
+              {
+                storeProvinces.map((province) => 
+              <option key={province.id} value={province.id}>
+                {province.name}
+              </option>)
+              }
+            </select>
+            </div>
+            <div className="auth-field">
+              <label htmlFor="store-city">Kota/Kabupaten</label>
+              <select 
+                id="store-city" 
+                value={storeCity} 
+                onChange={(e) => setStoreCity(e.target.value)} 
+                disabled={!storeProvince || locationLoading} required>
+                <option value="">
+                  {locationLoading ? "Memuat kota/kabupaten..." : cityLoadFailed ? "Daftar kota/kabupaten gagal dimuat" : "Pilih kota/kabupaten"}
+                </option>
+                {storeCities.map((city) => 
+              <option key={city.id} value={city.id}>
+                {city.name}
+              </option>)}
+            </select>
+            </div>
+        <div className="auth-field">
+          <label htmlFor="store-district">Kecamatan</label>
+          <select 
+            id="store-district" 
+            value={storeDistrict} 
+            onChange={(e) => setStoreDistrict(e.target.value)} 
+            disabled={!storeCity || locationLoading} required>
+            <option value="">
+              {locationLoading && storeCity ? "Memuat kecamatan..." : districtLoadFailed ? "Daftar kecamatan gagal dimuat" : "Pilih kecamatan"}
+            </option>{storeDistricts.map((district) => <option key={district.id} value={district.id}>{district.name}</option>)}</select></div>
+        <div className="auth-field">
+          <label htmlFor="store-village">Kelurahan/Desa</label>
+          <select 
+            id="store-village" 
+            value={storeVillage} 
+            onChange={(e) => { setStoreVillage(e.target.value); setStorePostalCode(""); }} 
+            disabled={!storeDistrict || locationLoading} required>
+            <option value="">
+              {locationLoading && storeDistrict ? "Memuat kelurahan/desa..." : villageLoadFailed ? "Daftar kelurahan/desa gagal dimuat" : "Pilih kelurahan/desa"}
+            </option>
+            {
+              storeVillages.map((village) => 
+            <option key={village.id} value={village.id}>
+              {village.name}
+            </option>)}
+          </select>
+        </div>
+        <div className="auth-field">
+          <label htmlFor="store-postal-code">Kode pos</label>
+          <input 
+            id="store-postal-code" 
+            inputMode="numeric" 
+            maxLength={5} 
+            value={storeVillages.find((village) => village.id === storeVillage)?.postal_code || storePostalCode} 
+            onChange={(e) => setStorePostalCode(e.target.value.replace(/\D/g, "").slice(0, 5))} 
+            placeholder="Terisi otomatis setelah kelurahan dipilih" required 
+          />
+        </div>
+        <div className="auth-field">
+          <label htmlFor="store-category">Apa yang ingin dijual?</label>
+          <select 
+            id="store-category" 
+            value={storeCategory} 
+            onChange={(e) => setStoreCategory(e.target.value)} required>
+            <option value="">Pilih kategori</option>
+              {[...CATEGORY_CARDS.filter((category) => category.id !== "Semua").map((category) => category.label), "Pakaian & Aksesori", "Elektronik & Gadget", "Olahraga & Outdoor", "Kendaraan & Aksesori"].map((category) => 
+            <option 
+              key={category} 
+              value={category}>
+              {category}
+            </option>)}
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <fieldset className="auth-field">
+          <legend>Metode pembayaran yang diterima</legend>
+          <div className="option-row">{["Transfer Bank", "QRIS", "E-Wallet", "COD"].map((method) => 
+            <label key={method} className="opt-btn">
+              <input type="checkbox" checked={storePayments.includes(method)} onChange={(e) => setStorePayments((current) => e.target.checked ? [...current, method] : current.filter((item) => item !== method))} /> {method}
+            </label>)}
+          </div>
+        </fieldset>
+        <fieldset className="auth-field">
+          <legend>Kurir yang digunakan</legend>
+          <div className="option-row">{["JNE", "J&T Express", "SiCepat", "Anteraja", "Pos Indonesia", "Kurir toko"].map((courier) => 
+            <label key={courier} className="opt-btn">
+              <input type="checkbox" checked={storeCouriers.includes(courier)} onChange={(e) => setStoreCouriers((current) => e.target.checked ? [...current, courier] : current.filter((item) => item !== courier))} /> {courier}
+            </label>)}
+          </div>
+        </fieldset>
+        <button className="auth-submit-btn" disabled={storeLoading}>
+          {storeLoading ? "Membuat toko..." : "Buat toko dan lanjutkan"}
+        </button>
       </form>
       <p className="muted">Anda bisa mulai menambahkan produk, video, dan sesi live setelah toko dibuat.</p>
-    </section></main>;
-  }
+    </section>
+    </main>
+  )}
 
   // Halaman Pembayaran QR sebelum Status Pesanan
   if (pendingPayment) {
@@ -1068,7 +1185,6 @@ export default function App() {
               </div>
 
               <div className="top-bar-actions">
-                {renderThemeToggle()}
                 <button type="button" className="btn-outline" onClick={() => setActiveOrder(null)}>
                   Pesan Lagi
                 </button>
