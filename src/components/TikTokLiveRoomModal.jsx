@@ -159,8 +159,7 @@ export default function TikTokLiveRoomModal({
   if (!localSession) return null;
 
   const products = localSession.products || [];
-  const pinnedEntry = products.find((p) => p.isPinned) || products[0];
-  const pinnedProduct = pinnedEntry?.product;
+  const pinnedProducts = products.filter((entry) => entry.isPinned).map((entry) => entry.product).filter(Boolean);
 
   const handleToggleFollow = async () => {
     setFollowLoading(true);
@@ -208,12 +207,14 @@ export default function TikTokLiveRoomModal({
 
   const handlePinProduct = async (productId) => {
     try {
-      await api.pinLiveProduct(localSession.id, productId);
+      const isPinned = products.some((entry) => (entry.productId || entry.product?.id) === productId && entry.isPinned);
+      if (isPinned) await api.unpinLiveProduct(localSession.id, productId);
+      else await api.pinLiveProduct(localSession.id, productId);
       setLocalSession((prev) => ({
         ...prev,
         products: (prev.products || []).map((entry) => ({
           ...entry,
-          isPinned: entry.productId === productId || entry.product?.id === productId,
+          isPinned: (entry.productId === productId || entry.product?.id === productId) ? !isPinned : entry.isPinned,
         })),
       }));
       onSessionUpdated?.();
@@ -323,23 +324,18 @@ export default function TikTokLiveRoomModal({
           </div>
 
           {/* Floating Pinned Product (Keranjang Kuning) */}
-          {pinnedProduct && (
+          {pinnedProducts.length > 0 && (
             <div className="tiktok-pinned-card">
-              <div className="tiktok-pinned-info">
-                <span className="tiktok-pinned-tag">📌 Sedang Dipromosikan</span>
-                <strong>{pinnedProduct.title}</strong>
-                <small>{formatRupiah(pinnedProduct.price)}</small>
-              </div>
-              <button
-                type="button"
-                className="tiktok-buy-now-btn"
-                onClick={() => onSelectProduct?.(pinnedProduct)}
-              >
-                🛒 Beli
-              </button>
+              {pinnedProducts.map((pinnedProduct) => (
+                <div className="tiktok-pinned-info" key={pinnedProduct.id}>
+                  <span className="tiktok-pinned-tag">?? Sedang Dipromosikan</span>
+                  <strong>{pinnedProduct.title}</strong>
+                  <small>{formatRupiah(pinnedProduct.price)}</small>
+                  <button type="button" className="tiktok-buy-now-btn" onClick={() => onSelectProduct?.(pinnedProduct)}>Beli</button>
+                </div>
+              ))}
             </div>
           )}
-
           {/* Action Row: Etalase + Comment Input + Tap Like */}
           <div className="tiktok-action-bar">
             <button
@@ -402,13 +398,13 @@ export default function TikTokLiveRoomModal({
                         <small>{formatRupiah(prod.price)}</small>
                       </div>
                       <div style={{ display: "flex", gap: "6px" }}>
-                        {isHost && !entry.isPinned && (
+                        {isHost && (
                           <button
                             type="button"
                             className="toco-btn-outline"
                             onClick={() => handlePinProduct(prod.id)}
                           >
-                            Pin
+                            {entry.isPinned ? "Lepas Pin" : "Pin"}
                           </button>
                         )}
                         <button

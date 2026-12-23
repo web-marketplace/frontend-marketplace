@@ -1505,6 +1505,7 @@ export default function App() {
           <LiveVideoSection
             refreshKey={liveVideoRefreshKey + productsRefreshKey}
             currentUsername={authUser.username}
+            onLiveSessionsChanged={() => setLiveVideoRefreshKey((key) => key + 1)}
             onSelectProduct={(product) =>
               openCustomModal({
                 id: product.id,

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { api, DEFAULT_SELLER_ID, getWebRtcIceServers } from "../api/client";
 import { useLang } from "../i18n/translations";
 import TikTokLiveRoomModal from "./TikTokLiveRoomModal";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 
-export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, currentUsername = "Pengguna" }) {
+export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, onLiveSessionsChanged, currentUsername = "Pengguna" }) {
   const { lang } = useLang();
   const isEn = lang === "en";
   const [activeTab, setActiveTab] = useState("live"); // "live" | "video"
@@ -37,7 +37,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
   const [editingLiveId, setEditingLiveId] = useState(null);
   const [liveTitle, setLiveTitle] = useState("");
   const [liveDesc, setLiveDesc] = useState("");
-  const [liveProductId, setLiveProductId] = useState("");
+  const [liveProductIds, setLiveProductIds] = useState([]);
 
   // Short Video Manual CRUD Form
   const [editingVideoId, setEditingVideoId] = useState(null);
@@ -50,7 +50,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
   const [videoUrl, setVideoUrl] = useState("https://example.com/videos/promo-jualan.mp4");
   const [videoDuration, setVideoDuration] = useState("30");
   const [videoStatus, setVideoStatus] = useState("PUBLISHED");
-  const [videoProductId, setVideoProductId] = useState("");
+  const [videoProductIds, setVideoProductIds] = useState([]);
 
   const loadData = async () => {
     try {
@@ -63,10 +63,15 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
       setLiveSessions(lives);
       setShortVideos(videos);
       setIsBackendOnline(true);
-      if (prods.length > 0) {
-        setLiveProductId((prev) => prev || prods[0].id);
-        setVideoProductId((prev) => prev || prods[0].id);
-      }
+      const productIds = new Set(prods.map((product) => product.id));
+      setLiveProductIds((prev) => {
+        const current = prev.filter((id) => productIds.has(id));
+        return current.length ? current : prods[0] ? [prods[0].id] : [];
+      });
+      setVideoProductIds((prev) => {
+        const current = prev.filter((id) => productIds.has(id));
+        return current.length ? current : prods[0] ? [prods[0].id] : [];
+      });
       const currentlyLive = lives.find((s) => s.status === "LIVE" && s.sellerId === DEFAULT_SELLER_ID);
       if (currentlyLive) {
         setActiveLiveStreamId((prev) => prev || currentlyLive.id);
@@ -351,12 +356,13 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
           sellerId: DEFAULT_SELLER_ID,
           title: liveTitle.trim(),
           description: liveDesc.trim(),
-          productIds: liveProductId ? [liveProductId] : [],
+          productIds: liveProductIds,
         });
         setLiveMsg({ type: "success", text: "Sesi live baru berhasil dibuat." });
       }
       resetLiveForm();
       await loadData();
+      onLiveSessionsChanged?.();
     } catch (err) {
       setLiveMsg({ type: "error", text: err.message });
     }
@@ -381,6 +387,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
         stopCamera();
       }
       await loadData();
+      onLiveSessionsChanged?.();
       setLiveMsg({
         type: "success",
         text:
@@ -403,6 +410,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
       if (editingLiveId === id) resetLiveForm();
       if (activeLiveStreamId === id) setActiveLiveStreamId(null);
       await loadData();
+      onLiveSessionsChanged?.();
       setLiveMsg({ type: "success", text: "Sesi live dihapus." });
     } catch (err) {
       setLiveMsg({ type: "error", text: err.message });
@@ -419,6 +427,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
     setVideoUrl("https://example.com/videos/promo-jualan.mp4");
     setVideoDuration("30");
     setVideoStatus("PUBLISHED");
+    setVideoProductIds([]);
     setRecordedVideoUrl("");
   };
 
@@ -438,7 +447,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
     try {
       if (editingVideoId) {
         await api.updateShortVideo(editingVideoId, {
-          productId: videoProductId || null,
+          affiliateProductIds: videoProductIds,
           title: videoTitle.trim(),
           caption: videoCaption.trim(),
           videoUrl: videoUrl.trim(),
@@ -454,7 +463,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
         const formData = new FormData();
         formData.append("video", videoFile);
         formData.append("sellerId", DEFAULT_SELLER_ID);
-        if (videoProductId) formData.append("productId", videoProductId);
+        formData.append("affiliateProductIds", JSON.stringify(videoProductIds));
         formData.append("title", videoTitle.trim());
         formData.append("caption", videoCaption.trim());
         formData.append("durationSeconds", String(Number(videoDuration) || 30));
@@ -468,7 +477,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
       } else {
         await api.createShortVideo({
           sellerId: DEFAULT_SELLER_ID,
-          productId: videoProductId || null,
+          affiliateProductIds: videoProductIds,
           title: videoTitle.trim(),
           caption: videoCaption.trim(),
           videoUrl: videoUrl.trim(),
@@ -493,7 +502,8 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
     setVideoUrl(video.videoUrl);
     setVideoDuration(String(video.durationSeconds || 30));
     setVideoStatus(video.status);
-    if (video.productId) setVideoProductId(video.productId);
+    const linkedProductIds = video.affiliateProductIds || (video.productId ? [video.productId] : []);
+    setVideoProductIds(linkedProductIds.filter((id) => products.some((product) => product.id === id)));
   };
 
   const handleLikeVideo = async (videoId) => {
@@ -529,7 +539,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
 
       <div className="toco-section-header">
         <div>
-          <div className="toco-eyebrow">{isEn ? "CAMERA STUDIO • LIVE STREAMING & VIDEO UPLOAD" : "STUDIO KAMERA • LIVE STREAMING & UPLOAD VIDEO"}</div>
+          <div className="toco-eyebrow">{isEn ? "CAMERA STUDIO â€¢ LIVE STREAMING & VIDEO UPLOAD" : "STUDIO KAMERA â€¢ LIVE STREAMING & UPLOAD VIDEO"}</div>
           <h2 className="toco-section-title">{isEn ? "Live Streaming & Camera Video Upload" : "Live Streaming & Upload Video Kamera"}</h2>
           <p className="toco-section-sub">
             {isEn
@@ -544,14 +554,14 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
             className={activeTab === "live" ? "active" : ""}
             onClick={() => setActiveTab("live")}
           >
-            🔴 {isEn ? "Live Streaming" : "Live Streaming"} ({liveSessions.length})
+            ðŸ”´ {isEn ? "Live Streaming" : "Live Streaming"} ({liveSessions.length})
           </button>
           <button
             type="button"
             className={activeTab === "video" ? "active" : ""}
             onClick={() => setActiveTab("video")}
           >
-            🎬 {isEn ? "Upload & Record Video" : "Upload & Rekam Video"} ({shortVideos.length})
+            ðŸŽ¬ {isEn ? "Upload & Record Video" : "Upload & Rekam Video"} ({shortVideos.length})
           </button>
         </div>
       </div>
@@ -569,7 +579,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
             />
           ) : (
             <div className="toco-camera-placeholder">
-              <span style={{ fontSize: "34px" }}>📷</span>
+              <span style={{ fontSize: "34px" }}>ðŸ“·</span>
               <strong>{isEn ? "Camera is off" : "Kamera belum aktif"}</strong>
               <p>{isEn ? "Turn on camera to preview Live Streaming or record Short Videos." : "Nyalakan kamera untuk preview Live Streaming atau merekam Video Penjualan."}</p>
             </div>
@@ -577,14 +587,14 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
 
           {activeTab === "live" && activeLiveSession && cameraActive && (
             <div className="toco-camera-overlay">
-              <span className="toco-status-badge live">● LIVE • {activeLiveSession.title}</span>
-              <span className="toco-viewer-badge">👁 {activeLiveSession.viewerCount}</span>
+              <span className="toco-status-badge live">â— LIVE â€¢ {activeLiveSession.title}</span>
+              <span className="toco-viewer-badge">ðŸ‘ {activeLiveSession.viewerCount}</span>
             </div>
           )}
 
           {isRecording && (
             <div className="toco-camera-overlay">
-              <span className="toco-status-badge live">⏺ MEREKAM • {recordingSeconds}d</span>
+              <span className="toco-status-badge live">âº MEREKAM â€¢ {recordingSeconds}d</span>
             </div>
           )}
         </div>
@@ -593,30 +603,30 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
           <div className="toco-btn-row">
             {!cameraActive ? (
               <button type="button" className="toco-btn-yellow" onClick={() => startCamera()}>
-                📷 Nyalakan Kamera
+                ðŸ“· Nyalakan Kamera
               </button>
             ) : (
               <button type="button" className="toco-btn-outline" onClick={stopCamera}>
-                ⏹ Matikan Kamera
+                â¹ Matikan Kamera
               </button>
             )}
             <button type="button" className="toco-btn-outline" onClick={handleSwitchCamera}>
-              🔄 Kamera ({facingMode === "user" ? "Depan" : "Belakang"})
+              ðŸ”„ Kamera ({facingMode === "user" ? "Depan" : "Belakang"})
             </button>
 
             {activeTab === "video" && (
               <>
                 {!isRecording ? (
                   <button type="button" className="toco-btn-dark" onClick={handleStartRecording}>
-                    ⏺ Rekam Video
+                    âº Rekam Video
                   </button>
                 ) : (
                   <button type="button" className="toco-btn-danger" onClick={handleStopRecording}>
-                    ⏹ Stop Rekam ({recordingSeconds}d)
+                    â¹ Stop Rekam ({recordingSeconds}d)
                   </button>
                 )}
                 <label className="toco-btn-outline toco-file-btn">
-                  📁 Pilih File / Kamera HP
+                  ðŸ“ Pilih File / Kamera HP
                   <input type="file" accept="video/*" capture="environment" onChange={handleSelectVideoFile} hidden />
                 </label>
               </>
@@ -672,21 +682,28 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
               {!editingLiveId && (
                 <label className="toco-field">
                   <span>{isEn ? "Pin Product" : "Sematkan (Pin) Barang Jualan"}</span>
-                  <select value={liveProductId} onChange={(e) => setLiveProductId(e.target.value)}>
-                    <option value="">{isEn ? "-- No product --" : "-- Tanpa produk --"}</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.title} ({formatRupiah(p.price)})
-                      </option>
+                  <div className="option-row">
+                    {products.map((product) => (
+                      <label key={product.id} className="opt-btn">
+                        <input
+                          type="checkbox"
+                          checked={liveProductIds.includes(product.id)}
+                          onChange={(event) => setLiveProductIds((current) => event.target.checked
+                            ? [...current, product.id]
+                            : current.filter((id) => id !== product.id))}
+                        />
+                        {product.title} ({formatRupiah(product.price)})
+                      </label>
                     ))}
-                  </select>
+                    {products.length === 0 && <small>{isEn ? "No products available" : "Belum ada produk"}</small>}
+                  </div>
                 </label>
               )}
               <div className="toco-btn-row">
                 <button type="submit" className="toco-btn-yellow">
                   {editingLiveId
-                    ? isEn ? "💾 Save Live Session" : "💾 Simpan Sesi Live"
-                    : isEn ? "🔴 + Create Live Session" : "🔴 + Buat Sesi Live"}
+                    ? isEn ? "ðŸ’¾ Save Live Session" : "ðŸ’¾ Simpan Sesi Live"
+                    : isEn ? "ðŸ”´ + Create Live Session" : "ðŸ”´ + Buat Sesi Live"}
                 </button>
                 {editingLiveId && (
                   <button type="button" className="toco-btn-outline" onClick={resetLiveForm}>
@@ -708,24 +725,24 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
                     <article key={session.id} className="toco-live-card">
                       <div className="toco-live-cover">
                         <span className={`toco-status-badge ${session.status.toLowerCase()}`}>
-                          {session.status === "LIVE" ? "● LIVE" : session.status}
+                          {session.status === "LIVE" ? "â— LIVE" : session.status}
                         </span>
-                        <span className="toco-viewer-badge">👁 {session.viewerCount}</span>
-                        <div className="toco-live-play">▶</div>
+                        <span className="toco-viewer-badge">ðŸ‘ {session.viewerCount}</span>
+                        <div className="toco-live-play">â–¶</div>
                       </div>
 
                       <div className="toco-card-body">
                         <h4 className="toco-card-title">{session.title}</h4>
                         <p className="toco-card-meta">Toko: {session.seller?.storeName || session.seller?.name || "Penjual"}{isMySession ? " (Toko Anda)" : " (Kompetitor)"}</p>
                         {session.seller?.storeAddress && (
-                          <p className="toco-card-meta">📍 {session.seller.storeAddress}</p>
+                          <p className="toco-card-meta">ðŸ“ {session.seller.storeAddress}</p>
                         )}
                         <p className="toco-card-meta">
                           {isMySession ? <>Stream Key: <code>{session.streamKey}</code></> : ""}
                         </p>
                         {pinned && (
                           <div className="toco-pinned-product">
-                            <span>📌 {pinned.title}</span>
+                            <span>ðŸ“Œ {pinned.title}</span>
                             <strong>{formatRupiah(pinned.price)}</strong>
                           </div>
                         )}
@@ -745,7 +762,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
                               className="toco-btn-yellow"
                               onClick={() => setOpenLiveRoomSession(session)}
                             >
-                              🎥 {isEn ? "Live Room" : "Ruang Live"}
+                              ðŸŽ¥ {isEn ? "Live Room" : "Ruang Live"}
                             </button>
                           </div>
                           {isMySession && <div className="studio-actions">
@@ -790,14 +807,14 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
                     className={uploadMode === "file" ? "active" : ""}
                     onClick={() => setUploadMode("file")}
                   >
-                    📁 {isEn ? "Upload Video File" : "Upload File Video"}
+                    ðŸ“ {isEn ? "Upload Video File" : "Upload File Video"}
                   </button>
                   <button
                     type="button"
                     className={uploadMode === "url" ? "active" : ""}
                     onClick={() => setUploadMode("url")}
                   >
-                    🔗 {isEn ? "Use Video URL" : "Pakai Link URL"}
+                    ðŸ”— {isEn ? "Use Video URL" : "Pakai Link URL"}
                   </button>
                 </div>
               )}
@@ -863,15 +880,22 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
                 </label>
               </div>
               <label className="toco-field">
-                <span>{isEn ? "Link Product (Yellow Basket)" : "Tautkan Barang Jualan"}</span>
-                <select value={videoProductId} onChange={(e) => setVideoProductId(e.target.value)}>
-                  <option value="">{isEn ? "-- No product --" : "-- Tanpa produk --"}</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title} ({formatRupiah(p.price)})
-                    </option>
+                <span>{isEn ? "Affiliate Products (select multiple)" : "Produk Affiliate (bisa pilih banyak)"}</span>
+                <div className="option-row">
+                  {products.map((product) => (
+                    <label key={product.id} className="opt-btn">
+                      <input
+                        type="checkbox"
+                        checked={videoProductIds.includes(product.id)}
+                        onChange={(event) => setVideoProductIds((current) => event.target.checked
+                          ? [...current, product.id]
+                          : current.filter((id) => id !== product.id))}
+                      />
+                      {product.title} ({formatRupiah(product.price)})
+                    </label>
                   ))}
-                </select>
+                  {products.length === 0 && <small>{isEn ? "No products available" : "Belum ada produk"}</small>}
+                </div>
               </label>
               <label className="toco-field">
                 <span>Caption</span>
@@ -887,8 +911,8 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
                   {uploadingVideo
                     ? "Mengupload video..."
                     : editingVideoId
-                      ? "💾 Simpan Video"
-                      : "🎬 + Upload Video Shorts"}
+                      ? "ðŸ’¾ Simpan Video"
+                      : "ðŸŽ¬ + Upload Video Shorts"}
                 </button>
                 {editingVideoId && (
                   <button type="button" className="toco-btn-outline" onClick={resetVideoForm}>
@@ -915,28 +939,34 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
                       <span className="toco-duration-badge">{video.durationSeconds || 30}s</span>
                       <span className="toco-video-status">{video.status}</span>
 
-                      {video.product && (
+                      {(video.affiliateProducts?.length ? video.affiliateProducts : video.product ? [video.product] : []).map((product) => (
                         <button
+                          key={product.id}
                           type="button"
                           className="toco-keranjang-kuning"
-                          onClick={() => onSelectProduct?.(video.product)}
+                          onClick={() => onSelectProduct?.(product)}
                           title="Klik untuk beli produk ini"
                         >
-                          <span className="kk-bag">🛒</span>
+                          <span className="kk-bag" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.4L21 8H6" />
+                              <circle cx="10" cy="20" r="1" />
+                              <circle cx="18" cy="20" r="1" />
+                            </svg>
+                          </span>
                           <span className="kk-info">
-                            <strong>{video.product.title}</strong>
-                            <small>{formatRupiah(video.product.price)} • Beli Sekarang</small>
+                            <strong>{product.title}</strong>
+                            <small>{formatRupiah(product.price)} · Beli Sekarang</small>
                           </span>
                         </button>
-                      )}
-                    </div>
+                      ))}                    </div>
 
                     <div className="toco-card-body">
                       <h4 className="toco-card-title">{video.title}</h4>
                       {video.seller?.storeName && (
                         <p className="toco-card-meta">
-                          🏪 {video.seller.storeName}
-                          {video.seller.storeAddress ? ` • 📍 ${video.seller.storeAddress}` : ""}
+                          ðŸª {video.seller.storeName}
+                          {video.seller.storeAddress ? ` â€¢ ðŸ“ ${video.seller.storeAddress}` : ""}
                         </p>
                       )}
                       {video.caption && <p className="toco-card-desc">{video.caption}</p>}
@@ -946,7 +976,7 @@ export default function LiveVideoSection({ refreshKey = 0, onSelectProduct, curr
                           className="toco-btn-outline"
                           onClick={() => handleLikeVideo(video.id)}
                         >
-                          ❤️ {video.likeCount}
+                          â¤ï¸ {video.likeCount}
                         </button>
                         <div className="studio-actions">
                           <button type="button" onClick={() => handleEditVideo(video)}>

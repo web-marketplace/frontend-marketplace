@@ -745,7 +745,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: 50;
+  z-index: 100;
 }
 
 .modal-box {
@@ -4059,6 +4059,12 @@ body {
 .toco-keranjang-kuning .kk-bag {
   font-size: 18px;
   line-height: 1;
+}
+
+.toco-keranjang-kuning .kk-bag svg {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .toco-keranjang-kuning .kk-info {

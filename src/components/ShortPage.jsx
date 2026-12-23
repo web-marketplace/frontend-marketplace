@@ -215,24 +215,19 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
                     <h3 className="toco-short-slide-title">{video.title}</h3>
                     {video.caption && <p className="toco-short-slide-caption">{video.caption}</p>}
 
-                    {video.product && (
-                      <div className="toco-short-slide-product">
+                    {(video.affiliateProducts?.length ? video.affiliateProducts : video.product ? [video.product] : []).map((product) => (
+                      <div className="toco-short-slide-product" key={product.id}>
                         <div>
-                          <span>🛍 {video.product.title}</span>
-                          <strong>{formatRupiah(video.product.price)}</strong>
+                          <span>{product.title}</span>
+                          <strong>{formatRupiah(product.price)}</strong>
                         </div>
                         {onSelectProduct && (
-                          <button
-                            type="button"
-                            className="toco-btn-yellow"
-                            onClick={() => onSelectProduct(video.product)}
-                          >
+                          <button type="button" className="toco-btn-yellow" onClick={() => onSelectProduct(product)}>
                             + Beli
                           </button>
                         )}
                       </div>
-                    )}
-                  </div>
+                    ))}                  </div>
                 </article>
               ))}
             </div>

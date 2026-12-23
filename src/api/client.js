@@ -105,6 +105,11 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ isPinned: true }),
     }),
+  unpinLiveProduct: (liveSessionId, productId) =>
+    request(`/live-sessions/${liveSessionId}/products/${productId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ isPinned: false }),
+    }),
 
   // Follow Seller / Store
   getFollowStatus: (sellerId = DEFAULT_SELLER_ID, followerKey = getFollowerKey()) =>
