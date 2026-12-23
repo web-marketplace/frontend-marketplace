@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { OUTLETS, CATEGORY_CARDS, MENU_ITEMS } from "./data/menuData";
+import { OUTLETS, CATEGORY_CARDS } from "./data/menuData";
 import FlashSaleSection from "./components/FlashSaleSection";
 import SellerStudioModal from "./components/SellerStudioModal";
 import LiveVideoSection from "./components/LiveVideoSection";
@@ -108,7 +108,7 @@ export default function App() {
   const [flashSaleRefreshKey, setFlashSaleRefreshKey] = useState(0);
   const [liveVideoRefreshKey, setLiveVideoRefreshKey] = useState(0);
   const [productsRefreshKey, setProductsRefreshKey] = useState(0);
-  const [catalogItems, setCatalogItems] = useState(MENU_ITEMS);
+  const [catalogItems, setCatalogItems] = useState([]);
   const [showFlashSale, setShowFlashSale] = useState(true);
   const [theme, setTheme] = useState(() => {
     try {
@@ -146,20 +146,14 @@ export default function App() {
     }
   };
 
-  // Auto-sync katalog beranda: gabungkan katalog spreadsheet (MENU_ITEMS) + produk dari backend /api/products
+  // Muat katalog beranda dari backend.
   useEffect(() => {
     let active = true;
     api
       .getProducts("")
       .then((prods) => {
-        if (!active || !Array.isArray(prods) || prods.length === 0) return;
-        const existingKeys = new Set(MENU_ITEMS.flatMap((m) => [m.id, m.name.trim().toLowerCase()]));
-        const backendExtras = prods
-          .filter((p) => {
-            const titleKey = (p.title || "").trim().toLowerCase();
-            return !existingKeys.has(p.id) && (!titleKey || !existingKeys.has(titleKey));
-          })
-          .map((p) => ({
+        if (!active || !Array.isArray(prods)) return;
+        setCatalogItems(prods.map((p) => ({
             id: p.id,
             name: p.title,
             category: p.category || "Makanan & Minuman",
@@ -180,11 +174,10 @@ export default function App() {
             isTrustedStore: Boolean(p.isTrustedStore),
             storeName: p.seller?.storeName || "toco market",
             storeAddress: p.seller?.storeAddress || "",
-          }));
-        setCatalogItems([...MENU_ITEMS, ...backendExtras]);
+          })));
       })
       .catch(() => {
-        // Keep MENU_ITEMS if backend offline
+        if (active) setCatalogItems([]);
       });
     return () => {
       active = false;
@@ -677,7 +670,7 @@ export default function App() {
     setCheckoutLoading(true);
     try {
       const created = await api.createOrder({
-        sellerId: sellerStore?.id || "seller-demo-1",
+        sellerId: sellerStore?.id || import.meta.env.VITE_SELLER_ID || "",
         buyerName: authUser?.username || "Pembeli",
         buyerEmail: authUser?.email || null,
         outletName: currentOutletObj.name,

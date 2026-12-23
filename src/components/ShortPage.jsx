@@ -5,96 +5,11 @@ import TikTokLiveRoomModal from "./TikTokLiveRoomModal";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 
-const DUMMY_SHORT_VIDEOS = [
-  {
-    id: "dummy-short-1",
-    title: "Racik Kopi Susu Gula Aren Signature 30 Detik",
-    caption: "Espresso house blend + gula aren organik, favorit komuter pagi!",
-    videoUrl: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-    durationSeconds: 30,
-    likeCount: 128,
-    status: "PUBLISHED",
-    isDummy: true,
-    product: {
-      id: "tc-01",
-      title: "Kopi Susu Gula Aren",
-      price: 21000,
-      category: "Signature Coffee",
-      description: "Espresso house blend, susu segar, dan gula aren organik.",
-    },
-  },
-  {
-    id: "dummy-short-2",
-    title: "Freshly Baked Butter Croissant Setiap Pagi",
-    caption: "Renyah di luar, lembut & buttery di dalam. Cocok buat teman WFC!",
-    videoUrl: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-    durationSeconds: 24,
-    likeCount: 94,
-    status: "PUBLISHED",
-    isDummy: true,
-    product: {
-      id: "tc-04",
-      title: "Butter Croissant",
-      price: 14000,
-      category: "Snack",
-      description: "Croissant renyah hangat yang dipanggang setiap pagi.",
-    },
-  },
-  {
-    id: "dummy-short-3",
-    title: "Paket WFC Hemat: Kopi + Croissant Cuma Rp32rb",
-    caption: "Solusi kerja dari kafe dengan Wi-Fi kencang & stopkontak di tiap meja.",
-    videoUrl: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-    durationSeconds: 45,
-    likeCount: 215,
-    status: "PUBLISHED",
-    isDummy: true,
-    product: {
-      id: "tc-05",
-      title: "Paket WFC Hemat (Kopi + Croissant)",
-      price: 32000,
-      category: "Paket Bundle",
-      description: "1 Kopi Susu Gula Aren + 1 Butter Croissant untuk teman kerja.",
-    },
-  },
-];
-
-const DUMMY_LIVE_SESSIONS = [
-  {
-    id: "dummy-live-1",
-    title: "Live Seduh Pagi: Promo Kopi Susu & Croissant",
-    description: "Tanya jawab barista & klaim voucher spesial live.",
-    status: "LIVE",
-    viewerCount: 42,
-    streamKey: "live_tocoffee_pagi",
-    products: [
-      {
-        isPinned: true,
-        product: { id: "tc-01", title: "Kopi Susu Gula Aren", price: 21000, category: "Signature Coffee" },
-      },
-    ],
-  },
-  {
-    id: "dummy-live-2",
-    title: "Ngopi Sore & Review Paket Nongkrong Berdua",
-    description: "Jadwal live sore jam 16.00 WIB bareng tim toco market Cisauk.",
-    status: "SCHEDULED",
-    viewerCount: 15,
-    streamKey: "live_tocoffee_sore",
-    products: [
-      {
-        isPinned: true,
-        product: { id: "tc-06", title: "Paket Nongkrong Berdua", price: 52000, category: "Paket Bundle" },
-      },
-    ],
-  },
-];
-
 export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveStudio }) {
   const { t } = useLang();
   const [viewMode, setViewMode] = useState("all"); // "all" | "live"
-  const [shortVideos, setShortVideos] = useState(DUMMY_SHORT_VIDEOS);
-  const [liveSessions, setLiveSessions] = useState(DUMMY_LIVE_SESSIONS);
+  const [shortVideos, setShortVideos] = useState([]);
+  const [liveSessions, setLiveSessions] = useState([]);
   const [likedIds, setLikedIds] = useState({});
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeLiveRoom, setActiveLiveRoom] = useState(null);
@@ -123,26 +38,12 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
         ]);
         if (!active) return;
 
-        if (Array.isArray(videos) && videos.length > 0) {
-          const merged = [
-            ...videos.filter((v) => v.status === "PUBLISHED"),
-            ...DUMMY_SHORT_VIDEOS,
-          ];
-          setShortVideos(merged);
-          setActiveIndex(0);
-        } else {
-          setShortVideos(DUMMY_SHORT_VIDEOS);
-        }
-
-        if (Array.isArray(lives) && lives.length > 0) {
-          setLiveSessions(lives);
-        } else {
-          setLiveSessions(DUMMY_LIVE_SESSIONS);
-        }
+        setShortVideos(Array.isArray(videos) ? videos.filter((video) => video.status === "PUBLISHED") : []);
+        setLiveSessions(Array.isArray(lives) ? lives : []);
       } catch {
         if (!active) return;
-        setShortVideos(DUMMY_SHORT_VIDEOS);
-        setLiveSessions(DUMMY_LIVE_SESSIONS);
+        setShortVideos([]);
+        setLiveSessions([]);
       }
     };
 
@@ -164,10 +65,7 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
         followerCount: res.followerCount ?? 0,
       });
     } catch {
-      setFollowState((prev) => ({
-        isFollowing: !prev.isFollowing,
-        followerCount: prev.isFollowing ? Math.max(0, prev.followerCount - 1) : prev.followerCount + 1,
-      }));
+      // Keep the server state when the request fails.
     }
   };
 
@@ -181,12 +79,10 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
       )
     );
 
-    if (!video.isDummy) {
-      try {
-        await api.likeShortVideo(video.id);
-      } catch {
-        // Keep optimistic UI if backend offline
-      }
+    try {
+      await api.likeShortVideo(video.id);
+    } catch {
+      // Keep the current view when the request fails.
     }
   };
 
@@ -270,7 +166,6 @@ export default function ShortPage({ refreshKey = 0, onSelectProduct, onOpenLiveS
                       {idx + 1} / {shortVideos.length}
                     </span>
                     <span className="toco-duration-badge">{video.durationSeconds || 30}s</span>
-                    {video.isDummy && <span className="toco-short-dummy-badge">Demo Short</span>}
                   </div>
 
                   <div className="toco-short-slide-actions">

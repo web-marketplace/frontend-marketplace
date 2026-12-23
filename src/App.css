@@ -2975,15 +2975,6 @@ textarea::placeholder {
   display: block;
 }
 
-.toco-short-dummy-badge {
-  background: rgba(17, 24, 39, 0.78);
-  color: #ffd400;
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 999px;
-}
-
 /* Vertical Scroll-Snap Short Slides */
 .toco-short-stage {
   margin-top: 14px;

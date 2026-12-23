@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, DEFAULT_SELLER_ID } from "../api/client";
 import { useLang } from "../i18n/translations";
+import { CATEGORY_CARDS } from "../data/menuData";
 
 const formatRupiah = (num) => "Rp" + Number(num || 0).toLocaleString("id-ID");
 const formatPriceInput = (value) => String(value).replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -20,7 +21,7 @@ export default function ProductFlashSaleManager({
   // Product CRUD form
   const [editingProductId, setEditingProductId] = useState(null);
   const [prodTitle, setProdTitle] = useState("");
-  const [prodCategory, setProdCategory] = useState("Signature Coffee");
+  const [prodCategory, setProdCategory] = useState(CATEGORY_CARDS.find((category) => category.id !== "Semua")?.id || "Umum");
   const [prodPrice, setProdPrice] = useState("25000");
   const [prodStock, setProdStock] = useState("30");
   const [prodDesc, setProdDesc] = useState("");
@@ -89,7 +90,7 @@ export default function ProductFlashSaleManager({
   const resetProductForm = () => {
     setEditingProductId(null);
     setProdTitle("");
-    setProdCategory("Signature Coffee");
+    setProdCategory(CATEGORY_CARDS.find((category) => category.id !== "Semua")?.id || "Umum");
     setProdPrice("25000");
     setProdStock("30");
     setProdDesc("");
@@ -278,12 +279,18 @@ export default function ProductFlashSaleManager({
             <div className="toco-field-row">
               <label className="toco-field">
                 <span>{isEn ? "Category" : "Kategori"}</span>
-                <input
-                  type="text"
+                <select
                   value={prodCategory}
                   onChange={(e) => setProdCategory(e.target.value)}
                   required
-                />
+                >
+                  {CATEGORY_CARDS.filter((category) => category.id !== "Semua").map((category) => (
+                    <option key={category.id} value={category.id}>{category.label}</option>
+                  ))}
+                  {!CATEGORY_CARDS.some((category) => category.id === prodCategory) && (
+                    <option value={prodCategory}>{prodCategory}</option>
+                  )}
+                </select>
               </label>
               <label className="toco-field">
                 <span>{isEn ? "Normal Price (Rp)" : "Harga Normal (Rp)"}</span>

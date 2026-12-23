@@ -1,5 +1,5 @@
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-export let DEFAULT_SELLER_ID = import.meta.env.VITE_SELLER_ID || "seller-demo-1";
+export let DEFAULT_SELLER_ID = import.meta.env.VITE_SELLER_ID || "";
 export function setActiveSellerId(id) {
   if (id) DEFAULT_SELLER_ID = id;
 }

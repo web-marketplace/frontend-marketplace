@@ -24,7 +24,7 @@ export default function TikTokLiveRoomModal({
 
   // Follow Store / Seller state
   const sellerId = localSession?.sellerId || localSession?.seller?.id || DEFAULT_SELLER_ID;
-  const storeName = localSession?.seller?.storeName || "toco market - Cisauk";
+  const storeName = localSession?.seller?.storeName || "";
   const storeAddress = localSession?.seller?.storeAddress || "";
   const [followerCount, setFollowerCount] = useState(
     localSession?.seller?.followerCount || 0
@@ -115,33 +115,18 @@ export default function TikTokLiveRoomModal({
           setFollowerCount(followData.followerCount ?? 0);
         }
       } catch {
-        // Ignore for dummy offline sessions
+        // Keep the server state when the request fails.
       }
 
-      if (!String(localSession.id).startsWith("dummy-")) {
-        try {
-          const list = await api.getLiveComments(localSession.id);
-          if (active && Array.isArray(list)) {
-            setComments(list);
-          }
-        } catch {
-          // Ignore
-        }
-      } else {
-        setComments([
-          { id: "c1", senderName: "Rina", message: "Kak spill Kopi Susu Gula Arennya dong!" },
-          { id: "c2", senderName: "Dimas", message: "Ada promo live hari ini kak?" },
-        ]);
+      try {
+        const list = await api.getLiveComments(localSession.id);
+        if (active && Array.isArray(list)) setComments(list);
+      } catch {
+        // Keep the current comments when the request fails.
       }
     };
 
     loadRoomData();
-    if (String(localSession.id).startsWith("dummy-")) {
-      return () => {
-        active = false;
-      };
-    }
-
     // Real-time polling for comments, likes, viewers, and pinned products
     const interval = setInterval(async () => {
       try {
@@ -188,22 +173,18 @@ export default function TikTokLiveRoomModal({
       setFollowerCount(res.followerCount);
       onSessionUpdated?.();
     } catch {
-      setIsFollowing((prev) => !prev);
-      setFollowerCount((prev) => (isFollowing ? Math.max(0, prev - 1) : prev + 1));
+      // Keep the server state when the request fails.
     } finally {
       setFollowLoading(false);
     }
   };
 
   const handleLikeLive = async () => {
-    setLikeCount((c) => c + 1);
-    if (!String(localSession.id).startsWith("dummy-")) {
-      try {
-        const res = await api.likeLiveSession(localSession.id);
-        setLikeCount(res.likeCount);
-      } catch {
-        // Keep optimistic count
-      }
+    try {
+      const res = await api.likeLiveSession(localSession.id);
+      setLikeCount(res.likeCount);
+    } catch {
+      // Keep the server count when the request fails.
     }
   };
 
@@ -214,11 +195,6 @@ export default function TikTokLiveRoomModal({
     const name = currentUsername || "Pengguna";
     setCommentText("");
 
-    if (String(localSession.id).startsWith("dummy-")) {
-      setComments((prev) => [...prev, { id: String(Date.now()), senderName: name, message: text }]);
-      return;
-    }
-
     try {
       const created = await api.postLiveComment(localSession.id, {
         senderName: name,
@@ -226,12 +202,11 @@ export default function TikTokLiveRoomModal({
       });
       setComments((prev) => [...prev, created]);
     } catch {
-      setComments((prev) => [...prev, { id: String(Date.now()), senderName: name, message: text }]);
+      // Do not display a comment until the server accepts it.
     }
   };
 
   const handlePinProduct = async (productId) => {
-    if (String(localSession.id).startsWith("dummy-")) return;
     try {
       await api.pinLiveProduct(localSession.id, productId);
       setLocalSession((prev) => ({

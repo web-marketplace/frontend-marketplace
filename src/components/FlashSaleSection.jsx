@@ -4,39 +4,7 @@ import { useLang } from "../i18n/translations";
 
 const formatRupiah = (num) => "Rp" + num.toLocaleString("id-ID");
 
-const FALLBACK_SESSIONS = [
-  { id: "07:30", timeLabel: "07:30", statusText: "Sedang Berjalan", isActive: true },
-  { id: "12:00", timeLabel: "12:00", statusText: "Akan Datang", isActive: false },
-  { id: "17:00", timeLabel: "17:00", statusText: "Akan Datang", isActive: false },
-];
-
 const FLASH_SUBCATEGORIES = ["All", "Signature Coffee", "Non-Coffee", "Snack", "Paket Bundle"];
-
-const FALLBACK_ITEMS = [
-  {
-    id: "tc-02",
-    name: "Americano Cisauk — Flash Deal Pagi Komuter",
-    subCategory: "Signature Coffee",
-    category: "Signature Coffee",
-    price: 11000,
-    originalPrice: 15000,
-    discountPercent: "-27%",
-    tagLabel: "Promo Kilat",
-    thumbBg: "#ece7e2",
-    thumbCode: "AMRC",
-    soldText: "Terjual 84",
-    desc: "Double shot espresso dingin untuk teman perjalanan pagi.",
-  },
-];
-
-const THUMB_META = {
-  "tc-01": { bg: "#f3e5d8", code: "AREN" },
-  "tc-02": { bg: "#ece7e2", code: "AMRC" },
-  "tc-03": { bg: "#e3f2e6", code: "MTCH" },
-  "tc-04": { bg: "#fdf0dc", code: "CRSN" },
-  "tc-05": { bg: "#fff3d1", code: "WFC1" },
-  "tc-06": { bg: "#fce8e6", code: "DUO" },
-};
 
 function mapCampaignToUiItems(campaign) {
   if (!campaign?.items?.length) return [];
@@ -46,7 +14,7 @@ function mapCampaignToUiItems(campaign) {
       normalPrice > item.promoPrice
         ? `-${Math.round(((normalPrice - item.promoPrice) / normalPrice) * 100)}%`
         : "PROMO";
-    const thumb = THUMB_META[item.productId] || { bg: "#fff3d1", code: "SALE" };
+    const thumb = { bg: "#fff3d1", code: (item.product?.title || "SALE").slice(0, 4).toUpperCase() };
     return {
       id: item.productId,
       flashSaleId: campaign.id,
@@ -69,10 +37,9 @@ function mapCampaignToUiItems(campaign) {
 export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAll, refreshKey = 0 }) {
   const { t } = useLang();
   const [campaigns, setCampaigns] = useState([]);
-  const [selectedSession, setSelectedSession] = useState("07:30");
+  const [selectedSession, setSelectedSession] = useState("");
   const [selectedSubCat, setSelectedSubCat] = useState("All");
   const [secondsLeft, setSecondsLeft] = useState(2 * 3600 + 18 * 60 + 45);
-  const [isUsingBackend, setIsUsingBackend] = useState(false);
 
   const loadFlashSales = async () => {
     try {
@@ -82,13 +49,11 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
         setSelectedSession((prev) =>
           data.some((c) => c.id === prev) ? prev : data[0].id
         );
-        setIsUsingBackend(true);
       } else {
         setCampaigns([]);
-        setIsUsingBackend(false);
       }
     } catch {
-      setIsUsingBackend(false);
+      setCampaigns([]);
     }
   };
 
@@ -108,19 +73,13 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
   const secs = String(secondsLeft % 60).padStart(2, "0");
 
   const activeCampaign = campaigns.find((c) => c.id === selectedSession) || campaigns[0];
-  const sessionTabs =
-    campaigns.length > 0
-      ? campaigns.map((c) => ({
-          id: c.id,
-          timeLabel: c.title,
-          statusText: c.status === "ACTIVE" ? "Sedang Berjalan" : c.status,
-        }))
-      : FALLBACK_SESSIONS;
+  const sessionTabs = campaigns.map((campaign) => ({
+    id: campaign.id,
+    timeLabel: campaign.title,
+    statusText: campaign.status === "ACTIVE" ? "Sedang Berjalan" : campaign.status,
+  }));
 
-  const rawItems = isUsingBackend
-    ? mapCampaignToUiItems(activeCampaign)
-    : FALLBACK_ITEMS;
-
+  const rawItems = mapCampaignToUiItems(activeCampaign);
   const visibleItems = rawItems.filter(
     (item) => selectedSubCat === "All" || item.subCategory === selectedSubCat
   );
@@ -148,7 +107,7 @@ export default function FlashSaleSection({ outlet, onSelectFlashItem, onBackToAl
             FLASH SALE
           </span>
           <span className="flash-ends-label">
-            {isUsingBackend ? "LIVE" : "PROMO"} • {t("fsEndsIn")}
+            "PROMO" • {t("fsEndsIn")}
           </span>
           <div className="flash-countdown">
             <span>{hours}</span>
