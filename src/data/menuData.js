@@ -15,3 +15,14 @@ export const CATEGORY_CARDS = [
   { id: "Mainan & Hobi", label: "Mainan & Hobi", code: "HOBI", bg: "#fef9c3", accent: "#a16207" }
 ];
 
+export const SAMPLE_PRODUCTS = [
+  { id: "sample-food-01", name: "Kentang Goreng Crispy", category: "Makanan & Minuman", price: 15000, priceLabel: "Rp15.000", soldCount: "Contoh produk", stockNote: "Stok contoh", thumbBg: "#fff3d1", thumbLabel: "FOOD", desc: "Kentang goreng renyah untuk teman santai." },
+  { id: "sample-home-01", name: "Botol Minum Stainless 500 ml", category: "Rumah Tangga", price: 45000, priceLabel: "Rp45.000", soldCount: "Contoh produk", stockNote: "Stok contoh", thumbBg: "#e8f5ec", thumbLabel: "HOME", desc: "Botol minum praktis untuk aktivitas harian." },
+  { id: "sample-book-01", name: "Jurnal Catatan Harian", category: "Buku", price: 28000, priceLabel: "Rp28.000", soldCount: "Contoh produk", stockNote: "Stok contoh", thumbBg: "#e9f0fe", thumbLabel: "BOOK", desc: "Jurnal untuk mencatat ide dan kegiatan." },
+  { id: "sample-care-01", name: "Sabun Mandi Herbal", category: "Perawatan Tubuh", price: 18000, priceLabel: "Rp18.000", soldCount: "Contoh produk", stockNote: "Stok contoh", thumbBg: "#f3e8ff", thumbLabel: "CARE", desc: "Sabun mandi dengan aroma herbal yang segar." },
+  { id: "sample-health-01", name: "Paket Masker Medis", category: "Kesehatan", price: 22000, priceLabel: "Rp22.000", soldCount: "Contoh produk", stockNote: "Stok contoh", thumbBg: "#e0f2fe", thumbLabel: "HEAL", desc: "Masker sekali pakai untuk kebutuhan harian." },
+  { id: "sample-office-01", name: "Paket Alat Tulis", category: "Office & Stationery", price: 32000, priceLabel: "Rp32.000", soldCount: "Contoh produk", stockNote: "Stok contoh", thumbBg: "#f3f4f6", thumbLabel: "OFFC", desc: "Perlengkapan alat tulis untuk sekolah dan kantor." },
+  { id: "sample-audio-01", name: "Earphone Kabel", category: "Audio & Kamera", price: 59000, priceLabel: "Rp59.000", soldCount: "Contoh produk", stockNote: "Stok contoh", thumbBg: "#fce7f3", thumbLabel: "AUDIO", desc: "Earphone kabel dengan mikrofon bawaan." },
+  { id: "sample-hobby-01", name: "Set Balok Konstruksi", category: "Mainan & Hobi", price: 68000, priceLabel: "Rp68.000", soldCount: "Contoh produk", stockNote: "Stok contoh", thumbBg: "#fef9c3", thumbLabel: "HOBI", desc: "Balok konstruksi untuk aktivitas kreatif." },
+];
+

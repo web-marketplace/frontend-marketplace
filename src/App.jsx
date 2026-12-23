@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { OUTLETS, CATEGORY_CARDS } from "./data/menuData";
+import { OUTLETS, CATEGORY_CARDS, SAMPLE_PRODUCTS } from "./data/menuData";
 import FlashSaleSection from "./components/FlashSaleSection";
 import SellerStudioModal from "./components/SellerStudioModal";
 import LiveVideoSection from "./components/LiveVideoSection";
@@ -118,7 +118,7 @@ export default function App() {
   const [flashSaleRefreshKey, setFlashSaleRefreshKey] = useState(0);
   const [liveVideoRefreshKey, setLiveVideoRefreshKey] = useState(0);
   const [productsRefreshKey, setProductsRefreshKey] = useState(0);
-  const [catalogItems, setCatalogItems] = useState([]);
+  const [catalogItems, setCatalogItems] = useState(SAMPLE_PRODUCTS);
   const [showFlashSale, setShowFlashSale] = useState(true);
   const [theme, setTheme] = useState(() => {
     try {
@@ -163,7 +163,7 @@ export default function App() {
       .getProducts("")
       .then((prods) => {
         if (!active || !Array.isArray(prods)) return;
-        setCatalogItems(prods.map((p) => ({
+        const backendProducts = prods.map((p) => ({
             id: p.id,
             name: p.title,
             category: p.category || "Makanan & Minuman",
@@ -184,10 +184,12 @@ export default function App() {
             isTrustedStore: Boolean(p.isTrustedStore),
             storeName: p.seller?.storeName || "toco market",
             storeAddress: p.seller?.storeAddress || "",
-          })));
+            sellerId: p.sellerId,
+          }));
+        setCatalogItems([...SAMPLE_PRODUCTS, ...backendProducts]);
       })
       .catch(() => {
-        if (active) setCatalogItems([]);
+        if (active) setCatalogItems(SAMPLE_PRODUCTS);
       });
     return () => {
       active = false;
